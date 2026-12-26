@@ -404,10 +404,14 @@ export default function OcrPurchaseModal({
           const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
           const rate = Number(item.rate) >= 0 ? Number(item.rate) : 0;
           const calculatedLineAmount = Math.round(qty * rate * 100) / 100;
-          const lineTaxable =
-            calculatedLineAmount > 0
-              ? calculatedLineAmount
-              : Number(item.amount) || 0;
+          const extractedLineAmount = Number(item.amount);
+          const hasExtractedLineAmount =
+            item.amount !== undefined &&
+            item.amount !== null &&
+            Number.isFinite(extractedLineAmount);
+          const lineTaxable = hasExtractedLineAmount
+            ? extractedLineAmount
+            : calculatedLineAmount;
 
           const isUncertain =
             !item.name ||
@@ -426,7 +430,7 @@ export default function OcrPurchaseModal({
             rate: rate,
             gstRate: [0, 5, 12, 18, 28].includes(Number(item.gstRate))
               ? Number(item.gstRate)
-              : matchedProd?.gstRate || 18,
+              : (matchedProd?.gstRate ?? 0),
             amount: lineTaxable,
             category: matchedProd?.category || "General",
             sellingPrice:
@@ -469,7 +473,7 @@ export default function OcrPurchaseModal({
           hsnCode: charge.hsnCode || "",
           gstRate: [0, 5, 12, 18, 28].includes(Number(charge.gstRate))
             ? Number(charge.gstRate)
-            : 18,
+            : 0,
           amount: Number(charge.amount) || 0,
           needsReview: !charge.name || Number(charge.amount) <= 0,
         }))
@@ -527,8 +531,14 @@ export default function OcrPurchaseModal({
     return Math.round(tax * 100) / 100;
   }, [items, additionalCharges]);
 
-  const cgst = Math.round((totalTax / 2) * 100) / 100;
-  const sgst = Math.round((totalTax - cgst) * 100) / 100;
+  const isInterStateInvoice = (extractedTotals?.igst ?? 0) > 0;
+  const cgst = isInterStateInvoice
+    ? 0
+    : Math.round((totalTax / 2) * 100) / 100;
+  const sgst = isInterStateInvoice
+    ? 0
+    : Math.round((totalTax - cgst) * 100) / 100;
+  const igst = isInterStateInvoice ? totalTax : 0;
 
   const numRoundOff = Number(roundOff) || 0;
   const grandTotal = Math.max(
@@ -787,7 +797,7 @@ export default function OcrPurchaseModal({
         taxableAmount,
         cgst,
         sgst,
-        igst: 0,
+        igst,
         totalTax,
         roundOff: numRoundOff,
         grandTotal,
@@ -1279,7 +1289,7 @@ export default function OcrPurchaseModal({
                                     selectedProductId: val,
                                     name: prod?.name || item.name,
                                     hsnCode: prod?.hsnCode || item.hsnCode,
-                                    gstRate: prod?.gstRate || item.gstRate,
+                                    gstRate: prod?.gstRate ?? item.gstRate,
                                   });
                                 }
                               }}
@@ -1575,15 +1585,24 @@ export default function OcrPurchaseModal({
                       <strong>₹{taxableAmount.toFixed(2)}</strong>
                     </div>
 
-                    <div className="ocr-totals-row">
-                      <span>CGST:</span>
-                      <strong>₹{cgst.toFixed(2)}</strong>
-                    </div>
+                    {isInterStateInvoice ? (
+                      <div className="ocr-totals-row">
+                        <span>IGST:</span>
+                        <strong>₹{igst.toFixed(2)}</strong>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="ocr-totals-row">
+                          <span>CGST:</span>
+                          <strong>₹{cgst.toFixed(2)}</strong>
+                        </div>
 
-                    <div className="ocr-totals-row">
-                      <span>SGST:</span>
-                      <strong>₹{sgst.toFixed(2)}</strong>
-                    </div>
+                        <div className="ocr-totals-row">
+                          <span>SGST:</span>
+                          <strong>₹{sgst.toFixed(2)}</strong>
+                        </div>
+                      </>
+                    )}
 
                     <div className="ocr-totals-row">
                       <span>Total GST:</span>
