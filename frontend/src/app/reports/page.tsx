@@ -79,6 +79,8 @@ type Purchase = {
 type GSTBlock = {
   invoiceCount?: number;
   purchaseCount?: number;
+  returnCount?: number;
+  returnedTaxableAmount?: number;
   taxableAmount: number;
   cgst: number;
   sgst: number;
@@ -88,6 +90,7 @@ type GSTBlock = {
 };
 
 type GSTReport = {
+  recordedSalesTurnover?: number;
   sales: GSTBlock;
   purchases: GSTBlock;
   netGST: {
@@ -256,6 +259,7 @@ export default function ReportsPage() {
         sales: gstData.sales,
         purchases: gstData.purchases,
         netGST: gstData.netGST,
+        recordedSalesTurnover: gstData.recordedSalesTurnover,
         note: gstData.note,
       });
     } catch (err) {
@@ -662,13 +666,13 @@ export default function ReportsPage() {
               <div className="gst-report-grid">
                 <GSTColumn
                   title="Sales GST"
-                  subtitle={`${gstReport.sales.invoiceCount || 0} invoices`}
+                  subtitle={`${gstReport.sales.invoiceCount || 0} invoices · ${gstReport.sales.returnCount || 0} returns`}
                   data={gstReport.sales}
                 />
 
                 <GSTColumn
                   title="Purchase GST"
-                  subtitle={`${gstReport.purchases.purchaseCount || 0} purchases`}
+                  subtitle={`${gstReport.purchases.purchaseCount || 0} purchases · ${gstReport.purchases.returnCount || 0} returns`}
                   data={gstReport.purchases}
                 />
 
