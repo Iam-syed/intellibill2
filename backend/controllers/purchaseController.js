@@ -45,10 +45,7 @@ const validatePayment = (payment) => {
 
 exports.getPurchases = async (req, res) => {
   try {
-    const query = req.user?.id
-      ? { $or: [{ user: req.user.id }, { user: { $exists: false } }] }
-      : {};
-    const purchases = await Purchase.find(query)
+    const purchases = await Purchase.find()
       .populate("supplier")
       .sort({ createdAt: -1 });
 
