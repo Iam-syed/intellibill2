@@ -1,156 +1,104 @@
+const mongoose = require("mongoose");
 const Customer = require("../models/Customer");
 const Invoice = require("../models/Invoice");
 
-// Create Customer
+const FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumber"];
+const pickFields = body => Object.fromEntries(FIELDS.filter(key => Object.prototype.hasOwnProperty.call(body || {}, key)).map(key => [key, body[key]]));
+const validId = id => mongoose.isValidObjectId(id);
+const validCustomer = data => {
+  if (data.name !== undefined && !String(data.name).trim()) return false;
+  if (data.phone !== undefined && !String(data.phone).trim()) return false;
+  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))) return false;
+  return true;
+};
+
 exports.createCustomer = async (req, res) => {
   try {
-    const customer = await Customer.create(req.body);
-
-    res.status(201).json({
-      success: true,
-      customer,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const data = pickFields(req.body);
+    data.name = String(data.name || "").trim();
+    data.phone = String(data.phone || "").trim();
+    if (!data.name || !data.phone || !validCustomer(data)) {
+      return res.status(400).json({ success: false, message: "Customer name and phone are required; provide a valid email if supplied." });
+    }
+    const customer = await Customer.create(data);
+    return res.status(201).json({ success: true, customer });
+  } catch {
+    return res.status(400).json({ success: false, message: "Could not create customer. Check the supplied details." });
   }
 };
 
-// Get All Customers
-exports.getCustomers = async (req, res) => {
+exports.getCustomers = async (_req, res) => {
   try {
-    const customers = await Customer.find().sort({ createdAt: -1 });
-
-    res.json({
-      success: true,
-      count: customers.length,
-      customers,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const customers = await Customer.find().sort({ createdAt: -1 }).limit(1000).lean();
+    return res.json({ success: true, count: customers.length, customers });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve customers" });
   }
 };
 
-// Get Single Customer
 exports.getCustomer = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid customer ID" });
   try {
-    const customer = await Customer.findById(req.params.id);
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Customer not found",
-      });
-    }
-
-    res.json({
-      success: true,
-      customer,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const customer = await Customer.findById(req.params.id).lean();
+    if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
+    return res.json({ success: true, customer });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve customer" });
   }
 };
 
-// Update Customer
 exports.updateCustomer = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid customer ID" });
+  const changes = pickFields(req.body);
+  if (!Object.keys(changes).length || !validCustomer(changes)) {
+    return res.status(400).json({ success: false, message: "Provide valid customer fields to update." });
+  }
+  if (changes.name !== undefined) changes.name = String(changes.name).trim();
+  if (changes.phone !== undefined) changes.phone = String(changes.phone).trim();
   try {
-    const customer = await Customer.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Customer not found",
-      });
-    }
-
-    res.json({
-      success: true,
-      customer,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const customer = await Customer.findByIdAndUpdate(req.params.id, { $set: changes }, { new: true, runValidators: true });
+    if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
+    return res.json({ success: true, customer });
+  } catch {
+    return res.status(400).json({ success: false, message: "Could not update customer. Check the supplied values." });
   }
 };
 
-// Delete Customer
 exports.deleteCustomer = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid customer ID" });
   try {
     const customer = await Customer.findByIdAndDelete(req.params.id);
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Customer not found",
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "Customer deleted successfully",
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
+    return res.json({ success: true, message: "Customer deleted successfully" });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not delete customer" });
   }
 };
 
-// Customer Summary
 exports.getCustomerSummary = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid customer ID" });
   try {
-    const invoices = await Invoice.find({
-      customer: req.params.id,
-    });
-
-    const totalInvoices = invoices.length;
-
-    const totalSales = invoices.reduce(
-      (sum, invoice) => sum + Number(invoice.grandTotal || 0),
-      0
-    );
-
-    const totalPaid = invoices.reduce(
-      (sum, invoice) => sum + Number(invoice.paidAmount || 0),
-      0
-    );
-
-    const totalOutstanding = invoices.reduce(
-      (sum, invoice) => sum + Number(invoice.balanceAmount || 0),
-      0
-    );
-
-    res.status(200).json({
+    const customer = await Customer.findById(req.params.id).select("_id").lean();
+    if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
+    const [summary] = await Invoice.aggregate([
+      { $match: { customer: customer._id } },
+      { $group: {
+        _id: null,
+        totalInvoices: { $sum: 1 },
+        totalSales: { $sum: "$grandTotal" },
+        totalPaid: { $sum: "$paidAmount" },
+        totalOutstanding: { $sum: "$balanceAmount" },
+      } },
+    ]);
+    return res.json({
       success: true,
-      customerId: req.params.id,
-      totalInvoices,
-      totalSales,
-      totalPaid,
-      totalOutstanding,
+      customerId: customer._id,
+      totalInvoices: summary?.totalInvoices || 0,
+      totalSales: summary?.totalSales || 0,
+      totalPaid: summary?.totalPaid || 0,
+      totalOutstanding: summary?.totalOutstanding || 0,
     });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve customer summary" });
   }
 };
