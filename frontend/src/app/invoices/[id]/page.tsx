@@ -24,6 +24,7 @@ type Delivery = {
 type Details = {
     invoice: PdfInvoice & {
         _id: string;
+        status?: string;
         payments?: Array<{ method?: string; amount?: number; reference?: string; paidAt?: string }>;
         customer?: {
             name?: string;
@@ -69,13 +70,12 @@ export default function InvoiceDetailsPage() {
     const [paymentAmount, setPaymentAmount] = useState("");
     const [paymentMethod, setPaymentMethod] = useState("cash");
     const [paymentReference, setPaymentReference] = useState("");
-    const refresh = useCallback(async () => setData(await request<Details>(`/invoices/${id}`)), [id]);
-    useEffect(() => { const c = new AbortController(); void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(setData).catch((e: unknown) => { if (!c.signal.aborted)
+    const refresh = useCallback(async () => { const updated = await request<Details>(`/invoices/${id}`); setData(updated); return updated; }, [id]);
+    useEffect(() => { const c = new AbortController(); void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(loaded => { setData(loaded); setPaymentAmount((Number(loaded.invoice.balanceAmount) || 0).toFixed(2)); }).catch((e: unknown) => { if (!c.signal.aborted)
         setError(e instanceof Error ? e.message : "Could not load invoice."); }); return () => c.abort(); }, [id]);
     const pending = !!data?.deliveries.some(d => d.outcome === "pending");
     const balance = Math.max(Number(data?.invoice.balanceAmount) || 0, 0);
     const isWalkIn = !!data && !data.invoice.customer;
-    useEffect(() => { if (data?.invoice._id) setPaymentAmount(balance.toFixed(2)); }, [data?.invoice._id, data?.invoice.balanceAmount]);
     useEffect(() => { if (!pending)
         return; let loading = false; const c = new AbortController(); const timer = setInterval(() => { if (loading)
         return; loading = true; void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(setData).catch(() => { }).finally(() => { loading = false; }); }, 5000); return () => { clearInterval(timer); c.abort(); }; }, [id, pending]);
@@ -102,7 +102,8 @@ export default function InvoiceDetailsPage() {
         setBusy(true); setError(""); setNotice("");
         try {
             const result = await invoiceRequest<{ message?: string; invoice: Details["invoice"] }>(`/${id}/payment`, { method: "POST", body: JSON.stringify({ amount, method: paymentMethod, reference: paymentReference.trim() }) });
-            await refresh();
+            const updated = await refresh();
+            setPaymentAmount((Number(updated.invoice.balanceAmount) || 0).toFixed(2));
             setPaymentReference("");
             setNotice(result.message || `Payment of ${money(amount)} recorded successfully.`);
         } catch (e) {
@@ -137,7 +138,7 @@ export default function InvoiceDetailsPage() {
     <div><span>Amount received</span><strong>{money(data.invoice.paidAmount)}</strong></div>
     <div><span>Outstanding</span><strong>{money(balance)}</strong></div>
    </div>
-   {balance > 0.009 ? <form className={styles.paymentForm} onSubmit={recordPayment}>
+   {data.invoice.status === "CANCELLED" || balance <= 0.009 ? <p className={styles.paymentSettled}>{data.invoice.status === "CANCELLED" ? "This invoice is cancelled. Payments cannot be recorded." : "This invoice is fully paid."}</p> : <form className={styles.paymentForm} onSubmit={recordPayment}>
     <h3>Record a payment</h3>
     {isWalkIn && <p className={styles.muted}>Walk-in invoice: the full outstanding balance must be received in one payment. Partial payments and credit are unavailable.</p>}
     <div className={styles.paymentFields}>
@@ -146,7 +147,7 @@ export default function InvoiceDetailsPage() {
      <label>Reference / transaction ID <span className={styles.optional}>(optional)</span><input type="text" maxLength={120} value={paymentReference} onChange={e => setPaymentReference(e.target.value)} placeholder="UPI reference, cheque no., etc."/></label>
     </div>
     <div className={styles.formFooter}><span className={styles.muted}>Balance after this payment: {money(Math.max(balance - (Number(paymentAmount) || 0), 0))}</span><button type="submit" disabled={busy || !paymentAmount || Number(paymentAmount) <= 0}>{busy ? "Recording…" : "Record payment"}</button></div>
-   </form> : <p className={styles.paymentSettled}>This invoice is fully paid.</p>}
+   </form> }
    <h3 className={styles.paymentHistoryTitle}>Payment history</h3>
    {!data.invoice.payments?.length ? <p className={styles.muted}>No individual payment entries recorded for this invoice. Any customer advance used is reflected in the paid amount.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>{data.invoice.payments.map((payment, index) => <tr key={index}><td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—"}</td><td>{payment.method}</td><td>{payment.reference || "—"}</td><td>{money(payment.amount)}</td></tr>)}</tbody></table></div>}
   </section>
