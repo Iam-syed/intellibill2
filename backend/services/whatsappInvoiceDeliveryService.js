@@ -16,7 +16,7 @@ function invoiceEligibility(invoice, consent, { dryRun = false } = {}) {
         return null;
     if (!invoice.customer?.name)
         return "CUSTOMER_REQUIRED";
-    const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber);
+    const recipient = normalizeIndianNumber(invoice.customer?.whatsappNumber) || "";
     if (!recipient)
         return "INVALID_NUMBER";
     if (!consent?.optedIn || consent.optedOutAt)
