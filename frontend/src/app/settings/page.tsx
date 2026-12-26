@@ -17,6 +17,7 @@ type CompanySettingsForm = {
   phone: string;
   email: string;
   gstin: string;
+  filingFrequency: string;
   stateName: string;
   stateCode: string;
   invoicePrefix: string;
@@ -40,6 +41,7 @@ type FormField = {
   type?: string;
   multiline?: boolean;
   required?: boolean;
+  options?: { value: string; label: string }[];
 };
 
 type Section = {
@@ -58,6 +60,7 @@ const emptyForm: CompanySettingsForm = {
   phone: "",
   email: "",
   gstin: "",
+  filingFrequency: "monthly",
   stateName: "",
   stateCode: "",
   invoicePrefix: "INV",
@@ -105,6 +108,14 @@ const sections: Section[] = [
       { name: "gstin", label: "GSTIN", placeholder: "27ABCDE1234F1Z5" },
       { name: "stateName", label: "State Name" },
       { name: "stateCode", label: "State Code", placeholder: "27" },
+      {
+        name: "filingFrequency",
+        label: "GST Filing Frequency",
+        options: [
+          { value: "monthly", label: "Monthly" },
+          { value: "quarterly", label: "Quarterly (QRMP)" },
+        ],
+      },
     ],
   },
   {
@@ -227,6 +238,7 @@ export default function CompanySettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [savedFilingFrequency, setSavedFilingFrequency] = useState("monthly");
 
   useEffect(() => {
     let cancelled = false;
@@ -257,7 +269,9 @@ export default function CompanySettingsPage() {
         }
 
         if (!cancelled) {
-          setForm(normalizeSettings(data.settings));
+          const normalized = normalizeSettings(data.settings);
+          setForm(normalized);
+          setSavedFilingFrequency(normalized.filingFrequency || "monthly");
         }
       } catch (settingsError) {
         if (!cancelled) {
@@ -290,6 +304,15 @@ export default function CompanySettingsPage() {
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (
+      form.filingFrequency !== savedFilingFrequency &&
+      !window.confirm(
+        "Changing the filing frequency may require a valid QRMP enrolment or GST portal update. Have you confirmed the applicable GST rules and effective period?"
+      )
+    ) {
+      return;
+    }
 
     const validationError = validateForm(form);
 
@@ -331,7 +354,9 @@ export default function CompanySettingsPage() {
         throw new Error(data.message || "Failed to save company settings.");
       }
 
-      setForm(normalizeSettings(data.settings));
+      const normalized = normalizeSettings(data.settings);
+      setForm(normalized);
+      setSavedFilingFrequency(normalized.filingFrequency || "monthly");
       setMessage("Company settings saved successfully.");
     } catch (settingsError) {
       setError(
@@ -390,7 +415,20 @@ export default function CompanySettingsPage() {
                       {field.required ? " *" : ""}
                     </span>
 
-                    {field.multiline ? (
+                    {field.options ? (
+                      <select
+                        value={form[field.name]}
+                        onChange={(event) =>
+                          updateField(field.name, event.target.value)
+                        }
+                      >
+                        {field.options.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : field.multiline ? (
                       <textarea
                         value={form[field.name]}
                         placeholder={field.placeholder}
@@ -415,6 +453,19 @@ export default function CompanySettingsPage() {
             </section>
           ))}
 
+            <section className="settings-card">
+              <div className="settings-card-heading">
+                <div>
+                  <h2>Filing Frequency</h2>
+                  <p>
+                    Choose monthly filing or quarterly filing under QRMP. QRMP
+                    is subject to GST eligibility and enrolment rules. Confirm
+                    your actual filing frequency and effective period on the
+                    GST portal before relying on generated returns.
+                  </p>
+                </div>
+              </div>
+            </section>
           <div className="settings-actions">
             <button className="settings-save-button" disabled={saving}>
               {saving ? "Saving..." : "Save Changes"}
