@@ -1,160 +1,103 @@
+const mongoose = require("mongoose");
 const Supplier = require("../models/Supplier");
 const Purchase = require("../models/Purchase");
 
-// Add Supplier
+const EDITABLE_FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumber", "creditDays", "notes", "isActive"];
+const pickFields = body => Object.fromEntries(EDITABLE_FIELDS.filter(key => Object.prototype.hasOwnProperty.call(body || {}, key)).map(key => [key, body[key]]));
+const supplierScope = userId => ({ $or: [{ user: userId }, { user: { $exists: false } }] });
+const validId = id => mongoose.isValidObjectId(id);
+
 exports.createSupplier = async (req, res) => {
   try {
-    const supplierData = { ...req.body };
-    if (req.user && req.user.id) {
-      supplierData.user = req.user.id;
+    const data = pickFields(req.body);
+    data.name = String(data.name || "").trim();
+    data.phone = String(data.phone || "").trim();
+    if (!data.name || !data.phone || (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email)))) {
+      return res.status(400).json({ success: false, message: "A supplier name, phone, and valid email (if provided) are required." });
     }
-    const supplier = await Supplier.create(supplierData);
-
-    res.status(201).json({
-      success: true,
-      supplier,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    if (data.creditDays !== undefined && (!Number.isFinite(Number(data.creditDays)) || Number(data.creditDays) < 0)) {
+      return res.status(400).json({ success: false, message: "Credit days must be a non-negative number." });
+    }
+    data.user = req.user.id;
+    const supplier = await Supplier.create(data);
+    return res.status(201).json({ success: true, supplier });
+  } catch {
+    return res.status(400).json({ success: false, message: "Could not create supplier. Check the supplied details." });
   }
 };
 
-// Get All Suppliers
 exports.getSuppliers = async (req, res) => {
   try {
-    const query = req.user?.id
-      ? { $or: [{ user: req.user.id }, { user: { $exists: false } }] }
-      : {};
-    const suppliers = await Supplier.find(query).sort({
-      createdAt: -1,
-    });
-
-    res.status(200).json({
-      success: true,
-      count: suppliers.length,
-      suppliers,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const suppliers = await Supplier.find(supplierScope(req.user.id)).sort({ createdAt: -1 }).limit(1000).lean();
+    return res.json({ success: true, count: suppliers.length, suppliers });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve suppliers" });
   }
 };
 
-// Get Single Supplier
 exports.getSupplierById = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplier = await Supplier.findById(req.params.id);
-
-    if (!supplier) {
-      return res.status(404).json({
-        success: false,
-        message: "Supplier not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      supplier,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const supplier = await Supplier.findOne({ _id: req.params.id, ...supplierScope(req.user.id) }).lean();
+    if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
+    return res.json({ success: true, supplier });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve supplier" });
   }
 };
 
-// Update Supplier
 exports.updateSupplier = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
+  const changes = pickFields(req.body);
+  if (!Object.keys(changes).length) return res.status(400).json({ success: false, message: "Provide supplier fields to update." });
+  if (changes.name !== undefined) changes.name = String(changes.name).trim();
+  if (changes.phone !== undefined) changes.phone = String(changes.phone).trim();
+  if ((changes.name !== undefined && !changes.name) || (changes.phone !== undefined && !changes.phone)) {
+    return res.status(400).json({ success: false, message: "Supplier name and phone cannot be empty." });
+  }
+  if (changes.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(changes.email))) {
+    return res.status(400).json({ success: false, message: "Please enter a valid email address." });
+  }
+  if (changes.creditDays !== undefined && (!Number.isFinite(Number(changes.creditDays)) || Number(changes.creditDays) < 0)) {
+    return res.status(400).json({ success: false, message: "Credit days must be a non-negative number." });
+  }
   try {
-    const supplier = await Supplier.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
+    const supplier = await Supplier.findOneAndUpdate(
+      { _id: req.params.id, ...supplierScope(req.user.id) },
+      { $set: changes },
+      { new: true, runValidators: true }
     );
-
-    if (!supplier) {
-      return res.status(404).json({
-        success: false,
-        message: "Supplier not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      supplier,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
+    return res.json({ success: true, supplier });
+  } catch {
+    return res.status(400).json({ success: false, message: "Could not update supplier. Check the supplied values." });
   }
 };
 
-// Delete Supplier
 exports.deleteSupplier = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplier = await Supplier.findByIdAndDelete(req.params.id);
-
-    if (!supplier) {
-      return res.status(404).json({
-        success: false,
-        message: "Supplier not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Supplier deleted successfully",
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const supplier = await Supplier.findOneAndDelete({ _id: req.params.id, ...supplierScope(req.user.id) });
+    if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
+    return res.json({ success: true, message: "Supplier deleted successfully" });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not delete supplier" });
   }
 };
 
-// Supplier Outstanding Summary
 exports.getSupplierSummary = async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplierId = req.params.id;
-
-    const purchases = await Purchase.find({
-      supplier: supplierId,
-    });
-
-    let totalPurchases = 0;
-    let totalPaid = 0;
-    let totalOutstanding = 0;
-
-    purchases.forEach((purchase) => {
-      totalPurchases += Number(purchase.grandTotal || 0);
-      totalPaid += Number(purchase.paidAmount || 0);
-      totalOutstanding += Number(purchase.balanceAmount || 0);
-    });
-
-    res.status(200).json({
-      success: true,
-      supplierId,
-      totalBills: purchases.length,
-      totalPurchases,
-      totalPaid,
-      totalOutstanding,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    const supplier = await Supplier.findOne({ _id: req.params.id, ...supplierScope(req.user.id) }).select("_id").lean();
+    if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
+    const purchases = await Purchase.find({ supplier: supplier._id }).select("grandTotal paidAmount balanceAmount").lean();
+    const totals = purchases.reduce((sum, purchase) => ({
+      totalPurchases: sum.totalPurchases + Number(purchase.grandTotal || 0),
+      totalPaid: sum.totalPaid + Number(purchase.paidAmount || 0),
+      totalOutstanding: sum.totalOutstanding + Number(purchase.balanceAmount || 0),
+    }), { totalPurchases: 0, totalPaid: 0, totalOutstanding: 0 });
+    return res.json({ success: true, supplierId: supplier._id, totalBills: purchases.length, ...totals });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve supplier summary" });
   }
 };
