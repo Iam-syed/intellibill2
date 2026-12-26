@@ -14,7 +14,7 @@ exports.login = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email: normalizedEmail }).select("+password");
+    const user = await User.findOne({ email: normalizedEmail, isActive: { $ne: false } }).select("+password");
 
     if (!user) {
       return res.status(401).json({
