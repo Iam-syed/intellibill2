@@ -146,6 +146,36 @@ describe("2. OCR Text Extraction & Normalization", () => {
     assert.equal(typeof data.total, "number");
   });
 
+  it("does not mistake the buyer GSTIN for the supplier GSTIN", () => {
+    const text = `
+      TAX INVOICE
+      ACME INDUSTRIAL SUPPLIES
+      12 Market Road, Bengaluru
+      Buyer
+      CUSTOMER RETAILERS
+      GSTIN: 29BBBBB2222B1Z2
+      Invoice No: ACME-1042
+      Invoice Date: 15/08/2026
+    `;
+    const data = parseInvoiceText(text);
+    assert.equal(data.supplier.name, "ACME INDUSTRIAL SUPPLIES");
+    assert.equal(data.supplier.gstin, "");
+  });
+
+  it("does not invent an invoice item from unrelated HSN and numeric text", () => {
+    const text = `
+      TAX INVOICE
+      ACME INDUSTRIAL SUPPLIES
+      GSTIN: 29AAAAA1111A1Z1
+      Invoice No: ACME-1042
+      Invoice Date: 15/08/2026
+      HSN reference: 83024110
+      Customer reference: 12345.00
+    `;
+    const data = parseInvoiceText(text);
+    assert.equal(data.items.length, 0);
+  });
+
   it("normalizes diverse date formats", () => {
     assert.equal(normalizeDate("15/08/2023"), "2023-08-15");
     assert.equal(normalizeDate("05-12-2024"), "2024-12-05");
