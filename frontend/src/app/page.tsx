@@ -422,7 +422,7 @@ export default function DashboardPage() {
         <button
           className="ib-btn-primary"
           onClick={() =>
-            router.push("/sales")
+            router.push("/sales?create=1")
           }
         >
           ＋ Create invoice
@@ -727,7 +727,7 @@ export default function DashboardPage() {
           <div className="ib-qa">
             <button
               onClick={() =>
-                router.push("/sales")
+                router.push("/sales?create=1")
               }
             >
               <span className="ib-qa-icon teal">
@@ -763,7 +763,7 @@ export default function DashboardPage() {
 
             <button
               onClick={() =>
-                router.push("/inventory")
+                router.push("/inventory?add=1")
               }
             >
               <span className="ib-qa-icon green">
@@ -789,10 +789,10 @@ export default function DashboardPage() {
               </span>
 
               <span>
-                <b>Record payment</b>
+                <b>Accounting</b>
                 <small>
-                  Update a customer
-                  payment
+                  View balances, ledger
+                  and expenses
                 </small>
               </span>
             </button>
@@ -811,7 +811,7 @@ export default function DashboardPage() {
             <button
               className="ib-link"
               onClick={() =>
-                router.push("/sales")
+                router.push("/sales?create=1")
               }
             >
               View all →
@@ -909,7 +909,7 @@ export default function DashboardPage() {
             <button
               className="ib-link"
               onClick={() =>
-                router.push("/inventory")
+                router.push("/inventory?add=1")
               }
             >
               Inventory →
