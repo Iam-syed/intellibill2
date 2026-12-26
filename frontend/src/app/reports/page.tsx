@@ -367,66 +367,41 @@ export default function ReportsPage() {
 
       <section className="reports-kpi-grid">
         <div className="reports-kpi-card">
-          <div className="reports-kpi-icon">
-            <TrendingUp size={19} />
-          </div>
-
+          <div className="reports-kpi-icon"><TrendingUp size={19} /></div>
           <div>
-            <span>Sales</span>
-            <strong>
-              {formatCurrency(salesSummary?.grandTotal)}
-            </strong>
-            <small>
-              {salesSummary?.invoiceCount || 0} invoices
-            </small>
+            <span>Total Sales</span>
+            <strong>{formatCurrency(salesSummary?.grandTotal)}</strong>
+            <small>{salesSummary?.invoiceCount || 0} invoices</small>
           </div>
         </div>
 
         <div className="reports-kpi-card">
-          <div className="reports-kpi-icon">
-            <Receipt size={19} />
-          </div>
-
+          <div className="reports-kpi-icon"><Receipt size={19} /></div>
           <div>
-            <span>Purchases</span>
-            <strong>
-              {formatCurrency(purchaseSummary?.grandTotal)}
-            </strong>
-            <small>
-              {purchaseSummary?.purchaseCount || 0} purchases
-            </small>
+            <span>Total Purchases</span>
+            <strong>{formatCurrency(purchaseSummary?.grandTotal)}</strong>
+            <small>{purchaseSummary?.purchaseCount || 0} purchases</small>
           </div>
         </div>
 
         <div className="reports-kpi-card">
-          <div className="reports-kpi-icon">
-            <IndianRupee size={19} />
-          </div>
-
+          <div className="reports-kpi-icon"><IndianRupee size={19} /></div>
           <div>
-            <span>Net GST</span>
-            <strong>{formatCurrency(netGST)}</strong>
-            <small>Output GST − Input GST</small>
+            <span>Customer Outstanding</span>
+            <strong>{formatCurrency(salesSummary?.balanceAmount)}</strong>
+            <small>Pending customer payments</small>
           </div>
         </div>
 
         <div className="reports-kpi-card">
-          <div className="reports-kpi-icon">
-            <FileText size={19} />
-          </div>
-
+          <div className="reports-kpi-icon"><FileText size={19} /></div>
           <div>
-            <span>Outstanding</span>
-            <strong>
-              {formatCurrency(
-                (salesSummary?.balanceAmount || 0) +
-                  (purchaseSummary?.balanceAmount || 0)
-              )}
-            </strong>
-            <small>Sales + purchase balances</small>
+            <span>Supplier Outstanding</span>
+            <strong>{formatCurrency(purchaseSummary?.balanceAmount)}</strong>
+            <small>Pending supplier payments</small>
           </div>
         </div>
-      </section>
+      </section>ection>
 
       <div className="reports-tabs">
         <button
@@ -519,141 +494,6 @@ export default function ReportsPage() {
 
               <PaymentStatusCards status={salesStatus} />
 
-              <div className="reports-table-card">
-                <div className="reports-table-heading">
-                  <h3>Pending Bills</h3>
-                  <span>{pendingBills.length} outstanding invoices</span>
-                </div>
-                <div className="reports-table-wrap">
-                  <table className="reports-table reports-pending-table">
-                    <thead>
-                      <tr>
-                        <th>Invoice</th>
-                        <th>Date</th>
-                        <th>Customer</th>
-                        <th>Total</th>
-                        <th>Paid</th>
-                        <th>Outstanding</th>
-                        <th>Status</th>
-                        <th>Share</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pendingBills.length === 0 ? (
-                        <tr><td colSpan={8}><EmptyState text="No pending bills for this period." /></td></tr>
-                      ) : pendingBills.map((invoice) => {
-                        const shareUrl = getWhatsAppShareUrl(invoice);
-                        return (
-                          <tr key={invoice._id}>
-                            <td><strong><Link href={`/invoices/${invoice._id}`}>{invoice.invoiceNumber || "—"}</Link></strong></td>
-                            <td>{formatDate(invoice.invoiceDate)}</td>
-                            <td>
-                              <div className="reports-person">
-                                <strong>{invoice.customer?.name || "Walk-in"}</strong>
-                                <span>{invoice.customer?.whatsappNumber || invoice.customer?.phone || "No number saved"}</span>
-                              </div>
-                            </td>
-                            <td>{formatCurrency(invoice.grandTotal)}</td>
-                            <td>{formatCurrency(invoice.paidAmount)}</td>
-                            <td><strong>{formatCurrency(invoice.balanceAmount)}</strong></td>
-                            <td><span className={statusClass(invoice.paymentStatus)}>{invoice.paymentStatus || "—"}</span></td>
-                            <td>
-                              {shareUrl ? (
-                                <a className="reports-whatsapp-btn" href={shareUrl} target="_blank" rel="noopener noreferrer">
-                                  Share on WhatsApp
-                                </a>
-                              ) : (
-                                <span className="reports-no-whatsapp">No number saved</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="reports-table-card">
-                <div className="reports-table-heading">
-                  <h3>Invoices</h3>
-                  <span>{invoices.length} invoices</span>
-                </div>
-
-                <div className="reports-table-wrap">
-                  <table className="reports-table">
-                    <thead>
-                      <tr>
-                        <th>Invoice</th>
-                        <th>Date</th>
-                        <th>Customer</th>
-                        <th>Total</th>
-                        <th>Paid</th>
-                        <th>Balance</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {invoices.length === 0 ? (
-                        <tr>
-                          <td colSpan={7}>
-                            <EmptyState text="No invoices found for this period." />
-                          </td>
-                        </tr>
-                      ) : (
-                        invoices.map((invoice) => (
-                          <tr key={invoice._id}>
-                            <td>
-                              <strong>
-                                <Link href={`/invoices/${invoice._id}`}>{invoice.invoiceNumber || "—"}</Link>
-                              </strong>
-                            </td>
-
-                            <td>{formatDate(invoice.invoiceDate)}</td>
-
-                            <td>
-                              <div className="reports-person">
-                                <strong>
-                                  {invoice.customer?.name || "Walk-in"}
-                                </strong>
-
-                                {invoice.customer?.phone && (
-                                  <span>
-                                    {invoice.customer.phone}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-
-                            <td>
-                              {formatCurrency(invoice.grandTotal)}
-                            </td>
-
-                            <td>
-                              {formatCurrency(invoice.paidAmount)}
-                            </td>
-
-                            <td>
-                              {formatCurrency(invoice.balanceAmount)}
-                            </td>
-
-                            <td>
-                              <span
-                                className={statusClass(
-                                  invoice.paymentStatus
-                                )}
-                              >
-                                {invoice.paymentStatus || "—"}
-                              </span>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
             </section>
           )}
 
