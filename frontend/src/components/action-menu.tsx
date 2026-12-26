@@ -6,6 +6,7 @@ export type ActionMenuItem = {
   label: string;
   onSelect: () => void;
   destructive?: boolean;
+  positive?: boolean;
   disabled?: boolean;
 };
 
@@ -60,7 +61,7 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
               key={item.label}
               type="button"
               role="menuitem"
-              className={`ib-action-menu-item${item.destructive ? " is-destructive" : ""}`}
+              className={`ib-action-menu-item${item.destructive ? " is-destructive" : item.positive ? " is-positive" : ""}`}
               disabled={item.disabled}
               onClick={() => {
                 setOpen(false);
