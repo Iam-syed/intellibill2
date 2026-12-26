@@ -38,7 +38,6 @@ function toDateString(date: Date) {
 }
 
 export function Calendar({
-  mode,
   selected,
   onSelect,
   className = "",
