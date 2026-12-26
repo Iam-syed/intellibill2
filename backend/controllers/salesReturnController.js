@@ -68,16 +68,10 @@ if (returnItem.quantity > remainingQty) {
   });
 }
 
-      const amount =
-        invoiceItem.rate *
-        returnItem.quantity;
-
-      const taxAmount =
-        amount *
-        (invoiceItem.gstRate / 100);
-
+      // Invoice item rate is stored inclusive of GST. The return value
+      // must therefore remain the original tax-inclusive line value.
       const totalAmount =
-        amount + taxAmount;
+        Number(invoiceItem.rate) * Number(returnItem.quantity);
 
       totalReturnAmount += totalAmount;
 
