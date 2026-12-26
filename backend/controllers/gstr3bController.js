@@ -7,7 +7,7 @@ const { buildGSTSummary } = require("../services/gstCalculationService");
 const { buildGSTR3BPreparation } = require("../services/gstr3bPreparationService");
 
 function parseRange(from, to) {
-  const pattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+  const pattern = /^\d{4}-\d{2}-\d{2}$/;
   if (!from || !to || !pattern.test(from) || !pattern.test(to)) {
     throw new Error("Provide a valid from and to date in YYYY-MM-DD format.");
   }
