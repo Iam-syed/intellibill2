@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays,
   FileText,
   Package,
   Plus,
@@ -16,6 +15,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import OcrPurchaseModal, { getBillFileUrl } from "@/components/purchases/OcrPurchaseModal";
+import { DatePicker } from "@/components/ui/calendar";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
@@ -2018,27 +2018,11 @@ export default function PurchasesPage() {
                       Purchase Date *
                     </span>
 
-                    <div className="purchases-input-icon">
-
-                      <CalendarDays
-                        size={16}
-                      />
-
-                      <input
-                        type="date"
-                        value={
-                          purchaseDate
-                        }
-                        onChange={(
-                          event
-                        ) =>
-                          setPurchaseDate(
-                            event.target.value
-                          )
-                        }
-                      />
-
-                    </div>
+                    <DatePicker
+                      value={purchaseDate}
+                      onChange={setPurchaseDate}
+                      ariaLabel="Purchase date"
+                    />
 
                   </label>
 
@@ -2050,27 +2034,13 @@ export default function PurchasesPage() {
                       Due Date
                     </span>
 
-                    <div className="purchases-input-icon">
-
-                      <CalendarDays
-                        size={16}
-                      />
-
-                      <input
-                        type="date"
-                        value={
-                          dueDate
-                        }
-                        onChange={(
-                          event
-                        ) =>
-                          setDueDate(
-                            event.target.value
-                          )
-                        }
-                      />
-
-                    </div>
+                    <DatePicker
+                      value={dueDate}
+                      onChange={setDueDate}
+                      placeholder="Select due date"
+                      ariaLabel="Due date"
+                      clearable
+                    />
 
                   </label>
 
