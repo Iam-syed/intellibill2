@@ -79,6 +79,9 @@ export default function SalesPage() {
       return;
     }
     loadData();
+    if (new URLSearchParams(window.location.search).get("create") === "1") {
+      setShowInvoiceForm(true);
+    }
   }, [router]);
 
   const selectedCustomer = useMemo(() => customers.find((customer) => customer._id === state.customerId), [customers, state.customerId]);
