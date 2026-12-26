@@ -198,6 +198,7 @@ export default function ReportsPage() {
           purchasesResponse.json(),
           gstResponse.json(),
         ]);
+      setError("");
 
       if (!salesResponse.ok || !salesData.success) {
         throw new Error(
