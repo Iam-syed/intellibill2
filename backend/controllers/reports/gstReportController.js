@@ -12,19 +12,32 @@ function parseDateRange(from, to) {
     throw new Error("Invalid date format. Use YYYY-MM-DD");
   }
 
-  const startDate = from
-    ? new Date(`${from}T00:00:00.000Z`)
-    : new Date("1970-01-01T00:00:00.000Z");
-  const endDate = to
-    ? new Date(`${to}T23:59:59.999Z`)
-    : new Date();
+  const parseDate = (value, endOfDay = false) => {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(
+      year,
+      month - 1,
+      day,
+      endOfDay ? 23 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 999 : 0
+    ));
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      throw new Error("Invalid calendar date");
+    }
+    return date;
+  };
 
-  if (
-    Number.isNaN(startDate.getTime()) ||
-    Number.isNaN(endDate.getTime())
-  ) {
-    throw new Error("Invalid date range");
-  }
+  const startDate = from
+    ? parseDate(from)
+    : new Date("1970-01-01T00:00:00.000Z");
+  const endDate = to ? parseDate(to, true) : new Date();
+
   if (startDate > endDate) {
     throw new Error("The from date cannot be after the to date");
   }
