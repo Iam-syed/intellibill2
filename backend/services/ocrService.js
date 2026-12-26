@@ -504,7 +504,7 @@ function parseInvoiceText(rawText) {
       const amounts = line.match(/\b\d+(?:,\d+)*(?:\.\d{1,2})\b/g);
       if (amounts) {
         const lastNum = parseFloat(amounts[amounts.length - 1].replace(/[^\d.]/g, ""));
-        if (!isNaN(lastNum) && lastNum > 0) normalized.cgst = lastNum;
+        if (!isNaN(lastNum) && lastNum > 0) normalized.cgst = toMoney(normalized.cgst + lastNum);
       }
     }
 
@@ -512,7 +512,7 @@ function parseInvoiceText(rawText) {
       const amounts = line.match(/\b\d+(?:,\d+)*(?:\.\d{1,2})\b/g);
       if (amounts) {
         const lastNum = parseFloat(amounts[amounts.length - 1].replace(/[^\d.]/g, ""));
-        if (!isNaN(lastNum) && lastNum > 0) normalized.sgst = lastNum;
+        if (!isNaN(lastNum) && lastNum > 0) normalized.sgst = toMoney(normalized.sgst + lastNum);
       }
     }
 
@@ -520,7 +520,7 @@ function parseInvoiceText(rawText) {
       const amounts = line.match(/\b\d+(?:,\d+)*(?:\.\d{1,2})\b/g);
       if (amounts) {
         const lastNum = parseFloat(amounts[amounts.length - 1].replace(/[^\d.]/g, ""));
-        if (!isNaN(lastNum) && lastNum > 0) normalized.igst = lastNum;
+        if (!isNaN(lastNum) && lastNum > 0) normalized.igst = toMoney(normalized.igst + lastNum);
       }
     }
   }
