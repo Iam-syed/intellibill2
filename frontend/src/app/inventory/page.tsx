@@ -116,9 +116,9 @@ export default function InventoryPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadProducts();
-    if (new URLSearchParams(window.location.search).get("add") !== "1") return;
     const frame = window.requestAnimationFrame(() => {
+      void loadProducts();
+      if (new URLSearchParams(window.location.search).get("add") !== "1") return;
       setEditingProduct(null);
       setForm(emptyForm);
       setError("");
