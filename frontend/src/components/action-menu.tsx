@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type ActionMenuItem = {
@@ -122,10 +122,6 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
     };
   }, [open, items.length]);
 
-  useEffect(() => {
-    if (!open) setPosition(null);
-  }, [open]);
-
   return (
     <div className="ib-action-menu" ref={rootRef}>
       <button
@@ -136,7 +132,10 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (open) setPosition(null);
+          setOpen((current) => !current);
+        }}
       >
         <span aria-hidden="true">⋮</span>
       </button>
