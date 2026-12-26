@@ -326,8 +326,9 @@ describe("2. OCR Text Extraction & Normalization", () => {
   });
 });
 
-describe("3. Supplier Matching & User Isolation Logic", () => {
-  const { matchSupplier } = require("../services/matchingService");
+describe("3. Supplier Matching & Shared Company Data", () => {
+  const { matchSupplier, getUserFilter } = require("../services/matchingService");
+  const Supplier = require("../models/Supplier");
 
   const user1Id = "60c72b2f9b1d8b001c8d0001";
   const user2Id = "60c72b2f9b1d8b001c8d0002";
@@ -356,15 +357,14 @@ describe("3. Supplier Matching & User Isolation Logic", () => {
     },
   ];
 
-  // Helper simulating DB query with user filter
-  const getSuppliersForUser = (userId) =>
-    allSuppliers.filter((s) => s.user === userId);
+  // All creator-attributed records belong to the same company dataset.
+  const getCompanySuppliers = () => allSuppliers;
 
   it("matches supplier by exact GSTIN (Priority 1)", async () => {
     const res = await matchSupplier(
       { name: "Different Name", gstin: "27AAAAA1111A1Z1", phone: "1234567890" },
       user1Id,
-      getSuppliersForUser(user1Id)
+      getCompanySuppliers()
     );
     assert.equal(res.status, "EXISTING");
     assert.equal(res.matchMethod, "GSTIN");
@@ -375,7 +375,7 @@ describe("3. Supplier Matching & User Isolation Logic", () => {
     const res = await matchSupplier(
       { name: "Different Name", gstin: "", phone: "9822222222" },
       user1Id,
-      getSuppliersForUser(user1Id)
+      getCompanySuppliers()
     );
     assert.equal(res.status, "EXISTING");
     assert.equal(res.matchMethod, "PHONE");
@@ -386,7 +386,7 @@ describe("3. Supplier Matching & User Isolation Logic", () => {
     const res = await matchSupplier(
       { name: "super fast logistics", gstin: "", phone: "" },
       user1Id,
-      getSuppliersForUser(user1Id)
+      getCompanySuppliers()
     );
     assert.equal(res.status, "EXISTING");
     assert.equal(res.matchMethod, "NAME_EXACT");
@@ -397,25 +397,48 @@ describe("3. Supplier Matching & User Isolation Logic", () => {
     const res = await matchSupplier(
       { name: "Brand New Supplier Ltd", gstin: "27NEWWW3333N1Z3", phone: "9833333333" },
       user1Id,
-      getSuppliersForUser(user1Id)
+      getCompanySuppliers()
     );
     assert.equal(res.status, "NEW");
     assert.equal(res.matchedSupplier, null);
   });
 
-  it("enforces user isolation: does NOT match suppliers belonging to another user", async () => {
+  it("matches a supplier created by another staff account in the same company", async () => {
     const res = await matchSupplier(
       { name: "Secret Supplier of User 2", gstin: "27ZZZZZ9999Z1Z9", phone: "9899999999" },
       user1Id,
-      getSuppliersForUser(user1Id) // User 1's list does not contain User 2's supplier
+      getCompanySuppliers()
     );
-    assert.equal(res.status, "NEW");
-    assert.equal(res.matchedSupplier, null);
+    assert.equal(res.status, "EXISTING");
+    assert.equal(res.matchMethod, "GSTIN");
+    assert.equal(res.matchedSupplier._id, "supp_other_user");
+  });
+
+  it("does not add creator-based filtering to the company supplier query", async () => {
+    const originalFind = Supplier.find;
+    let receivedFilter;
+    Supplier.find = async (filter) => {
+      receivedFilter = filter;
+      return [allSuppliers[2]];
+    };
+    try {
+      const res = await matchSupplier(
+        { name: "Secret Supplier of User 2", gstin: "27ZZZZZ9999Z1Z9" },
+        user1Id
+      );
+      assert.deepEqual(receivedFilter, {});
+      assert.equal(res.status, "EXISTING");
+      assert.equal(res.matchedSupplier._id, "supp_other_user");
+      assert.deepEqual(getUserFilter(user1Id), {});
+    } finally {
+      Supplier.find = originalFind;
+    }
   });
 });
 
-describe("4. Product Matching & User Isolation Logic", () => {
-  const { matchProducts } = require("../services/matchingService");
+describe("4. Product Matching & Shared Company Data", () => {
+  const { matchProducts, getUserFilter } = require("../services/matchingService");
+  const Product = require("../models/Product");
 
   const user1Id = "60c72b2f9b1d8b001c8d0001";
   const user2Id = "60c72b2f9b1d8b001c8d0002";
@@ -444,14 +467,13 @@ describe("4. Product Matching & User Isolation Logic", () => {
     },
   ];
 
-  const getProductsForUser = (userId) =>
-    allProducts.filter((p) => p.user === userId);
+  const getCompanyProducts = () => allProducts;
 
   it("matches product by HSN and name", async () => {
     const items = [
       { name: "USB-C Fast Charging Cable 1M", hsnCode: "8544", quantity: 5, rate: 150 },
     ];
-    const results = await matchProducts(items, user1Id, getProductsForUser(user1Id));
+    const results = await matchProducts(items, user1Id, getCompanyProducts());
     assert.equal(results[0].status, "EXISTING");
     assert.equal(results[0].matchMethod, "HSN_AND_NAME");
     assert.equal(results[0].matchedProduct._id, "prod_1");
@@ -461,7 +483,7 @@ describe("4. Product Matching & User Isolation Logic", () => {
     const items = [
       { name: "Bluetooth Wireless Keyboard", hsnCode: "", quantity: 1, rate: 800 },
     ];
-    const results = await matchProducts(items, user1Id, getProductsForUser(user1Id));
+    const results = await matchProducts(items, user1Id, getCompanyProducts());
     assert.equal(results[0].status, "EXISTING");
     assert.equal(results[0].matchMethod, "NAME_EXACT");
     assert.equal(results[0].matchedProduct._id, "prod_2");
@@ -471,18 +493,39 @@ describe("4. Product Matching & User Isolation Logic", () => {
     const items = [
       { name: "Portable Projector 4K", hsnCode: "8528", quantity: 2, rate: 15000 },
     ];
-    const results = await matchProducts(items, user1Id, getProductsForUser(user1Id));
+    const results = await matchProducts(items, user1Id, getCompanyProducts());
     assert.equal(results[0].status, "NEW");
     assert.equal(results[0].matchedProduct, null);
   });
 
-  it("enforces product user isolation: does not match product belonging to other user", async () => {
+  it("matches a product created by another staff account in the same company", async () => {
     const items = [
       { name: "User 2 Exclusive Gaming Mouse", hsnCode: "8471", quantity: 1, rate: 2000 },
     ];
-    const results = await matchProducts(items, user1Id, getProductsForUser(user1Id));
-    assert.equal(results[0].status, "NEW");
-    assert.equal(results[0].matchedProduct, null);
+    const results = await matchProducts(items, user1Id, getCompanyProducts());
+    assert.equal(results[0].status, "EXISTING");
+    assert.equal(results[0].matchedProduct._id, "prod_other_user");
+  });
+
+  it("does not add creator-based filtering to the company product query", async () => {
+    const originalFind = Product.find;
+    let receivedFilter;
+    Product.find = async (filter) => {
+      receivedFilter = filter;
+      return [allProducts[2]];
+    };
+    try {
+      const results = await matchProducts(
+        [{ name: "User 2 Exclusive Gaming Mouse", hsnCode: "8471" }],
+        user1Id
+      );
+      assert.deepEqual(receivedFilter, {});
+      assert.equal(results[0].status, "EXISTING");
+      assert.equal(results[0].matchedProduct._id, "prod_other_user");
+      assert.deepEqual(getUserFilter(user1Id), {});
+    } finally {
+      Product.find = originalFind;
+    }
   });
 });
 
