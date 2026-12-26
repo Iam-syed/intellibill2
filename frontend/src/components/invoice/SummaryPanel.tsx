@@ -1,4 +1,4 @@
-import { Printer, RotateCcw, Save } from "lucide-react";
+import { Printer, Save } from "lucide-react";
 import { InvoiceState } from "@/hooks/useInvoice";
 import { InvoiceCalculation } from "@/lib/invoiceMath";
 import PaymentControls from "./PaymentControls";
