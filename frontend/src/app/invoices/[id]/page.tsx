@@ -159,9 +159,9 @@ export default function InvoiceDetailsPage() {
     <input aria-label="Invoice delivery consent source and date" maxLength={300} placeholder="Consent source and date" value={consentSource} onChange={e => setConsentSource(e.target.value)}/>
     <button disabled={busy || !confirmed || !consentSource.trim() || !data.invoice.customer?.whatsappNumber} onClick={() => void action(async () => { await request(`/invoices/${id}/consent`, { method: "PUT", body: JSON.stringify({ optedIn: true, consentSource }) }); setConfirmed(false); setConsentSource(""); setNotice("Invoice PDF consent recorded. Future eligible invoices queue automatically; use Send via WhatsApp for this saved invoice."); })}>Record invoice PDF consent</button>
    </div>}
-   {data.mode !== "dry-run" && data.ineligibleReason && <p className={styles.reason}>{data.ineligibleReason.replaceAll("_", " ").toLowerCase()}</p>}
+   {(data.mode !== "dry-run" || data.ineligibleReason === "INVOICE_CANCELLED") && data.ineligibleReason && <p className={styles.reason}>{data.ineligibleReason.replaceAll("_", " ").toLowerCase()}</p>}
    {duplicate && <p className={styles.muted}>A delivery is already reserved for this invoice in this mode. Repeat sends are blocked, including after a timeout or failure.</p>}
-   <div className={styles.formFooter}><button disabled={busy || (data.mode !== "dry-run" && (!!data.ineligibleReason || duplicate || !data.sendingEnabled || !data.assignedToAccount))} onClick={() => {
+   <div className={styles.formFooter}><button disabled={busy || (data.mode === "dry-run" ? data.ineligibleReason === "INVOICE_CANCELLED" : (!!data.ineligibleReason || duplicate || !data.sendingEnabled || !data.assignedToAccount))} onClick={() => {
             if (data.mode !== "dry-run" && !window.confirm(`Send the actual invoice PDF to ${data.invoice.customer?.whatsappNumber} via WhatsApp?`))
                 return;
             void action(async () => { const result = await request<{
