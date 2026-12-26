@@ -171,7 +171,8 @@ async function extractDocumentText(fileInput, mimeType) {
     (buffer.length >= 4 && buffer.slice(0, 4).toString() === "%PDF");
 
   let worker;
-  try {
+  const createOcrWorker = async () => {
+    if (worker) return worker;
     worker = await Tesseract.createWorker("eng", 1, { logger: () => {} });
     await worker.setParameters({
       tessedit_pageseg_mode: "6",
@@ -179,7 +180,10 @@ async function extractDocumentText(fileInput, mimeType) {
       // Sauvola adaptive thresholding helps with uneven lighting and faint scans.
       thresholding_method: "2",
     });
+    return worker;
+  };
 
+  try {
     if (isPdf) {
       const pdfLib = require("pdf-parse");
       const PDFParseClass = pdfLib.PDFParse || pdfLib;
@@ -208,6 +212,7 @@ async function extractDocumentText(fileInput, mimeType) {
         const pages = Array.isArray(screenshotResult?.pages) ? screenshotResult.pages : [];
         if (!pages.length) throw new Error("No readable text or renderable pages found in PDF");
 
+        await createOcrWorker();
         const pageResults = [];
         const confidences = [];
         for (let index = 0; index < pages.length; index += 1) {
@@ -235,6 +240,7 @@ async function extractDocumentText(fileInput, mimeType) {
       }
     }
 
+    await createOcrWorker();
     const result = await recognizeImageBuffer(buffer, worker);
     if (!result.text.trim()) throw new Error("No readable text found in image");
     return {
