@@ -106,6 +106,7 @@ export default function SalesPage() {
       const customersData = await customersResponse.json();
       const productsData = await productsResponse.json();
       const invoicesData = await invoicesResponse.json();
+      setError("");
       if (!customersResponse.ok) throw new Error(customersData.message || "Failed to load customers");
       if (!productsResponse.ok) throw new Error(productsData.message || "Failed to load products");
       if (!invoicesResponse.ok) throw new Error(invoicesData.message || "Failed to load sales history");
