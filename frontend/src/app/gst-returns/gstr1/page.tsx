@@ -50,7 +50,7 @@ export default function GSTR1Page() {
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const years = useMemo(() => [currentFYStartYear - 2, currentFYStartYear - 1, currentFYStartYear, currentFYStartYear + 1], [now.getFullYear()]);
+  const years = useMemo(() => [currentFYStartYear - 2, currentFYStartYear - 1, currentFYStartYear, currentFYStartYear + 1], [currentFYStartYear]);
   const dateRange = useMemo(() => rangeFor(frequency, year, period), [frequency, year, period]);
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export default function GSTR1Page() {
     }
     void loadFrequency();
     return () => { cancelled = true; };
-  }, []);
+  }, [currentFYMonth]);
 
   const fetchReport = useCallback(async () => {
     try {
