@@ -28,14 +28,22 @@ function sumDocuments(documents, dateField, countField) {
 // Return documents currently store tax-inclusive line amounts but not a tax
 // breakdown. Rebuild the return taxable value from the saved unit rate and
 // quantity, then estimate CGST/SGST equally for this intra-state-only V1.
-function sumReturns(returns, countField) {
+function sumReturns(returns, countField, rateIncludesTax = false) {
   return returns.reduce(
     (summary, returnDocument) => {
       summary[countField] += 1;
 
       for (const item of returnDocument.items || []) {
-        const taxable = Number(item.rate || 0) * Number(item.quantity || 0);
-        const tax = taxable * (Number(item.gstRate || 0) / 100);
+        const rate = Number(item.rate || 0);
+        const quantity = Number(item.quantity || 0);
+        const gstRate = Number(item.gstRate || 0);
+        const lineValue = rate * quantity;
+        const taxable = rateIncludesTax
+          ? lineValue / (1 + gstRate / 100)
+          : lineValue;
+        const tax = rateIncludesTax
+          ? lineValue - taxable
+          : taxable * (gstRate / 100);
         summary.taxableAmount += taxable;
         summary.cgst += tax / 2;
         summary.sgst += tax / 2;
@@ -79,8 +87,8 @@ function buildGSTSummary({
 }) {
   const grossSales = sumDocuments(invoices, "invoiceDate", "invoiceCount");
   const grossPurchases = sumDocuments(purchases, "purchaseDate", "purchaseCount");
-  const salesReturnTotals = sumReturns(salesReturns, "returnCount");
-  const purchaseReturnTotals = sumReturns(purchaseReturns, "returnCount");
+  const salesReturnTotals = sumReturns(salesReturns, "returnCount", true);
+  const purchaseReturnTotals = sumReturns(purchaseReturns, "returnCount", false);
 
   const sales = normalize({
     invoiceCount: grossSales.invoiceCount,
