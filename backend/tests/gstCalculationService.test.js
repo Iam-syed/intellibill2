@@ -1,0 +1,44 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { buildGSTSummary } = require("../services/gstCalculationService");
+
+test("GST summary nets sales and purchase returns from taxable values and tax", () => {
+  const result = buildGSTSummary({
+    invoices: [{
+      taxableAmount: 1000, cgst: 90, sgst: 90, igst: 0,
+      totalTax: 180, grandTotal: 1180, status: "ISSUED",
+    }],
+    purchases: [{
+      taxableAmount: 500, cgst: 45, sgst: 45, igst: 0,
+      totalTax: 90, grandTotal: 590,
+    }],
+    salesReturns: [{
+      items: [{ rate: 100, quantity: 2, gstRate: 18 }],
+    }],
+    purchaseReturns: [{
+      items: [{ rate: 50, quantity: 1, gstRate: 18 }],
+    }],
+  });
+
+  assert.equal(result.sales.taxableAmount, 800);
+  assert.equal(result.sales.cgst, 72);
+  assert.equal(result.sales.sgst, 72);
+  assert.equal(result.purchases.taxableAmount, 450);
+  assert.equal(result.purchases.totalTax, 81);
+  assert.equal(result.netGST.cgst, 31.5);
+  assert.equal(result.netGST.sgst, 31.5);
+  assert.equal(result.netGST.totalTax, 63);
+  assert.equal(result.recordedSalesTurnover, 800);
+});
+
+test("GST summary flags interstate transactions instead of hiding them", () => {
+  const result = buildGSTSummary({
+    invoices: [{
+      taxableAmount: 100, cgst: 0, sgst: 0, igst: 18,
+      totalTax: 18, grandTotal: 118,
+    }],
+  });
+
+  assert.equal(result.assumptions.interstateTransactionsDetected, 1);
+  assert.equal(result.netGST.igst, 18);
+});
