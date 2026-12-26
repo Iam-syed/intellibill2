@@ -152,59 +152,104 @@ function normalizeDate(rawDate) {
 /**
  * Extract text from file (image or PDF)
  */
-async function extractRawText(fileInput, mimeType) {
-  let buffer;
+async function recognizeImageBuffer(buffer, worker) {
+  const result = await worker.recognize(buffer);
+  const text = result?.data?.text || "";
+  const confidence = Number(result?.data?.confidence);
+  return { text, confidence: Number.isFinite(confidence) ? confidence : null };
+}
 
-  if (Buffer.isBuffer(fileInput)) {
-    buffer = fileInput;
-  } else if (typeof fileInput === "string" && fs.existsSync(fileInput)) {
-    buffer = fs.readFileSync(fileInput);
-  } else {
-    throw new Error("Invalid file input: must be buffer or existing file path");
-  }
+async function extractDocumentText(fileInput, mimeType) {
+  let buffer;
+  if (Buffer.isBuffer(fileInput)) buffer = fileInput;
+  else if (typeof fileInput === "string" && fs.existsSync(fileInput)) buffer = fs.readFileSync(fileInput);
+  else throw new Error("Invalid file input: must be buffer or existing file path");
 
   const isPdf =
     mimeType === "application/pdf" ||
     (typeof fileInput === "string" && fileInput.toLowerCase().endsWith(".pdf")) ||
     (buffer.length >= 4 && buffer.slice(0, 4).toString() === "%PDF");
 
-  if (isPdf) {
-    try {
+  let worker;
+  try {
+    worker = await Tesseract.createWorker("eng", 1, { logger: () => {} });
+    await worker.setParameters({
+      tessedit_pageseg_mode: "6",
+      preserve_interword_spaces: "1",
+    });
+
+    if (isPdf) {
       const pdfLib = require("pdf-parse");
       const PDFParseClass = pdfLib.PDFParse || pdfLib;
-      if (typeof PDFParseClass === "function" && PDFParseClass.prototype?.getText) {
-        const parser = new PDFParseClass({ data: buffer });
-        const res = await parser.getText();
-        if (res && res.text && res.text.trim().length > 10) {
-          return res.text;
+      if (typeof PDFParseClass !== "function") throw new Error("PDF parser is unavailable");
+      const parser = new PDFParseClass({ data: buffer });
+      try {
+        const textResult = await parser.getText();
+        const embeddedText = String(textResult?.text || "").trim();
+        if (embeddedText.length >= 40) {
+          return {
+            text: embeddedText,
+            metadata: {
+              source: "pdf_text",
+              pageCount: Number(textResult?.total) || null,
+              ocrConfidence: null,
+            },
+          };
         }
-      } else if (typeof pdfLib === "function") {
-        const res = await pdfLib(buffer);
-        if (res && res.text && res.text.trim().length > 10) {
-          return res.text;
+
+        const screenshotResult = await parser.getScreenshot({
+          first: 8,
+          scale: 1.5,
+          imageBuffer: true,
+          imageDataUrl: false,
+        });
+        const pages = Array.isArray(screenshotResult?.pages) ? screenshotResult.pages : [];
+        if (!pages.length) throw new Error("No readable text or renderable pages found in PDF");
+
+        const pageResults = [];
+        const confidences = [];
+        for (let index = 0; index < pages.length; index += 1) {
+          const pageBuffer = pages[index]?.data || pages[index]?.buffer;
+          if (!pageBuffer) continue;
+          const result = await recognizeImageBuffer(pageBuffer, worker);
+          pageResults.push(`--- Page ${index + 1} ---\n${result.text}`);
+          if (result.confidence !== null) confidences.push(result.confidence);
         }
+
+        const scannedText = pageResults.join("\n\n").trim();
+        if (scannedText.length < 10) throw new Error("Could not recognize readable text in scanned PDF");
+        return {
+          text: scannedText,
+          metadata: {
+            source: "pdf_ocr",
+            pageCount: pages.length,
+            ocrConfidence: confidences.length
+              ? Math.round(confidences.reduce((sum, value) => sum + value, 0) / confidences.length)
+              : null,
+          },
+        };
+      } finally {
+        if (typeof parser.destroy === "function") await parser.destroy();
       }
-    } catch (pdfErr) {
-      console.warn("PDF text parse error:", pdfErr.message);
     }
 
-    throw new Error(
-      "Could not extract readable text from this PDF invoice. If it is a scanned document without embedded text, please upload as an image (JPG/PNG)."
-    );
+    const result = await recognizeImageBuffer(buffer, worker);
+    if (!result.text.trim()) throw new Error("No readable text found in image");
+    return {
+      text: result.text,
+      metadata: { source: "image_ocr", pageCount: 1, ocrConfidence: result.confidence },
+    };
+  } catch (error) {
+    console.error("Invoice document extraction error:", error.message);
+    throw new Error("Could not read this invoice. Try a clear, upright image or a legible PDF.");
+  } finally {
+    if (worker) await worker.terminate();
   }
+}
 
-  // For images (PNG, JPG, WEBP, etc.)
-  try {
-    const result = await Tesseract.recognize(buffer, "eng", {
-      logger: () => {},
-    });
-    return result.data.text || "";
-  } catch (imgErr) {
-    console.error("Tesseract recognition error:", imgErr.message);
-    throw new Error(
-      "Could not recognize text from this image. Please ensure the invoice is well-lit and legible."
-    );
-  }
+async function extractRawText(fileInput, mimeType) {
+  const result = await extractDocumentText(fileInput, mimeType);
+  return result.text;
 }
 
 /**
@@ -288,16 +333,6 @@ function parseInvoiceText(rawText) {
       break;
     }
   }
-  if (!normalized.supplier.gstin) {
-    for (const line of lines) {
-      const match = line.match(gstRegex);
-      if (match) {
-        normalized.supplier.gstin = match[0].toUpperCase();
-        break;
-      }
-    }
-  }
-
   // 2. Supplier Phone
   for (const line of supplierLines) {
     const match = line.match(phoneRegex) || line.match(landlineRegex);
@@ -307,23 +342,14 @@ function parseInvoiceText(rawText) {
       break;
     }
   }
-  if (!normalized.supplier.phone) {
-    for (const line of lines.slice(0, 15)) {
-      const match = line.match(phoneRegex) || line.match(landlineRegex);
-      if (match) {
-        const digits = match[0].replace(/\D/g, "");
-        normalized.supplier.phone = digits.slice(-10);
-        break;
-      }
-    }
-  }
-
   // 3. Supplier Name
   for (const line of supplierLines) {
     const lower = line.toLowerCase().trim();
     if (headerIgnoreWords.some((w) => lower === w || lower.startsWith(w + " -"))) continue;
-    if (line.match(gstRegex) || line.match(phoneRegex)) continue;
-    if (lower.startsWith("state") || lower.startsWith("e-mail") || lower.startsWith("contact") || lower.startsWith("d.no")) continue;
+    if (line.match(gstRegex) || line.match(phoneRegex) || line.match(landlineRegex)) continue;
+    if (/^(state|e-mail|email|contact|phone|mobile|gstin|gstin\\/uin|pan|cin|website|www\\.)\\b/i.test(lower)) continue;
+    if (/^(invoice|inv|bill)\\s*(no|number|date|dated|#)\\b/i.test(lower)) continue;
+    if (/^(buyer|bill to|billed to|consignee|ship to|deliver to)\\b/i.test(lower)) continue;
 
     const prefixMatch = line.match(/(?:sold\s*by|supplier|m\/s|messrs)[\s.:]+(.+)/i);
     if (prefixMatch && prefixMatch[1].trim().length > 2) {
@@ -552,8 +578,11 @@ function parseInvoiceText(rawText) {
       (lower.includes("description") ||
         lower.includes("particulars") ||
         lower.includes("item name") ||
+        lower.includes("name of item") ||
+        lower.includes("product description") ||
+        lower.includes("goods and services") ||
         lower.includes("sl description") ||
-        (lower.includes("hsn") && lower.includes("qty")))
+        (lower.includes("hsn") && (lower.includes("qty") || lower.includes("quantity"))))
     ) {
       inItemSection = true;
       continue;
@@ -809,7 +838,7 @@ function parseInvoiceText(rawText) {
           ? 12
           : decimalNums.includes(5)
           ? 5
-          : 18,
+          : 0,
         amount,
       },
       i
@@ -824,24 +853,8 @@ function parseInvoiceText(rawText) {
     charge.type = "charge";
   }
 
-  // Fallback: If no items found from multi-line check, try simple regex on lines
-  if (normalized.items.length === 0) {
-    for (const line of lines) {
-      const hsnMatch = line.match(/\b(\d{6,8})\b/);
-      const nums = line.match(/\b\d+(?:\.\d{1,2})\b/g);
-      if (hsnMatch && nums && nums.length >= 2) {
-        normalized.items.push({
-          name: "Invoice Item",
-          hsnCode: hsnMatch[1],
-          quantity: 1,
-          rate: parseFloat(nums[nums.length - 1]),
-          gstRate: 18,
-          amount: parseFloat(nums[nums.length - 1]),
-        });
-        break;
-      }
-    }
-  }
+  // Do not fabricate a generic line item from unrelated numbers elsewhere
+  // in the invoice. An empty item list is safer and must be reviewed manually.
 
   // Reconcile totals if missing
   if (
@@ -877,7 +890,8 @@ function parseInvoiceText(rawText) {
  * Main OCR entry point
  */
 async function processInvoice(fileInput, mimeType) {
-  const rawText = await extractRawText(fileInput, mimeType);
+  const extraction = await extractDocumentText(fileInput, mimeType);
+  const rawText = extraction.text;
   const normalized = parseInvoiceText(rawText);
 
   // Assess confidence & fields that need review
@@ -895,6 +909,7 @@ async function processInvoice(fileInput, mimeType) {
     confidence: {
       isComplete: needsReviewFields.length === 0,
       needsReviewFields,
+      ocr: extraction.metadata,
     },
   };
 }
