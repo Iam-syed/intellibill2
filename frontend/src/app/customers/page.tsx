@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ActionMenu } from "@/components/action-menu";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Customer = {
   _id: string;
@@ -90,27 +91,6 @@ export default function CustomersPage() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [openMenuCustomerId, setOpenMenuCustomerId] = useState<string | null>(null);
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!openMenuCustomerId) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
-        setOpenMenuCustomerId(null);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenuCustomerId(null);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuCustomerId]);
-
   async function loadCustomers() {
     try {
       setLoading(true);
@@ -587,83 +567,14 @@ export default function CustomersPage() {
                     <td>{formatDate(customer.createdAt)}</td>
 
                     <td>
-                      <div
-                        ref={openMenuCustomerId === customer._id ? actionMenuRef : null}
-                        style={{ position: "relative", display: "flex", justifyContent: "flex-end" }}
-                      >
-                        <button
-                          type="button"
-                          aria-label={`Actions for ${customer.name}`}
-                          aria-haspopup="menu"
-                          aria-expanded={openMenuCustomerId === customer._id}
-                          onClick={() => setOpenMenuCustomerId((current) => current === customer._id ? null : customer._id)}
-                          style={{
-                            width: 34,
-                            height: 34,
-                            border: "1px solid var(--border, #d1d5db)",
-                            borderRadius: 8,
-                            background: "transparent",
-                            color: "inherit",
-                            cursor: "pointer",
-                            fontSize: 21,
-                            lineHeight: 1,
-                          }}
-                        >
-                          ⋮
-                        </button>
-
-                        {openMenuCustomerId === customer._id && (
-                          <div
-                            role="menu"
-                            style={{
-                              position: "absolute",
-                              right: 0,
-                              top: 40,
-                              zIndex: 30,
-                              minWidth: 135,
-                              padding: 5,
-                              border: "1px solid var(--border, #e5e7eb)",
-                              borderRadius: 9,
-                              background: "var(--card, #fff)",
-                              boxShadow: "0 8px 24px rgba(0,0,0,.14)",
-                            }}
-                          >
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() => {
-                                setOpenMenuCustomerId(null);
-                                void openCustomerDetails(customer);
-                              }}
-                              style={{ display: "block", width: "100%", padding: "9px 10px", border: 0, borderRadius: 6, background: "transparent", color: "inherit", textAlign: "left", cursor: "pointer" }}
-                            >
-                              View
-                            </button>
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() => {
-                                setOpenMenuCustomerId(null);
-                                openEditForm(customer);
-                              }}
-                              style={{ display: "block", width: "100%", padding: "9px 10px", border: 0, borderRadius: 6, background: "transparent", color: "inherit", textAlign: "left", cursor: "pointer" }}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() => {
-                                setOpenMenuCustomerId(null);
-                                void handleDelete(customer);
-                              }}
-                              style={{ display: "block", width: "100%", padding: "9px 10px", border: 0, borderRadius: 6, background: "transparent", color: "#b91c1c", textAlign: "left", cursor: "pointer" }}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                      <ActionMenu
+                        label={`Actions for ${customer.name}`}
+                        items={[
+                          { label: "View", onSelect: () => { void openCustomerDetails(customer); } },
+                          { label: "Edit", onSelect: () => openEditForm(customer) },
+                          { label: "Delete", destructive: true, onSelect: () => { void handleDelete(customer); } },
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))
