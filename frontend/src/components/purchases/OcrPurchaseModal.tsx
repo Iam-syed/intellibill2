@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import { DatePicker } from "@/components/ui/calendar";
 import {
   Upload,
   FileText,
@@ -1180,10 +1181,10 @@ export default function OcrPurchaseModal({
                       {!purchaseDate && (
                         <span className="ocr-needs-review">Needs review</span>
                       )}
-                      <input
-                        type="date"
+                      <DatePicker
                         value={purchaseDate}
-                        onChange={(e) => setPurchaseDate(e.target.value)}
+                        onChange={setPurchaseDate}
+                        ariaLabel="Purchase invoice date"
                       />
                     </label>
                   </div>
@@ -1191,10 +1192,12 @@ export default function OcrPurchaseModal({
                   <div>
                     <label className="ocr-field-label">
                       <span>Due Date</span>
-                      <input
-                        type="date"
+                      <DatePicker
                         value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
+                        onChange={setDueDate}
+                        placeholder="Select due date"
+                        ariaLabel="Purchase due date"
+                        clearable
                       />
                     </label>
                   </div>
