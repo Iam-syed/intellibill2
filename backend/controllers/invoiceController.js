@@ -88,6 +88,20 @@ exports.addInvoicePayment = async (req, res) => {
       });
     }
 
+    if (!invoice.customer && paymentAmount < invoice.balanceAmount) {
+      return res.status(400).json({
+        success: false,
+        message: "Walk-in invoices cannot receive partial payments. Record the full outstanding balance in one payment.",
+      });
+    }
+
+    if (!invoice.customer && method === "credit") {
+      return res.status(400).json({
+        success: false,
+        message: "Credit is not available for walk-in invoices.",
+      });
+    }
+
     if (paymentAmount > invoice.balanceAmount) {
       return res.status(400).json({
         success: false,
@@ -345,6 +359,13 @@ exports.createInvoice = async (req, res) => {
     const paid = roundMoney(
       Number(paidAmount) || 0
     );
+
+    if (!customerId && (Math.abs(paid - grandTotal) > 0.01 || paymentMethod === "credit")) {
+      return res.status(400).json({
+        success: false,
+        message: "Walk-in sales must be paid in full at checkout using cash, UPI or card. Credit and partial payments are not allowed.",
+      });
+    }
 
     if (paid > grandTotal) {
       return res.status(400).json({
