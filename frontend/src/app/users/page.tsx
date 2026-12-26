@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, CSSProperties } from "react";
 import { getAuthToken } from "@/lib/auth";
 
@@ -26,6 +26,7 @@ export default function UsersPage() {
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
   const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
+  const actionMenuRef = useRef<HTMLTableCellElement | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -43,6 +44,24 @@ export default function UsersPage() {
   }, []);
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
+
+  useEffect(() => {
+    if (!openMenuUserId) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
+        setOpenMenuUserId(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenuUserId(null);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuUserId]);
 
   const createUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -169,15 +188,15 @@ export default function UsersPage() {
           <h2 id="add-user-title" style={{ fontSize: 17, fontWeight: 650, marginTop: 0 }}>Add a user</h2>
           <button type="button" onClick={() => setIsAddUserOpen(false)} aria-label="Close add user modal" style={{ padding: "6px 10px", border: "1px solid var(--border, #d1d5db)", borderRadius: 8, background: "transparent", color: "inherit", cursor: "pointer" }}>✕</button>
         </div>
-        <form onSubmit={createUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
+        <form onSubmit={createUser} autoComplete="off" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Full name
             <input style={field} value={name} onChange={e => setName(e.target.value)} required />
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Email
-            <input style={field} type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+            <input style={field} type="email" name="new-user-email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} required />
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Temporary password
-            <input style={field} type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} required />
+            <input style={field} type="password" name="new-user-password" autoComplete="new-password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} required />
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Role
             <select style={field} value={role} onChange={e => setRole(e.target.value as Role)}>
