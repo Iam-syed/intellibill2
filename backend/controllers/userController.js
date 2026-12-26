@@ -30,7 +30,7 @@ exports.createUser = async (req, res) => {
     if (!name || !email || !password || !role) {
       return res.status(400).json({ success: false, message: "Name, valid email, password, and role (admin, manager, or staff) are required" });
     }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ success: false, message: "Please enter a valid email address" });
     }
     if (password.length < 8) {
