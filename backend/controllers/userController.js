@@ -8,6 +8,7 @@ const publicUser = user => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  isActive: user.isActive !== false,
   createdAt: user.createdAt,
 });
 
@@ -73,5 +74,38 @@ exports.updateUserRole = async (req, res) => {
     return res.json({ success: true, user: publicUser(target) });
   } catch {
     return res.status(500).json({ success: false, message: "Could not update user role" });
+  }
+};
+
+
+exports.updateUserStatus = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid user ID" });
+    }
+    if (typeof req.body.isActive !== "boolean") {
+      return res.status(400).json({ success: false, message: "isActive must be true or false" });
+    }
+
+    const target = await User.findById(req.params.id);
+    if (!target) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (!req.body.isActive) {
+      if (String(target._id) === String(req.user.id)) {
+        return res.status(409).json({ success: false, message: "You cannot deactivate your own account" });
+      }
+      if (target.role === "admin" && target.isActive !== false) {
+        const activeAdminCount = await User.countDocuments({ role: "admin", isActive: { $ne: false } });
+        if (activeAdminCount <= 1) {
+          return res.status(409).json({ success: false, message: "The last active administrator cannot be deactivated" });
+        }
+      }
+    }
+
+    target.isActive = req.body.isActive;
+    await target.save();
+    return res.json({ success: true, user: publicUser(target) });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not update user status" });
   }
 };
