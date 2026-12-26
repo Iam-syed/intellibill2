@@ -38,7 +38,7 @@ exports.createProduct = async (req, res) => {
 
 exports.getProducts = async (req, res) => {
   try {
-    const query = { $or: [{ user: req.user.id }, { user: { $exists: false } }] };
+    const query = {};
     const products = await Product.find(query).sort({ createdAt: -1 }).limit(1000).lean();
     return res.json({ success: true, count: products.length, products });
   } catch {
@@ -49,7 +49,7 @@ exports.getProducts = async (req, res) => {
 exports.getProduct = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product ID" });
   try {
-    const product = await Product.findOne({ _id: req.params.id, $or: [{ user: req.user.id }, { user: { $exists: false } }] }).lean();
+    const product = await Product.findById(req.params.id).lean();
     if (!product) return res.status(404).json({ success: false, message: "Product not found" });
     return res.json({ success: true, product });
   } catch {
@@ -70,7 +70,7 @@ exports.updateProduct = async (req, res) => {
   }
   try {
     const product = await Product.findOneAndUpdate(
-      { _id: req.params.id, $or: [{ user: req.user.id }, { user: { $exists: false } }] },
+      { _id: req.params.id },
       { $set: changes },
       { new: true, runValidators: true }
     );
@@ -84,7 +84,7 @@ exports.updateProduct = async (req, res) => {
 exports.deleteProduct = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product ID" });
   try {
-    const product = await Product.findOneAndDelete({ _id: req.params.id, $or: [{ user: req.user.id }, { user: { $exists: false } }] });
+    const product = await Product.findByIdAndDelete(req.params.id);
     if (!product) return res.status(404).json({ success: false, message: "Product not found" });
     return res.json({ success: true, message: "Product deleted successfully" });
   } catch {
