@@ -305,7 +305,7 @@ export default function SalesPage() {
                     <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>₹{Number(invoice.paidAmount || 0).toFixed(2)}</td>
                     <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>₹{Number(invoice.balanceAmount || 0).toFixed(2)}</td>
                     <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{invoice.paymentStatus || "—"}</td>
-                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}><Link href={\`/invoices/\${invoice._id}\`}>View</Link></td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}><Link href={`/invoices/${invoice._id}`}>View</Link></td>
                   </tr>
                 ))}</tbody>
               </table>
