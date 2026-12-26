@@ -7,7 +7,7 @@ function responseDouble() {
     headers: {},
     statusCode: 200,
     body: null,
-    set(name, value) { this.headers[name] = value; return this; },
+    set(name, value) { if (name && typeof name === "object") Object.assign(this.headers, name); else this.headers[name] = value; return this; },
     status(code) { this.statusCode = code; return this; },
     json(body) { this.body = body; return this; },
   };
