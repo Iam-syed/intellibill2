@@ -11,7 +11,7 @@ const requestHeaders = () => ({
   Authorization: `Bearer ${getAuthToken() || ""}`,
 });
 type Role = "admin" | "manager" | "staff";
-type User = { _id: string; name: string; email: string; role: Role; createdAt?: string };
+type User = { _id: string; name: string; email: string; role: Role; isActive?: boolean; createdAt?: string };
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -24,6 +24,8 @@ export default function UsersPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
+  const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -66,6 +68,31 @@ export default function UsersPage() {
       setError(err instanceof Error ? err.message : "Could not create user");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const updateUserStatus = async (user: User) => {
+    const isActive = user.isActive !== false;
+    const action = isActive ? "deactivate" : "reactivate";
+    if (!window.confirm(`Are you sure you want to ${action} ${user.name}'s account?`)) return;
+    setStatusSavingId(user._id);
+    setError("");
+    setNotice("");
+    setOpenMenuUserId(null);
+    try {
+      const response = await fetch(`${API_URL}/users/${user._id}/status`, {
+        method: "PATCH",
+        headers: requestHeaders(),
+        body: JSON.stringify({ isActive: !isActive }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || `Could not ${action} account`);
+      setNotice(`Account ${isActive ? "deactivated" : "reactivated"} successfully.`);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Could not ${action} account`);
+    } finally {
+      setStatusSavingId(null);
     }
   };
 
@@ -181,6 +208,8 @@ export default function UsersPage() {
                 <th style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>Name</th>
                 <th style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>Email</th>
                 <th style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>Role</th>
+                <th style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>Status</th>
+                <th style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)", width: 56 }}></th>
               </tr></thead>
               <tbody>{users.map(user => (
                 <tr key={user._id}>
@@ -188,6 +217,33 @@ export default function UsersPage() {
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{user.email}</td>
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>
                     {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                  </td>
+                  <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: user.isActive === false ? "#b91c1c" : "#15803d", fontSize: 13, fontWeight: 600 }}>
+                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: user.isActive === false ? "#dc2626" : "#16a34a" }} />
+                      {user.isActive === false ? "Deactivated" : "Active"}
+                    </span>
+                  </td>
+                  <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)", position: "relative" }}>
+                    <button
+                      type="button"
+                      aria-label={`Actions for ${user.name}`}
+                      aria-haspopup="menu"
+                      aria-expanded={openMenuUserId === user._id}
+                      disabled={statusSavingId === user._id}
+                      onClick={() => setOpenMenuUserId(current => current === user._id ? null : user._id)}
+                      style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 8, background: "transparent", color: "inherit", width: 34, height: 34, cursor: "pointer", fontSize: 20, lineHeight: 1 }}
+                    >⋮</button>
+                    {openMenuUserId === user._id && (
+                      <div role="menu" style={{ position: "absolute", right: 8, top: 44, zIndex: 20, minWidth: 150, padding: 5, border: "1px solid var(--border, #e5e7eb)", borderRadius: 9, background: "var(--card, #fff)", boxShadow: "0 8px 24px rgba(0,0,0,.14)" }}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => void updateUserStatus(user)}
+                          style={{ display: "block", width: "100%", padding: "9px 10px", border: 0, borderRadius: 6, background: "transparent", color: user.isActive === false ? "#15803d" : "#b91c1c", textAlign: "left", cursor: "pointer" }}
+                        >{statusSavingId === user._id ? "Updating..." : user.isActive === false ? "Reactivate account" : "Deactivate account"}</button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}</tbody>
