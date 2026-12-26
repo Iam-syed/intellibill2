@@ -8,13 +8,11 @@ const {
 } = require("../utils/fuzzyMatch");
 
 /**
- * Build user filter for models that support user isolation
+ * IntelliBill uses one shared company dataset for all authenticated staff.
+ * Retain this helper for existing callers; it intentionally returns no user filter.
  */
-function getUserFilter(userId) {
-  if (!userId) return {};
-  return {
-    $or: [{ user: userId }, { user: { $exists: false } }],
-  };
+function getUserFilter() {
+  return {};
 }
 
 /**
