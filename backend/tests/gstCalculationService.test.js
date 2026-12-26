@@ -42,3 +42,20 @@ test("GST summary flags interstate transactions instead of hiding them", () => {
   assert.equal(result.assumptions.interstateTransactionsDetected, 1);
   assert.equal(result.netGST.igst, 18);
 });
+
+test("GST return follows the original document tax split for interstate sales", () => {
+  const result = buildGSTSummary({
+    salesReturns: [{
+      invoice: "invoice-1",
+      items: [{ rate: 118, quantity: 1, gstRate: 18 }],
+    }],
+    salesReturnParents: [{
+      _id: "invoice-1", cgst: 0, sgst: 0, igst: 18, totalTax: 18,
+    }],
+  });
+
+  assert.equal(result.sales.igst, -18);
+  assert.equal(result.sales.cgst, 0);
+  assert.equal(result.sales.sgst, 0);
+  assert.equal(result.assumptions.interstateTransactionsDetected, 1);
+});
