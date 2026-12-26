@@ -401,7 +401,7 @@ export default function ReportsPage() {
             <small>Pending supplier payments</small>
           </div>
         </div>
-      </section>ection>
+      </section>
 
       <div className="reports-tabs">
         <button
@@ -560,90 +560,7 @@ export default function ReportsPage() {
 
               <PaymentStatusCards status={purchaseStatus} />
 
-              <div className="reports-table-card">
-                <div className="reports-table-heading">
-                  <h3>Purchases</h3>
-                  <span>{purchases.length} purchases</span>
-                </div>
-
-                <div className="reports-table-wrap">
-                  <table className="reports-table">
-                    <thead>
-                      <tr>
-                        <th>Bill Number</th>
-                        <th>Date</th>
-                        <th>Supplier</th>
-                        <th>Total</th>
-                        <th>Paid</th>
-                        <th>Balance</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {purchases.length === 0 ? (
-                        <tr>
-                          <td colSpan={7}>
-                            <EmptyState text="No purchases found for this period." />
-                          </td>
-                        </tr>
-                      ) : (
-                        purchases.map((purchase) => (
-                          <tr key={purchase._id}>
-                            <td>
-                              <strong>
-                                {purchase.billNumber || "—"}
-                              </strong>
-                            </td>
-
-                            <td>
-                              {formatDate(purchase.purchaseDate)}
-                            </td>
-
-                            <td>
-                              <div className="reports-person">
-                                <strong>
-                                  {purchase.supplier?.name || "—"}
-                                </strong>
-
-                                {purchase.supplier?.phone && (
-                                  <span>
-                                    {purchase.supplier.phone}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-
-                            <td>
-                              {formatCurrency(purchase.grandTotal)}
-                            </td>
-
-                            <td>
-                              {formatCurrency(purchase.paidAmount)}
-                            </td>
-
-                            <td>
-                              {formatCurrency(
-                                purchase.balanceAmount
-                              )}
-                            </td>
-
-                            <td>
-                              <span
-                                className={statusClass(
-                                  purchase.paymentStatus
-                                )}
-                              >
-                                {purchase.paymentStatus || "—"}
-                              </span>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              
             </section>
           )}
 
