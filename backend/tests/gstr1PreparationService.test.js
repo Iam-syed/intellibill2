@@ -47,7 +47,8 @@ test("reports invalid GSTIN and nets a sales return in HSN and totals", () => {
   });
   assert.equal(result.counts.invalidGSTINInvoices, 1);
   assert.equal(result.counts.creditNotes, 1);
-  assert.equal(result.totals.taxableValue, -100);
+  assert.equal(result.totals.taxableValue, 0);
   assert.equal(result.hsnSummary[0].quantity, 0);
+  assert.equal(result.gstinCorrections.length, 1);
   assert.ok(result.warnings.some((warning) => warning.includes("invalid customer GSTIN")));
 });
