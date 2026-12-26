@@ -122,6 +122,8 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
               position: "fixed",
               top: position.top,
               left: position.left,
+              right: "auto",
+              bottom: "auto",
               width: MENU_WIDTH,
               maxHeight: position.maxHeight,
               overflowY: "auto",
