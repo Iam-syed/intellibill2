@@ -6,11 +6,11 @@ const {
   getSupplierCreditSummary,
 } = require("../controllers/supplierCreditController");
 
-router.get("/", getSupplierCredits);
+const { protect } = require("../middleware/authMiddleware");
 
-router.get(
-  "/supplier/:id",
-  getSupplierCreditSummary
-);
+router.use(protect);
+
+router.get("/", getSupplierCredits);
+router.get("/supplier/:id", getSupplierCreditSummary);
 
 module.exports = router;
