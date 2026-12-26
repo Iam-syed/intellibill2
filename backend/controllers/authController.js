@@ -4,10 +4,10 @@ const jwt = require("jsonwebtoken");
 
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
     const normalizedEmail = String(email || "").trim().toLowerCase();
 
-    if (!normalizedEmail || typeof password !== "string" || !password) {
+    if (!normalizedEmail || normalizedEmail.length > 254 || typeof password !== "string" || !password || password.length > 1024) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -34,7 +34,7 @@ exports.login = async (req, res) => {
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: "7d", algorithm: "HS256" }
     );
 
     return res.json({
@@ -50,7 +50,7 @@ exports.login = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to sign in right now",
     });
   }
 };
