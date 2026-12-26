@@ -6761,3 +6761,155 @@ html[data-theme="dark"] .accounting-modal-backdrop {
 .ib-action-menu-item.is-positive:hover:not(:disabled) {
   background: var(--ib-good-bg, #e9f1ea);
 }
+
+
+/* Shared calendar and date picker */
+.ib-date-picker {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+}
+.ib-date-picker-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--ib-border, #e7e3d9);
+  border-radius: 8px;
+  background: var(--ib-surface, #fff);
+  color: var(--ib-ink, #1c2321);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ib-date-picker-trigger:focus-visible {
+  outline: 2px solid var(--ib-primary, #1f3a46);
+  outline-offset: 2px;
+}
+.ib-date-picker-trigger:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.ib-date-picker-trigger svg {
+  flex: 0 0 auto;
+  color: var(--ib-soft-ink, #68716c);
+}
+.ib-date-picker-trigger .is-placeholder {
+  color: var(--ib-soft-ink, #7b837e);
+}
+.ib-date-picker-clear {
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ib-soft-ink, #68716c);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.ib-date-picker-clear:hover { background: var(--ib-bg, #f6f4ef); }
+.ib-date-picker-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 100;
+  width: 292px;
+  max-width: min( calc(100vw - 32px), 320px );
+  padding: 10px;
+  border: 1px solid var(--ib-border, #e7e3d9);
+  border-radius: 12px;
+  background: var(--ib-surface, #fff);
+  box-shadow: 0 14px 36px rgba(20, 30, 28, .18);
+}
+.ib-calendar { width: 100%; color: var(--ib-ink, #1c2321); }
+.ib-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ib-calendar-caption { display: flex; flex: 1; justify-content: center; gap: 6px; }
+.ib-calendar-caption select {
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid var(--ib-border, #e7e3d9);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.ib-calendar-nav {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ib-calendar-nav:hover { border-color: var(--ib-border, #e7e3d9); background: var(--ib-bg, #f6f4ef); }
+.ib-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ib-calendar-weekdays { margin-bottom: 4px; }
+.ib-calendar-weekdays span {
+  padding: 5px 0;
+  color: var(--ib-soft-ink, #68716c);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+.ib-calendar-day {
+  display: inline-flex;
+  min-width: 0;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ib-calendar-day:hover:not(:disabled) { background: var(--ib-bg, #f6f4ef); }
+.ib-calendar-day.is-today { border-color: var(--ib-primary, #1f3a46); }
+.ib-calendar-day.is-selected { background: var(--ib-primary, #1f3a46); color: #fff; }
+.ib-calendar-day:disabled { color: #b8beb9; cursor: not-allowed; }
+.ib-calendar-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ib-border, #e7e3d9);
+}
+.ib-calendar-footer button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ib-primary, #1f3a46);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ib-calendar-footer button:hover:not(:disabled) { background: var(--ib-bg, #f6f4ef); }
+.ib-calendar-footer button:disabled { opacity: .45; cursor: not-allowed; }
