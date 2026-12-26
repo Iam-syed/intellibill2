@@ -20,6 +20,7 @@ const navigation: { label: string; path: string; icon: string; roles?: string[] 
   { label: "Suppliers", path: "/suppliers", icon: "suppliers" },
   { label: "Accounting", path: "/accounting", icon: "accounting" },
   { label: "Reports", path: "/reports", icon: "reports" },
+  { label: "GSTR-1", path: "/gst-returns/gstr1", icon: "reports", roles: ["admin", "manager"] },
   { label: "WhatsApp Diagnostic", path: "/whatsapp-diagnostic", icon: "settings", roles: ["admin"] },
   { label: "WhatsApp Reminders", path: "/whatsapp", icon: "bell" },
   { label: "Company Profile", path: "/settings", icon: "settings", roles: ["admin", "manager"] },
