@@ -1302,3 +1302,35 @@
     padding: 16px;
   }
 }
+
+/* =========================================================
+   DESKTOP APP SCROLLING
+   Keep the sidebar fixed while the main workspace scrolls.
+   Mobile keeps its existing drawer/page scrolling behavior.
+   ========================================================= */
+@media (min-width: 901px) {
+  .ib-app {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ib-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    max-height: 100vh;
+  }
+
+  .ib-main {
+    height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ib-content {
+    min-height: 0;
+  }
+}
