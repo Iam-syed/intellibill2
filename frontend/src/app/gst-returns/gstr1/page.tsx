@@ -1,0 +1,147 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Download, FileText, RefreshCw } from "lucide-react";
+import { getAuthToken } from "@/lib/auth";
+import "./gstr1.css";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+type ReturnRow = {
+  documentNumber: string; documentDate?: string | null; customerName: string; customerGSTIN: string;
+  taxableValue: number; cgst: number; sgst: number; igst: number; totalTax: number; grandTotal: number;
+  items: { productName: string; hsnCode: string; quantity: number; gstRate: number; taxableValue: number; cgst: number; sgst: number; igst: number; totalTax: number }[];
+};
+type Report = {
+  filingFrequency: "monthly" | "quarterly"; period: { from: string; to: string }; generatedAt: string;
+  counts: { b2bInvoices: number; unregisteredInvoices: number; creditNotes: number; invalidGSTINInvoices: number };
+  b2b: ReturnRow[]; unregisteredSales: ReturnRow[]; creditNotes: ReturnRow[];
+  hsnSummary: { hsnCode: string; gstRate: number; quantity: number; taxableValue: number; cgst: number; sgst: number; igst: number; totalTax: number }[];
+  totals: { taxableValue: number; cgst: number; sgst: number; igst: number; totalTax: number }; warnings: string[];
+};
+function money(value: number) {
+  return "₹" + Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function rangeFor(frequency: "monthly" | "quarterly", year: number, period: number) {
+  const startMonth = frequency === "monthly" ? period : (period - 1) * 3;
+  const endMonth = frequency === "monthly" ? period : startMonth + 2;
+  return {
+    from: new Date(Date.UTC(year, startMonth, 1)).toISOString().slice(0, 10),
+    to: new Date(Date.UTC(year, endMonth + 1, 0)).toISOString().slice(0, 10),
+  };
+}
+function csvCell(value: unknown) {
+  return '"' + String(value ?? "").replace(/"/g, '""') + '"';
+}
+
+export default function GSTR1Page() {
+  const now = new Date();
+  const [frequency, setFrequency] = useState<"monthly" | "quarterly">("monthly");
+  const [year, setYear] = useState(now.getFullYear());
+  const [period, setPeriod] = useState(now.getMonth());
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const years = useMemo(() => [now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1], [now.getFullYear()]);
+  const dateRange = useMemo(() => rangeFor(frequency, year, period), [frequency, year, period]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadFrequency() {
+      try {
+        const token = getAuthToken();
+        const response = await fetch(`${API_URL}/settings`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "Could not load company settings.");
+        const nextFrequency = data.settings?.filingFrequency === "quarterly" ? "quarterly" : "monthly";
+        if (!cancelled) {
+          setFrequency(nextFrequency);
+          setPeriod(nextFrequency === "quarterly" ? Math.floor(now.getMonth() / 3) + 1 : now.getMonth());
+        }
+      } catch (loadError) {
+        if (!cancelled) setError(loadError instanceof Error ? loadError.message : "Could not load filing frequency.");
+      }
+    }
+    void loadFrequency();
+    return () => { cancelled = true; };
+  }, []);
+
+  const fetchReport = useCallback(async () => {
+    try {
+      setLoading(true); setError("");
+      const token = getAuthToken();
+      if (!token) throw new Error("Your session has expired. Please sign in again.");
+      const query = new URLSearchParams(dateRange);
+      const response = await fetch(`${API_URL}/gst-returns/gstr1?${query.toString()}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "Could not prepare GSTR-1.");
+      setReport(data);
+    } catch (fetchError) {
+      setReport(null); setError(fetchError instanceof Error ? fetchError.message : "Could not prepare GSTR-1.");
+    } finally { setLoading(false); }
+  }, [dateRange]);
+  useEffect(() => { void fetchReport(); }, [fetchReport]);
+
+  function downloadCSV() {
+    if (!report) return;
+    const lines: string[][] = [["Section", "Document Number", "Document Date", "Customer", "Customer GSTIN", "HSN", "GST Rate", "Quantity", "Taxable Value", "CGST", "SGST", "IGST", "Total GST", "Grand Total"]];
+    const addRows = (section: string, rows: ReturnRow[]) => rows.forEach((row) => row.items.forEach((item) => lines.push([
+      section, row.documentNumber, row.documentDate ? new Date(row.documentDate).toLocaleDateString("en-IN") : "",
+      row.customerName, row.customerGSTIN, item.hsnCode, String(item.gstRate), String(item.quantity),
+      String(item.taxableValue), String(item.cgst), String(item.sgst), String(item.igst), String(item.totalTax),
+      String(item.taxableValue + item.totalTax),
+    ])));
+    addRows("B2B", report.b2b);
+    addRows("Unregistered customer sales", report.unregisteredSales);
+    addRows("Sales return / credit note adjustment", report.creditNotes);
+    report.hsnSummary.forEach((row) => lines.push(["HSN summary", "", "", "", "", row.hsnCode, String(row.gstRate), String(row.quantity), String(row.taxableValue), String(row.cgst), String(row.sgst), String(row.igst), String(row.totalTax), ""]));
+    const blob = new Blob(["\uFEFF", lines.map((line) => line.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = `GSTR-1-preparation-${dateRange.from}-to-${dateRange.to}.csv`; anchor.click(); URL.revokeObjectURL(url);
+  }
+
+  return <main className="gstr1-page">
+    <header className="gstr1-header"><div><p className="gstr1-eyebrow">GST RETURNS</p><h1>GSTR-1 Preparation</h1><p>Review outward sales and sales-return adjustments for the selected filing period.</p></div>
+      <div className="gstr1-header-actions"><Link href="/reports" className="gstr1-secondary-button">Back to Reports</Link><button className="gstr1-primary-button" onClick={downloadCSV} disabled={!report || loading}><Download size={16}/> Download CSV</button></div>
+    </header>
+    <section className="gstr1-filter-card">
+      <div className="gstr1-filter-title"><div><strong>Return period</strong><span>Frequency from Company Profile settings</span></div><span className="gstr1-frequency">{frequency === "monthly" ? "Monthly" : "Quarterly (QRMP)"}</span></div>
+      <div className="gstr1-filter-controls">
+        <label>Financial year<select value={year} onChange={(event) => setYear(Number(event.target.value))}>{years.map((value) => <option key={value} value={value}>{value}-{String(value + 1).slice(-2)}</option>)}</select></label>
+        <label>{frequency === "monthly" ? "Month" : "Quarter"}<select value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
+          {frequency === "monthly" ? MONTHS.map((month, index) => <option key={month} value={index}>{month}</option>) : ["Quarter 1 (Apr–Jun)", "Quarter 2 (Jul–Sep)", "Quarter 3 (Oct–Dec)", "Quarter 4 (Jan–Mar)"].map((quarter, index) => <option key={quarter} value={index + 1}>{quarter}</option>)}
+        </select></label>
+        <div className="gstr1-period-display"><span>Selected dates</span><strong>{dateRange.from} — {dateRange.to}</strong></div>
+        <button className="gstr1-secondary-button" onClick={fetchReport} disabled={loading}><RefreshCw size={15}/> Refresh</button>
+      </div>
+    </section>
+    {error && <div className="gstr1-error">{error}</div>}
+    {loading ? <div className="gstr1-empty"><RefreshCw className="gstr1-spin"/> Preparing return data…</div> : report && <>
+      <section className="gstr1-kpis">
+        <div><span>B2B invoices</span><strong>{report.counts.b2bInvoices}</strong></div><div><span>Unregistered sales</span><strong>{report.counts.unregisteredInvoices}</strong></div><div><span>Sales returns</span><strong>{report.counts.creditNotes}</strong></div><div><span>GSTINs to correct</span><strong>{report.counts.invalidGSTINInvoices}</strong></div>
+      </section>
+      <section className="gstr1-summary"><div><span>Net taxable value</span><strong>{money(report.totals.taxableValue)}</strong></div><div><span>CGST</span><strong>{money(report.totals.cgst)}</strong></div><div><span>SGST</span><strong>{money(report.totals.sgst)}</strong></div><div><span>IGST</span><strong>{money(report.totals.igst)}</strong></div><div><span>Net GST</span><strong>{money(report.totals.totalTax)}</strong></div></section>
+      <DataTable title="B2B invoices" subtitle="Invoices linked to customers with a valid GSTIN." rows={report.b2b} showGSTIN/>
+      <DataTable title="Unregistered-customer sales" subtitle="Invoices without a saved customer GSTIN. This is not the statutory B2C-small/large classification." rows={report.unregisteredSales}/>
+      <DataTable title="Sales returns / credit-note adjustments" subtitle="Returns recorded in IntelliBill during this period." rows={report.creditNotes}/>
+      <section className="gstr1-card"><div className="gstr1-card-heading"><div><h2>HSN-wise summary</h2><p>Sales less recorded sales returns, grouped by HSN and GST rate.</p></div></div>
+        <div className="gstr1-table-wrap"><table><thead><tr><th>HSN</th><th>GST rate</th><th>Qty</th><th>Taxable value</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total GST</th></tr></thead><tbody>
+          {report.hsnSummary.map((row, index) => <tr key={`${row.hsnCode}-${row.gstRate}-${index}`}><td>{row.hsnCode}</td><td>{row.gstRate}%</td><td>{row.quantity}</td><td>{money(row.taxableValue)}</td><td>{money(row.cgst)}</td><td>{money(row.sgst)}</td><td>{money(row.igst)}</td><td>{money(row.totalTax)}</td></tr>)}
+          {report.hsnSummary.length === 0 && <tr><td colSpan={8} className="gstr1-no-data">No line items in this period.</td></tr>}
+        </tbody></table></div>
+      </section>
+      <section className="gstr1-warning-card"><h2>Before filing</h2><ul>{report.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul><p><FileText size={15}/> Generated {new Date(report.generatedAt).toLocaleString("en-IN")}. This download is a review CSV only, not a GST portal upload file.</p></section>
+    </>}
+  </main>;
+}
+
+function DataTable({ title, subtitle, rows, showGSTIN = false }: { title: string; subtitle: string; rows: ReturnRow[]; showGSTIN?: boolean }) {
+  return <section className="gstr1-card"><div className="gstr1-card-heading"><div><h2>{title}</h2><p>{subtitle}</p></div><span>{rows.length} documents</span></div>
+    <div className="gstr1-table-wrap"><table><thead><tr><th>Document</th><th>Date</th><th>Customer</th>{showGSTIN && <th>GSTIN</th>}<th>Taxable value</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total GST</th><th>Total</th></tr></thead><tbody>
+      {rows.map((row, index) => <tr key={`${row.documentNumber}-${index}`}><td><strong>{row.documentNumber}</strong></td><td>{row.documentDate ? new Date(row.documentDate).toLocaleDateString("en-IN") : "—"}</td><td>{row.customerName}</td>{showGSTIN && <td>{row.customerGSTIN}</td>}<td>{money(row.taxableValue)}</td><td>{money(row.cgst)}</td><td>{money(row.sgst)}</td><td>{money(row.igst)}</td><td>{money(row.totalTax)}</td><td>{money(row.grandTotal)}</td></tr>)}
+      {rows.length === 0 && <tr><td colSpan={showGSTIN ? 10 : 9} className="gstr1-no-data">No documents for this period.</td></tr>}
+    </tbody></table></div>
+  </section>;
+}
