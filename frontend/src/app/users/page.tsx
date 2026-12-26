@@ -5,6 +5,11 @@ import type { FormEvent, CSSProperties } from "react";
 import { getAuthToken } from "@/lib/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
+
+const requestHeaders = () => ({
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${getAuthToken() || ""}`,
+});
 type Role = "admin" | "manager" | "staff";
 type User = { _id: string; name: string; email: string; role: Role; createdAt?: string };
 
@@ -18,11 +23,6 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  const requestHeaders = () => ({
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${getAuthToken() || ""}`,
-  });
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
