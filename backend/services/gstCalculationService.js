@@ -158,7 +158,7 @@ function buildGSTSummary({
     recordedSalesTurnover: sales.taxableAmount,
     assumptions: {
       allPurchaseTaxTreatedAsEligibleITC: true,
-      returnTaxSplit: "CGST/SGST estimated equally from saved rate and quantity",
+      returnTaxSplit: "Original document tax split used when available; otherwise CGST/SGST estimated equally",
       interstateTransactionsDetected: interstateDocumentCount,
     },
   };
