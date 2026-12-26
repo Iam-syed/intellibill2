@@ -1,3 +1,5 @@
+import { DatePicker } from "@/components/ui/calendar";
+
 type InvoiceMetaProps = {
   invoiceNumber: string;
   invoiceDate: string;
@@ -48,10 +50,11 @@ export default function InvoiceMeta({
 
       <label className="due-date-control">
         Due date
-        <input
-          type="date"
+        <DatePicker
           value={dueDate}
-          onChange={(event) => onDueDateChange(event.target.value)}
+          onChange={onDueDateChange}
+          ariaLabel="Invoice due date"
+          clearable
         />
       </label>
 
