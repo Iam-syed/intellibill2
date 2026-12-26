@@ -53,6 +53,8 @@ export default function SalesPage() {
   const { state, dispatch, calculation } = useInvoice();
   const [customers, setCustomers] = useState<InvoiceCustomer[]>([]);
   const [products, setProducts] = useState<InvoiceProduct[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
   const [highlightedProduct, setHighlightedProduct] = useState(0);
@@ -87,11 +89,14 @@ export default function SalesPage() {
       setError("");
       const token = localStorage.getItem("token");
       const headers = { Authorization: `Bearer ${token}` };
-      const [customersResponse, productsResponse] = await Promise.all([fetch(`${API_URL}/customers`, { headers }), fetch(`${API_URL}/products`, { headers })]);
+      const [customersResponse, productsResponse, invoicesResponse] = await Promise.all([fetch(`${API_URL}/customers`, { headers }), fetch(`${API_URL}/products`, { headers }), fetch(`${API_URL}/invoices`, { headers })]);
       const customersData = await customersResponse.json();
       const productsData = await productsResponse.json();
+      const invoicesData = await invoicesResponse.json();
       if (!customersResponse.ok) throw new Error(customersData.message || "Failed to load customers");
       if (!productsResponse.ok) throw new Error(productsData.message || "Failed to load products");
+      if (!invoicesResponse.ok) throw new Error(invoicesData.message || "Failed to load sales history");
+      setInvoices(invoicesData.invoices || []);
       setCustomers((customersData.customers || customersData.data || []).map(normalizeCustomer));
       setProducts(productsData.products || productsData.data || []);
     } catch (err) {
@@ -273,12 +278,51 @@ export default function SalesPage() {
     return <main className="sales-page pos-sales-page"><div className="sales-loading">Loading sales data...</div></main>;
   }
 
+  if (!showInvoiceForm) {
+    return (
+      <main className="sales-page pos-sales-page">
+        <div className="pos-sales-shell">
+          <header className="pos-sales-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+            <div>
+              <div className="title-row"><h1>Sales History</h1></div>
+              <p>View and track all invoices and sales transactions.</p>
+            </div>
+            <button type="button" className="invoice-primary-btn" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
+          </header>
+          {error && <div className="error-message" role="alert">{error}</div>}
+          <section className="invoice-card" style={{ overflowX: "auto" }}>
+            {invoices.length === 0 ? <p>No sales recorded yet. Create your first sale to get started.</p> : (
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead><tr>
+                  {["Invoice", "Customer", "Date", "Total", "Paid", "Balance", "Status", "Action"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)", whiteSpace: "nowrap" }}>{label}</th>)}
+                </tr></thead>
+                <tbody>{invoices.map((invoice) => (
+                  <tr key={invoice._id}>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{invoice.invoiceNumber || "—"}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{invoice.customer?.name || invoice.walkInCustomer?.name || "Walk-in"}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)", whiteSpace: "nowrap" }}>{invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString() : invoice.createdAt ? new Date(invoice.createdAt).toLocaleDateString() : "—"}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>₹{Number(invoice.grandTotal || 0).toFixed(2)}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>₹{Number(invoice.paidAmount || 0).toFixed(2)}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>₹{Number(invoice.balanceAmount || 0).toFixed(2)}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{invoice.paymentStatus || "—"}</td>
+                    <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}><Link href={\`/invoices/\${invoice._id}\`}>View</Link></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            )}
+          </section>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="sales-page pos-sales-page">
       <div className="pos-sales-shell">
         <header className="pos-sales-header">
           <div>
-            <div className="title-row"><h1>New invoice</h1></div>
+            <div className="title-row"><h1>Create Sale</h1></div>
+            <button type="button" className="invoice-soft-btn" onClick={() => { if (!state.dirty || window.confirm("Discard this unsaved sale?")) { resetInvoiceForm(); setShowInvoiceForm(false); setError(""); setMessage(""); } }}>← Back to sales</button>
             <p>Build a GST-inclusive invoice quickly from customer, product and payment details.</p>
           </div>
           <div className="shortcut-hints" aria-label="Keyboard shortcuts">
