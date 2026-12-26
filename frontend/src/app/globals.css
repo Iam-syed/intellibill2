@@ -6720,3 +6720,11 @@ html[data-theme="dark"] .accounting-modal-backdrop {
   cursor: not-allowed;
   opacity: 0.5;
 }
+
+.ib-action-menu-item.is-positive {
+  color: var(--ib-good, #2f6b4f);
+}
+
+.ib-action-menu-item.is-positive:hover:not(:disabled) {
+  background: var(--ib-good-bg, #e9f1ea);
+}
