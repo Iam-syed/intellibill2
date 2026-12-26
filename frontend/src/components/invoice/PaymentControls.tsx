@@ -7,6 +7,7 @@ type PaymentControlsProps = {
   paymentMethod: "cash" | "upi" | "card" | "credit";
   onPaymentMethodChange: (method: "cash" | "upi" | "card" | "credit") => void;
   onPaidAmountChange: (amount: number) => void;
+  walkInCustomer?: boolean;
 };
 
 const methods = [
@@ -25,6 +26,7 @@ export default function PaymentControls({
   paymentMethod,
   onPaymentMethodChange,
   onPaidAmountChange,
+  walkInCustomer = false,
 }: PaymentControlsProps) {
   const cappedPaid = Math.min(paidAmount, total);
   const [amountInput, setAmountInput] = useState(String(cappedPaid));
@@ -50,7 +52,7 @@ export default function PaymentControls({
   return (
     <div className="payment-controls">
       <div className="segmented-control" aria-label="Payment method">
-        {methods.map((method) => {
+        {methods.filter((method) => !walkInCustomer || method.value !== "credit").map((method) => {
           const Icon = method.icon;
           return (
             <button
@@ -72,6 +74,7 @@ export default function PaymentControls({
           type="number"
           min="0"
           step="0.01"
+          readOnly={walkInCustomer}
           value={displayedAmount}
           onFocus={() => {
             setIsAmountFocused(true);
@@ -85,6 +88,9 @@ export default function PaymentControls({
         />
       </label>
 
+      {walkInCustomer ? (
+        <p className="payment-rule-note">Walk-in sales must be paid in full at checkout. Credit and partial payments are unavailable.</p>
+      ) : (
       <div className="quick-payment-options" aria-label="Payment presets">
         <button
           type="button"
@@ -119,6 +125,7 @@ export default function PaymentControls({
           On credit
         </button>
       </div>
+      )}
     </div>
   );
 }
