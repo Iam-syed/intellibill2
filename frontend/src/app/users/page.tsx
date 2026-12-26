@@ -69,24 +69,6 @@ export default function UsersPage() {
     }
   };
 
-  const changeRole = async (userId: string, nextRole: Role) => {
-    setError("");
-    setNotice("");
-    try {
-      const response = await fetch(`${API_URL}/users/${userId}/role`, {
-        method: "PATCH",
-        headers: requestHeaders(),
-        body: JSON.stringify({ role: nextRole }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.message || "Could not update role");
-      setNotice("User role updated.");
-      await loadUsers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update role");
-    }
-  };
-
   const panel: CSSProperties = {
     background: "var(--card, #fff)",
     border: "1px solid var(--border, #e5e7eb)",
@@ -170,11 +152,7 @@ export default function UsersPage() {
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{user.name}</td>
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{user.email}</td>
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>
-                    <select aria-label={`Role for ${user.name}`} style={{ ...field, maxWidth: 150 }} value={user.role} onChange={e => void changeRole(user._id, e.target.value as Role)}>
-                      <option value="admin">Admin</option>
-                      <option value="manager">Manager</option>
-                      <option value="staff">Staff</option>
-                    </select>
+                    {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                   </td>
                 </tr>
               ))}</tbody>
