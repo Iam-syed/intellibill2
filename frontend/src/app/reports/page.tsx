@@ -283,7 +283,6 @@ export default function ReportsPage() {
     setTo("");
   };
 
-  const netGST = Number(gstReport?.netGST?.totalTax || 0);
   const pendingBills = invoices.filter(
     (invoice) => Number(invoice.balanceAmount || 0) > 0.009 && invoice.paymentStatus !== "PAID"
   );
