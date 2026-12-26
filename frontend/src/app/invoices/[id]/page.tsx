@@ -35,6 +35,33 @@ async function invoiceRequest<T>(path: string, options: RequestInit = {}): Promi
     return body;
 }
 const money = (n?: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(n || 0);
+function getWhatsAppShareUrl(invoice: Details["invoice"]) {
+    const savedNumber = invoice.customer?.whatsappNumber || invoice.customer?.phone || "";
+    let phone = savedNumber.replace(/\\D/g, "");
+    if (phone.length === 10) phone = `91${phone}`;
+    else if (phone.length === 11 && phone.startsWith("0")) phone = `91${phone.slice(1)}`;
+    if (phone.length < 11 || phone.length > 15) return "";
+
+    const date = invoice.invoiceDate ? new Date(invoice.invoiceDate) : null;
+    const formattedDate = date && !Number.isNaN(date.getTime())
+        ? date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+        : "—";
+    const formatAmount = (value?: number) => `₹${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const message = [
+        `Dear ${invoice.customer?.name || invoice.customerName || "Customer"},`,
+        "",
+        "This is a reminder regarding your pending invoice.",
+        `Invoice: ${invoice.invoiceNumber || "—"}`,
+        `Date: ${formattedDate}`,
+        `Total Amount: ${formatAmount(invoice.grandTotal)}`,
+        `Paid Amount: ${formatAmount(invoice.paidAmount)}`,
+        `Outstanding Balance: ${formatAmount(invoice.balanceAmount)}`,
+        "",
+        "Kindly clear the outstanding amount at your convenience.",
+        "Thank you.",
+    ].join("\\n");
+    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
 export default function InvoiceDetailsPage() {
     const { id } = useParams<{
         id: string;
@@ -81,6 +108,15 @@ export default function InvoiceDetailsPage() {
     catch (e) {
         setError(e instanceof Error ? e.message : "Could not open the invoice for printing.");
     } }}>Print Invoice</button>
+   {balance > 0.009 && data.invoice.paymentStatus !== "PAID" && data.invoice.status !== "CANCELLED" && (
+    getWhatsAppShareUrl(data.invoice) ? (
+     <a className="reports-whatsapp-btn" href={getWhatsAppShareUrl(data.invoice)} target="_blank" rel="noopener noreferrer">
+      Share on WhatsApp
+     </a>
+    ) : (
+     <p className={styles.muted}>No valid WhatsApp number saved for this customer.</p>
+    )
+   )}
   </section>
 
   <section className={styles.card}>
