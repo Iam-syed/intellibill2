@@ -1,10 +1,7 @@
-
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
@@ -20,7 +17,6 @@ export default function LoginPage() {
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
     setError("");
 
     if (!email.trim() || !password) {
@@ -30,34 +26,22 @@ export default function LoginPage() {
 
     try {
       setLoading(true);
-
       const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          password,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
       });
 
       const data = await response.json();
-
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Login failed.");
       }
-
       if (!data.token) {
         throw new Error("Login succeeded, but no token was received.");
       }
 
       localStorage.setItem("token", data.token);
-
-      if (data.user) {
-        localStorage.setItem("user", JSON.stringify(data.user));
-      }
-
+      if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       router.replace("/");
     } catch (loginError) {
       setError(
@@ -101,7 +85,6 @@ export default function LoginPage() {
 
             <div className="form-group">
               <label htmlFor="password">Password</label>
-
               <div className="password-wrapper">
                 <input
                   id="password"
@@ -112,14 +95,11 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                 />
-
                 <button
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword((previous) => !previous)}
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -132,18 +112,10 @@ export default function LoginPage() {
               </div>
             )}
 
-            <button
-              type="submit"
-              className="login-button"
-              disabled={loading}
-            >
+            <button type="submit" className="login-button" disabled={loading}>
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
-
-          <p className="auth-switch">
-            Don&apos;t have an account? <Link href="/signup">Sign Up</Link>
-          </p>
         </div>
 
         <p className="login-footer">
