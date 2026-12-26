@@ -21,14 +21,14 @@ export default function UsersPage() {
 
   const requestHeaders = () => ({
     "Content-Type": "application/json",
-    Authorization: \`Bearer \${getAuthToken() || ""}\`,
+    Authorization: `Bearer ${getAuthToken() || ""}`,
   });
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(\`\${API_URL}/users\`, { headers: requestHeaders() });
+      const response = await fetch(`${API_URL}/users`, { headers: requestHeaders() });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.message || "Could not load users");
       setUsers(data.users || []);
@@ -47,7 +47,7 @@ export default function UsersPage() {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(\`\${API_URL}/users\`, {
+      const response = await fetch(`${API_URL}/users`, {
         method: "POST",
         headers: requestHeaders(),
         body: JSON.stringify({ name, email, password, role }),
@@ -71,7 +71,7 @@ export default function UsersPage() {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(\`\${API_URL}/users/\${userId}/role\`, {
+      const response = await fetch(`${API_URL}/users/${userId}/role`, {
         method: "PATCH",
         headers: requestHeaders(),
         body: JSON.stringify({ role: nextRole }),
@@ -92,7 +92,7 @@ export default function UsersPage() {
     padding: 20,
     marginBottom: 20,
   };
-  const field: React.CSSProperties = {
+  const field: CSSProperties = {
     width: "100%",
     padding: "10px 12px",
     border: "1px solid var(--border, #d1d5db)",
@@ -158,7 +158,7 @@ export default function UsersPage() {
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{user.name}</td>
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{user.email}</td>
                   <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>
-                    <select aria-label={\`Role for \${user.name}\`} style={{ ...field, maxWidth: 150 }} value={user.role} onChange={e => void changeRole(user._id, e.target.value as Role)}>
+                    <select aria-label={`Role for ${user.name}`} style={{ ...field, maxWidth: 150 }} value={user.role} onChange={e => void changeRole(user._id, e.target.value as Role)}>
                       <option value="admin">Admin</option>
                       <option value="manager">Manager</option>
                       <option value="staff">Staff</option>
