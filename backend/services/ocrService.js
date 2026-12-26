@@ -176,6 +176,8 @@ async function extractDocumentText(fileInput, mimeType) {
     await worker.setParameters({
       tessedit_pageseg_mode: "6",
       preserve_interword_spaces: "1",
+      // Sauvola adaptive thresholding helps with uneven lighting and faint scans.
+      thresholding_method: "2",
     });
 
     if (isPdf) {
