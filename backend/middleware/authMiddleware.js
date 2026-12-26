@@ -1,29 +1,82 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const { hasPermission, normalizeRole } = require("../config/permissions");
 
 const protect = async (req, res, next) => {
-  try {
-    const authHeader = req.headers.authorization;
+  const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      success: false,
+      message: "Not authorized. Please sign in.",
+    });
+  }
+
+  let decoded;
+  try {
+    const token = authHeader.slice(7).trim();
+    if (!token) throw new Error("Missing token");
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired token",
+    });
+  }
+
+  try {
+    const user = await User.findById(decoded.id).select("_id name email role");
+    if (!user) {
       return res.status(401).json({
         success: false,
-        message: "Not authorized",
+        message: "Account no longer exists. Please sign in again.",
       });
     }
 
-    const token = authHeader.split(" ")[1];
+    const role = normalizeRole(user.role);
+    if (!role) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has no valid access role. Contact an administrator.",
+      });
+    }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Always use the current database role, not a role supplied by the client or JWT.
+    req.user = {
+      id: String(user._id),
+      name: user.name,
+      email: user.email,
+      role,
+    };
 
-    req.user = decoded;
-
-    next();
+    return next();
   } catch (error) {
-    return res.status(401).json({
+    return res.status(500).json({
       success: false,
-      message: "Invalid token",
+      message: "Unable to verify account permissions",
     });
   }
 };
 
-module.exports = { protect };
+const authorize = (...requiredPermissions) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  if (
+    requiredPermissions.length === 0 ||
+    !requiredPermissions.every(permission => hasPermission(req.user.role, permission))
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "You do not have permission to perform this action",
+    });
+  }
+
+  return next();
+};
+
+module.exports = { protect, authorize };
