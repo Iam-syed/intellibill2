@@ -99,6 +99,7 @@ export default function InventoryPage() {
       });
 
       const data = await response.json();
+      setError("");
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to load products");
