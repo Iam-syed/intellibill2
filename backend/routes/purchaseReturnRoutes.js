@@ -1,12 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const { createPurchaseReturn } = require("../controllers/purchaseReturnController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { PERMISSIONS: P } = require("../config/permissions");
 
-const {
-  createPurchaseReturn,
-} = require("../controllers/purchaseReturnController");
-
-const { protect } = require("../middleware/authMiddleware");
-
-router.post("/", protect, createPurchaseReturn);
-
+router.post("/", protect, authorize(P.RETURNS_CREATE), createPurchaseReturn);
 module.exports = router;
