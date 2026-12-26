@@ -59,11 +59,22 @@ exports.getGSTSummary = async (req, res) => {
         PurchaseReturn.find(dateFilter("createdAt")).lean(),
       ]);
 
+    const [salesReturnParents, purchaseReturnParents] = await Promise.all([
+      Invoice.find({
+        _id: { $in: [...new Set(salesReturns.map((item) => String(item.invoice)))] },
+      }).select("_id cgst sgst igst totalTax").lean(),
+      Purchase.find({
+        _id: { $in: [...new Set(purchaseReturns.map((item) => String(item.purchase)))] },
+      }).select("_id cgst sgst igst totalTax").lean(),
+    ]);
+
     const summary = buildGSTSummary({
       invoices,
       purchases,
       salesReturns,
       purchaseReturns,
+      salesReturnParents,
+      purchaseReturnParents,
     });
 
     const warnings = [
