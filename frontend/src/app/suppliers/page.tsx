@@ -108,6 +108,7 @@ export default function SuppliersPage() {
 
       const response = await apiRequest(`${API_URL}/suppliers`);
       const data = await response.json();
+      setError("");
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to load suppliers");
