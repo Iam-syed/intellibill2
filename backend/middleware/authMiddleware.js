@@ -29,12 +29,16 @@ const protect = async (req, res, next) => {
   }
 
   try {
-    const user = await User.findById(decoded.id).select("_id name email role").lean();
+    const user = await User.findById(decoded.id).select("_id name email role isActive").lean();
     if (!user) {
       return res.status(401).json({
         success: false,
         message: "Account no longer exists. Please sign in again.",
       });
+    }
+
+    if (user.isActive === false) {
+      return res.status(403).json({ success: false, message: "This account has been deactivated. Contact an administrator." });
     }
 
     const role = normalizeRole(user.role);
