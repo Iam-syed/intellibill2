@@ -16,7 +16,11 @@ const protect = async (req, res, next) => {
   try {
     const token = authHeader.slice(7).trim();
     if (!token) throw new Error("Missing token");
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET, "utf8") < 32) {
+      throw new Error("Authentication is not configured");
+    }
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    if (!decoded || typeof decoded.id !== "string") throw new Error("Invalid token payload");
   } catch {
     return res.status(401).json({
       success: false,
@@ -25,7 +29,7 @@ const protect = async (req, res, next) => {
   }
 
   try {
-    const user = await User.findById(decoded.id).select("_id name email role");
+    const user = await User.findById(decoded.id).select("_id name email role").lean();
     if (!user) {
       return res.status(401).json({
         success: false,
