@@ -133,7 +133,7 @@ test('web endpoint enforces JWT, configured owner, existing user and rate limit'
     const before = process.env.JWT_SECRET;
     process.env.JWT_SECRET = 'DIAGNOSTIC_TEST_SECRET_FOR_AUTH_TESTS_32_BYTES';
     const User = require('../models/User');
-    t.mock.method(User, 'findById', () => ({ select() { return this; }, lean: async () => ({ _id: new (require('mongoose').Types.ObjectId)(owner), role: 'ADMIN' }) }));
+    t.mock.method(User, 'findById', id => ({ select() { return this; }, lean: async () => ({ _id: new (require('mongoose').Types.ObjectId)(id), role: 'ADMIN' }) }));
     let calls = 0;
     const env = { ...ENV, WHATSAPP_OWNER_ID: owner };
     const app = express();
