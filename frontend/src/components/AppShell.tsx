@@ -20,9 +20,10 @@ const navigation = [
   { label: "Suppliers", path: "/suppliers", icon: "suppliers" },
   { label: "Accounting", path: "/accounting", icon: "accounting" },
   { label: "Reports", path: "/reports", icon: "reports" },
-  { label: "WhatsApp Diagnostic", path: "/whatsapp-diagnostic", icon: "settings" },
+  { label: "WhatsApp Diagnostic", path: "/whatsapp-diagnostic", icon: "settings", roles: ["admin"] },
   { label: "WhatsApp Reminders", path: "/whatsapp", icon: "bell" },
-  { label: "Company Profile", path: "/settings", icon: "settings" },
+  { label: "Company Profile", path: "/settings", icon: "settings", roles: ["admin", "manager"] },
+  { label: "User Management", path: "/users", icon: "settings", roles: ["admin"] },
 ];
 
 function Icon({ name }: { name: string }) {
@@ -178,6 +179,7 @@ export default function AppShell({
   const [authChecking, setAuthChecking] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [userName, setUserName] = useState("");
+  const [userRole, setUserRole] = useState("staff");
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("intellibill-theme");
@@ -246,6 +248,7 @@ export default function AppShell({
         if (!cancelled && data.user) {
           localStorage.setItem("user", JSON.stringify(data.user));
           setUserName(data.user.name || "");
+          setUserRole(data.user.role || "staff");
           setIsAuthorized(true);
         }
       })
@@ -283,7 +286,11 @@ export default function AppShell({
     return null;
   }
 
-  const active = navigation.find(
+  const visibleNavigation = navigation.filter(
+    (item) => !item.roles || item.roles.includes(userRole)
+  );
+
+  const active = visibleNavigation.find(
     (item) =>
       item.path === pathname ||
       (item.path !== "/" && pathname.startsWith(item.path + "/"))
@@ -333,7 +340,7 @@ export default function AppShell({
         </div>
 
         <nav className="ib-nav">
-          {navigation.map((item) => (
+          {visibleNavigation.map((item) => (
             <button
               key={item.path}
               type="button"
@@ -448,7 +455,7 @@ export default function AppShell({
                 </div>
 
                 <div className="ib-avatar-role">
-                  Administrator
+                  {userRole.charAt(0).toUpperCase() + userRole.slice(1)}
                 </div>
               </div>
             </div>
