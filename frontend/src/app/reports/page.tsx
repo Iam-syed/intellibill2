@@ -244,7 +244,8 @@ export default function ReportsPage() {
   }, [queryString]);
 
   useEffect(() => {
-    fetchReports();
+    const timer = window.setTimeout(() => void fetchReports(), 0);
+    return () => window.clearTimeout(timer);
   }, [fetchReports]);
 
   const handleReset = () => {
