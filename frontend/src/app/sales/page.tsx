@@ -173,8 +173,20 @@ export default function SalesPage() {
     if (state.items.length === 0) return "Please add at least one product.";
     if (state.items.some((item) => item.quantity <= 0)) return "Quantity must be greater than zero.";
     if (state.paidAmount < 0) return "Paid amount cannot be negative.";
+    if (state.walkInSelected && Math.abs(calculation.paid - calculation.total) > 0.01) return "Walk-in sales must be paid in full. Credit and partial payments are not available.";
+    if (state.walkInSelected && state.paymentMethod === "credit") return "Choose Cash, UPI or Card for a walk-in sale.";
     return "";
   }
+
+  useEffect(() => {
+    if (!state.walkInSelected) return;
+    if (Math.abs(state.paidAmount - calculation.total) > 0.01) {
+      dispatch({ type: "set_paid_amount", paidAmount: calculation.total });
+    }
+    if (state.paymentMethod === "credit") {
+      dispatch({ type: "set_payment_method", paymentMethod: "cash" });
+    }
+  }, [state.walkInSelected, state.paidAmount, state.paymentMethod, calculation.total]);
 
   function resetInvoiceForm() {
     dispatch({ type: "reset" });
