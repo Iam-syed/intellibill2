@@ -1,15 +1,18 @@
 const express = require("express");
 const router = express.Router();
 
-const {
-  register,
-  login,
-  getMe,
-} = require("../controllers/authController");
-
+const { login, getMe } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 
-router.post("/register", register);
+// Public self-registration is disabled. Accounts are created by administrators
+// through the protected /api/users endpoint.
+router.post("/register", (_req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: "Public registration is disabled. Contact your administrator to get an account.",
+  });
+});
+
 router.post("/login", login);
 router.get("/me", protect, getMe);
 
