@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type ActionMenuItem = {
@@ -34,8 +34,10 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
+
+    let frame = 0;
 
     const updatePosition = () => {
       const trigger = triggerRef.current;
@@ -56,13 +58,38 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
       const actualHeight = Math.min(estimatedHeight, maxHeight);
       const left = Math.max(
         VIEWPORT_GAP,
-        Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - VIEWPORT_GAP),
+        Math.min(
+          rect.right - MENU_WIDTH,
+          window.innerWidth - MENU_WIDTH - VIEWPORT_GAP,
+        ),
       );
 
-      setPosition({
-        top: openAbove ? Math.max(VIEWPORT_GAP, rect.top - actualHeight - 6) : rect.bottom + 6,
+      const nextPosition = {
+        top: openAbove
+          ? Math.max(VIEWPORT_GAP, rect.top - actualHeight - 6)
+          : rect.bottom + 6,
         left,
         maxHeight,
+      };
+
+      setPosition((current) => {
+        if (
+          current &&
+          current.top === nextPosition.top &&
+          current.left === nextPosition.left &&
+          current.maxHeight === nextPosition.maxHeight
+        ) {
+          return current;
+        }
+        return nextPosition;
+      });
+    };
+
+    const schedulePositionUpdate = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        updatePosition();
       });
     };
 
@@ -83,16 +110,21 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
     updatePosition();
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", schedulePositionUpdate);
+    window.addEventListener("scroll", schedulePositionUpdate, true);
 
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", schedulePositionUpdate);
+      window.removeEventListener("scroll", schedulePositionUpdate, true);
     };
   }, [open, items.length]);
+
+  useEffect(() => {
+    if (!open) setPosition(null);
+  }, [open]);
 
   return (
     <div className="ib-action-menu" ref={rootRef}>
@@ -104,10 +136,7 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => {
-          setPosition(null);
-          setOpen((current) => !current);
-        }}
+        onClick={() => setOpen((current) => !current)}
       >
         <span aria-hidden="true">⋮</span>
       </button>
