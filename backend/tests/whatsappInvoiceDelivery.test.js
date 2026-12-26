@@ -136,7 +136,7 @@ test('worker stores PDF bytes/hash and acceptance without claiming delivery', as
 test('dry-run renders/stores the actual PDF without WhatsApp consent or a recipient', async () => {
     const h = harness({ config: { ...CONFIG, mode: 'dry-run' } });
     h.consent.optedIn = false;
-    h.invoice.customer.whatsappNumber = "";
+    h.invoice.customer = null;
     const { delivery } = await h.service.enqueue(USER, ID);
     const result = await h.service.dispatch(delivery._id);
     assert.equal(h.renders, 1);
