@@ -16,7 +16,7 @@ function getUserFilter() {
 }
 
 /**
- * Match extracted supplier against existing suppliers belonging to user
+ * Match extracted supplier against the shared company supplier dataset
  */
 async function matchSupplier(extractedSupplier, userId, suppliersList = null) {
   let suppliers = suppliersList;
@@ -100,7 +100,7 @@ async function matchSupplier(extractedSupplier, userId, suppliersList = null) {
 }
 
 /**
- * Match extracted product items against existing products belonging to user
+ * Match extracted product items against the shared company product dataset
  */
 async function matchProducts(extractedItems, userId, productsList = null) {
   let products = productsList;
