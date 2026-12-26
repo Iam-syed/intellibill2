@@ -22,6 +22,7 @@ const supplierCreditRoutes = require("./routes/supplierCreditRoutes");
 const gstReportRoutes = require("./routes/gstReportRoutes");
 const salesReportRoutes = require("./routes/salesReportRoutes");
 const purchaseReportRoutes = require("./routes/purchaseReportRoutes");
+const gstr1Routes = require("./routes/gstr1Routes");
 
 dotenv.config();
 
@@ -82,6 +83,7 @@ app.use("/api/supplier-credits", supplierCreditRoutes);
 app.use("/api/reports", gstReportRoutes);
 app.use("/api/reports", salesReportRoutes);
 app.use("/api/reports", purchaseReportRoutes);
+app.use("/api/gst-returns", gstr1Routes);
 
 app.get("/", (_req, res) => res.json({ success: true, message: "IntelliBill Backend Running" }));
 
