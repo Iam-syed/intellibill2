@@ -166,8 +166,6 @@ export default function AccountingPage() {
 
   const loadAccountingData = async () => {
     try {
-      setLoading(true);
-      setError("");
 
       const [summaryData, ledgerData, expenseData, openingData] =
         await Promise.all([
