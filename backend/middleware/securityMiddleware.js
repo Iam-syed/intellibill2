@@ -1,5 +1,3 @@
-const rateLimiters = new Map();
-
 function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 300, keyGenerator = req => req.ip || req.socket?.remoteAddress || "unknown", message = "Too many requests. Please try again later." } = {}) {
   const buckets = new Map();
   let lastCleanup = 0;
@@ -11,6 +9,14 @@ function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 300, keyGenerator 
         if (bucket.resetAt <= now) buckets.delete(key);
       }
       lastCleanup = now;
+      if (buckets.size > 20000) {
+        const excess = buckets.size - 20000;
+        let removed = 0;
+        for (const key of buckets.keys()) {
+          buckets.delete(key);
+          if (++removed >= excess) break;
+        }
+      }
     }
 
     const key = String(keyGenerator(req) || "unknown");
