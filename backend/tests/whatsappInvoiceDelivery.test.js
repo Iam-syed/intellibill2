@@ -257,11 +257,12 @@ test('worker limits a tick and ignores overlapping invocations', async () => {
     await first;
 });
 test('automatic queue failure does not turn a saved sale into an error', async (t) => {
-    const Invoice = require('../models/Invoice'), Product = require('../models/Product'), Company = require('../models/CompanySettings');
+    const Invoice = require('../models/Invoice'), Product = require('../models/Product'), Company = require('../models/CompanySettings'), Ledger = require('../models/Ledger');
     t.mock.method(Product, 'findById', async () => ({ _id: ID, name: 'Soap', price: 30, gstRate: 5, stock: 10 }));
     t.mock.method(Product, 'findByIdAndUpdate', async () => ({}));
     t.mock.method(Company, 'findOne', async () => ({ currentInvoiceNumber: 1, financialYear: '2026-27', save: async () => { } }));
     t.mock.method(Invoice, 'create', async (data) => ({ ...data, _id: ID }));
+    t.mock.method(Ledger, 'create', async (data) => ({ ...data, _id: ID }));
     t.mock.method(require('../middleware/whatsappInvoiceDeliveryMiddleware'), 'initializeInvoiceDelivery', async () => { });
     t.mock.method(require('../services/whatsappInvoiceDeliveryService'), 'enqueue', async () => { throw Error('Queue down'); });
     const response = { status(n) { this.code = n; return this; }, json(body) { this.body = body; } };
