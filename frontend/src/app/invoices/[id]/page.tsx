@@ -116,7 +116,7 @@ export default function InvoiceDetailsPage() {
     if (!data)
         return <main className={styles.page}><h1>Invoice details</h1>{error ? <p role="alert">{error}</p> : <p>Loading saved invoice…</p>}<Link href="/sales">Back to sales</Link></main>;
     const optedIn = data.consent?.optedIn && data.consent.numberMatches && !data.consent.optedOutAt;
-    const duplicate = data.deliveries.some(d => d.mode === data.mode && d.outcome !== "skipped");
+    const duplicate = data.mode !== "dry-run" && data.deliveries.some(d => d.mode === data.mode && d.outcome !== "skipped");
     return <main className={styles.page}>
   <header className={styles.header}><div><div className={styles.eyebrow}>SAVED GST INVOICE</div><h1>{data.invoice.invoiceNumber}</h1><p>{data.invoice.customer?.name || data.invoice.customerName || "Walk-in customer"}</p></div><Link href="/sales">Back to sales</Link></header>
   {error && <div className={styles.error} role="alert">{error}</div>}{notice && <div className={styles.notice} role="status">{notice}</div>}
@@ -159,15 +159,15 @@ export default function InvoiceDetailsPage() {
     <input aria-label="Invoice delivery consent source and date" maxLength={300} placeholder="Consent source and date" value={consentSource} onChange={e => setConsentSource(e.target.value)}/>
     <button disabled={busy || !confirmed || !consentSource.trim() || !data.invoice.customer?.whatsappNumber} onClick={() => void action(async () => { await request(`/invoices/${id}/consent`, { method: "PUT", body: JSON.stringify({ optedIn: true, consentSource }) }); setConfirmed(false); setConsentSource(""); setNotice("Invoice PDF consent recorded. Future eligible invoices queue automatically; use Send via WhatsApp for this saved invoice."); })}>Record invoice PDF consent</button>
    </div>}
-   {data.ineligibleReason && <p className={styles.reason}>{data.ineligibleReason.replaceAll("_", " ").toLowerCase()}</p>}
+   {data.mode !== "dry-run" && data.ineligibleReason && <p className={styles.reason}>{data.ineligibleReason.replaceAll("_", " ").toLowerCase()}</p>}
    {duplicate && <p className={styles.muted}>A delivery is already reserved for this invoice in this mode. Repeat sends are blocked, including after a timeout or failure.</p>}
-   <div className={styles.formFooter}><button disabled={busy || !!data.ineligibleReason || duplicate || (data.mode !== "dry-run" && (!data.sendingEnabled || !data.assignedToAccount))} onClick={() => {
+   <div className={styles.formFooter}><button disabled={busy || (data.mode !== "dry-run" && (!!data.ineligibleReason || duplicate || !data.sendingEnabled || !data.assignedToAccount))} onClick={() => {
             if (data.mode !== "dry-run" && !window.confirm(`Send the actual invoice PDF to ${data.invoice.customer?.whatsappNumber} via WhatsApp?`))
                 return;
             void action(async () => { const result = await request<{
                 message: string;
             }>(`/invoices/${id}/send`, { method: "POST", body: "{}" }); setNotice(result.message); });
-        }}>{busy ? "Processing…" : "Send via WhatsApp"}{data.mode === "dry-run" ? " (dry run)" : ""}</button><button disabled={busy} onClick={() => void action(async () => { })}>Refresh delivery status</button></div>
+        }}>{busy ? "Processing…" : "Send via WhatsApp"}{data.mode === "dry-run" ? " (dry run)" : ""}</button><button disabled={busy} onClick={() => void action(async () => { setNotice("Delivery status refreshed."); })}>Refresh delivery status</button></div>
   </section>
   <section className={styles.card}><h2>Invoice delivery history</h2><p className={styles.muted}>Accepted is not delivered. Sent/delivered/read/failed updates require signed Meta webhooks. Pending work refreshes automatically.</p>
    {!data.deliveries.length ? <p>No invoice delivery attempts.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Attempt</th><th>Outcome / status</th><th>Document</th><th>Details</th></tr></thead><tbody>{data.deliveries.map(d => <tr key={d._id}><td>{d.source} · {d.mode}<span>{new Date(d.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span></td><td>{d.outcome === "simulated" ? "Dry run — not sent" : `${d.outcome} / ${d.status}`}</td><td>{d.pdfSha256 ? <button className={styles.subtle} disabled={busy} onClick={() => void download(d)}>Download generated PDF</button> : "Not generated"}</td><td>{d.error && <small className={styles.reason}>{d.error.code}: {d.error.message}</small>}{d.messageId && <small>{d.messageId}</small>}</td></tr>)}</tbody></table></div>}
