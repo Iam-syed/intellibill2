@@ -1,27 +1,16 @@
 const express = require("express");
 const router = express.Router();
-
 const {
-  createCustomer,
-  getCustomers,
-  getCustomer,
-  updateCustomer,
-  deleteCustomer,
-  getCustomerSummary,
+  createCustomer, getCustomers, getCustomer, updateCustomer, deleteCustomer, getCustomerSummary,
 } = require("../controllers/customerController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { PERMISSIONS: P } = require("../config/permissions");
 
-const { protect } = require("../middleware/authMiddleware");
-
-router.post("/", protect, createCustomer);
-
-router.get("/", protect, getCustomers);
-
-router.get("/:id", protect, getCustomer);
-
-router.put("/:id", protect, updateCustomer);
-
-router.delete("/:id", protect, deleteCustomer);
-
-router.get("/:id/summary", protect, getCustomerSummary);
-
+router.use(protect);
+router.post("/", authorize(P.CUSTOMERS_CREATE), createCustomer);
+router.get("/", authorize(P.CUSTOMERS_VIEW), getCustomers);
+router.get("/:id/summary", authorize(P.CUSTOMERS_VIEW), getCustomerSummary);
+router.get("/:id", authorize(P.CUSTOMERS_VIEW), getCustomer);
+router.put("/:id", authorize(P.CUSTOMERS_UPDATE), updateCustomer);
+router.delete("/:id", authorize(P.CUSTOMERS_DELETE), deleteCustomer);
 module.exports = router;
