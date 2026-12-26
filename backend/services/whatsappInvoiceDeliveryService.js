@@ -6,11 +6,14 @@ const { normalizeIndianNumber } = require("../utils/whatsapp");
 const { WhatsAppError } = require("./whatsappService");
 const { renderSavedInvoicePdf } = require("./invoicePdfService");
 const { sendInvoiceDocument } = require("./whatsappInvoiceTransport");
-function invoiceEligibility(invoice, consent) {
+function invoiceEligibility(invoice, consent, { dryRun = false } = {}) {
     if (!invoice)
         return "NOT_FOUND";
     if (invoice.status === "CANCELLED" || invoice.cancelledAt)
         return "INVOICE_CANCELLED";
+    // A dry run only renders a local PDF; it does not need a recipient or WhatsApp consent.
+    if (dryRun)
+        return null;
     if (!invoice.customer?.name)
         return "CUSTOMER_REQUIRED";
     const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber);
@@ -35,7 +38,8 @@ function createInvoiceDeliveryService(deps = {}) {
     }
     async function enqueue(user, id, source = "manual") {
         const { invoice, consent } = await snapshot(user, id), config = getConfig();
-        const reason = invoiceEligibility(invoice, consent) || (config.mode !== "dry-run" && String(user) !== config.ownerId ? "ACCOUNT_NOT_ASSIGNED" : null)
+        const dryRun = config.mode === "dry-run";
+        const reason = invoiceEligibility(invoice, consent, { dryRun }) || (config.mode !== "dry-run" && String(user) !== config.ownerId ? "ACCOUNT_NOT_ASSIGNED" : null)
             || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const data = { user, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", mode: config.mode, source,
@@ -45,7 +49,7 @@ function createInvoiceDeliveryService(deps = {}) {
             return { queued: false, code: reason, delivery };
         }
         try {
-            return { queued: true, delivery: await db.Delivery.create({ ...data, dedupeKey: `${user}:${id}:${config.mode}`, status: "queued", outcome: "pending" }) };
+            return { queued: true, delivery: await db.Delivery.create({ ...data, ...(dryRun ? {} : { dedupeKey: `${user}:${id}:${config.mode}` }), status: "queued", outcome: "pending" }) };
         }
         catch (error) {
             if (error.code !== 11000)
@@ -69,7 +73,7 @@ function createInvoiceDeliveryService(deps = {}) {
             if (!await db.User.exists({ _id: job.user }))
                 throw new WhatsAppError("OWNER_NOT_FOUND", "Invoice owner no longer exists.");
             const { invoice, consent } = await snapshot(job.user, job.invoice);
-            const reason = invoiceEligibility(invoice, consent);
+            const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run" });
             if (reason)
                 throw new WhatsAppError(reason, reason.replaceAll("_", " "));
             const company = await db.Company.findOne().lean();
@@ -87,13 +91,13 @@ function createInvoiceDeliveryService(deps = {}) {
             await db.Delivery.updateOne({ _id: job._id }, { $set: { pdf: generated.pdf, filename: generated.filename, pdfSha256: crypto.createHash("sha256").update(generated.pdf).digest("hex"), invoiceUpdatedAt: invoice.updatedAt, recipient } });
             const beforeSend = async () => {
                 const latest = await snapshot(job.user, job.invoice);
-                const blocked = invoiceEligibility(latest.invoice, latest.consent);
+                const blocked = invoiceEligibility(latest.invoice, latest.consent, { dryRun: config.mode === "dry-run" });
                 if (blocked)
                     throw new WhatsAppError(blocked, blocked.replaceAll("_", " "));
                 if (normalizeIndianNumber(latest.invoice.customer.whatsappNumber) !== recipient || String(latest.invoice.updatedAt) !== invoiceVersion || JSON.stringify(latest.invoice.customer) !== customerSnapshot)
                     throw new WhatsAppError("INVOICE_CHANGED", "Invoice/customer changed during PDF generation. No message was sent.");
             };
-            const values = [invoice.customer.name, company.companyName, invoice.invoiceNumber, `INR ${Number(invoice.grandTotal).toFixed(2)}`].map(v => String(v).replace(/[\r\n\t]+/g, " ").slice(0, 300));
+            const values = [invoice.customer?.name || invoice.customerName || "Walk-in customer", company.companyName, invoice.invoiceNumber, `INR ${Number(invoice.grandTotal).toFixed(2)}`].map(v => String(v).replace(/[\r\n\t]+/g, " ").slice(0, 300));
             const result = await transport({ recipient, pdf: generated.pdf, filename: generated.filename, values, callbackId: String(job._id), beforeSend }, { config });
             if (result.simulated)
                 await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { outcome: "simulated" } });
