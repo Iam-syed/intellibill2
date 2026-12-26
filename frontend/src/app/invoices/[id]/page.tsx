@@ -37,7 +37,7 @@ async function invoiceRequest<T>(path: string, options: RequestInit = {}): Promi
 const money = (n?: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(n || 0);
 function getWhatsAppShareUrl(invoice: Details["invoice"]) {
     const savedNumber = invoice.customer?.whatsappNumber || invoice.customer?.phone || "";
-    let phone = savedNumber.replace(/\\D/g, "");
+    let phone = savedNumber.replace(/\D/g, "");
     if (phone.length === 10) phone = `91${phone}`;
     else if (phone.length === 11 && phone.startsWith("0")) phone = `91${phone.slice(1)}`;
     if (phone.length < 11 || phone.length > 15) return "";
@@ -59,7 +59,7 @@ function getWhatsAppShareUrl(invoice: Details["invoice"]) {
         "",
         "Kindly clear the outstanding amount at your convenience.",
         "Thank you.",
-    ].join("\\n");
+    ].join("\n");
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 export default function InvoiceDetailsPage() {
