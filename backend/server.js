@@ -24,21 +24,44 @@ const salesReportRoutes = require("./routes/salesReportRoutes");
 const purchaseReportRoutes = require("./routes/purchaseReportRoutes");
 
 dotenv.config();
+
+if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET, "utf8") < 32) {
+  throw new Error("JWT_SECRET must be set to a random secret of at least 32 bytes before starting the API.");
+}
+if (!process.env.MONGODB_URI) {
+  throw new Error("MONGODB_URI must be configured before starting the API.");
+}
+
 const databaseReady = connectDB();
 const path = require("path");
 const app = express();
+const { createRateLimiter, securityHeaders, getAllowedOrigins } = require("./middleware/securityMiddleware");
+const allowedOrigins = getAllowedOrigins();
 
-app.use(cors());
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(new Error("Origin is not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true,
+  maxAge: 600,
+}));
+app.use("/api", createRateLimiter({ max: 300, windowMs: 15 * 60 * 1000 }));
+
 const whatsapp = require("./routes/whatsappRoutes");
 app.use("/api/whatsapp/webhook", whatsapp.webhookRouter);
 const invoiceDelivery = require("./routes/whatsappInvoiceDeliveryRoutes");
 app.use("/api/whatsapp-invoice-delivery/webhook", invoiceDelivery.webhookRouter);
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use("/api/procurement", require("./procurement/routes").router);
 app.use("/api/whatsapp-diagnostic", require("./routes/whatsappDiagnosticRoutes").router);
 app.use("/api/whatsapp-invoice-delivery", invoiceDelivery.router);
 app.use("/api/whatsapp", whatsapp.router);
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// Uploaded purchase bills are processed server-side; do not expose the upload directory publicly.
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
