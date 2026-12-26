@@ -105,8 +105,6 @@ export default function SuppliersPage() {
   const [error, setError] = useState("");
   const loadSuppliers = async () => {
     try {
-      setLoading(true);
-      setError("");
 
       const response = await apiRequest(`${API_URL}/suppliers`);
       const data = await response.json();
