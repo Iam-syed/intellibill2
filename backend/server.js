@@ -3,6 +3,7 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
 const productRoutes = require("./routes/productRoutes");
 const customerRoutes = require("./routes/customerRoutes");
 const companySettingsRoutes = require("./routes/companySettingsRoutes");
@@ -17,17 +18,14 @@ const customerAdvanceRoutes = require("./routes/customerAdvanceRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const salesReturnRoutes = require("./routes/salesReturnRoutes");
 const purchaseReturnRoutes = require("./routes/purchaseReturnRoutes");
-const supplierCreditRoutes =require("./routes/supplierCreditRoutes");
+const supplierCreditRoutes = require("./routes/supplierCreditRoutes");
 const gstReportRoutes = require("./routes/gstReportRoutes");
 const salesReportRoutes = require("./routes/salesReportRoutes");
 const purchaseReportRoutes = require("./routes/purchaseReportRoutes");
 
 dotenv.config();
-
 const databaseReady = connectDB();
-
 const path = require("path");
-
 const app = express();
 
 app.use(cors());
@@ -43,6 +41,7 @@ app.use("/api/whatsapp", whatsapp.router);
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/settings", companySettingsRoutes);
@@ -57,32 +56,22 @@ app.use("/api/customer-advances", customerAdvanceRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/sales-returns", salesReturnRoutes);
 app.use("/api/purchase-returns", purchaseReturnRoutes);
-app.use("/api/supplier-credits",supplierCreditRoutes);
+app.use("/api/supplier-credits", supplierCreditRoutes);
 app.use("/api/reports", gstReportRoutes);
 app.use("/api/reports", salesReportRoutes);
 app.use("/api/reports", purchaseReportRoutes);
 
-
-app.get("/", (req, res) => {
-  res.json({
-    success: true,
-    message: "IntelliBill Backend Running"
-  });
-});
+app.get("/", (req, res) => res.json({ success: true, message: "IntelliBill Backend Running" }));
 
 const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => console.log(\`Server running on port \${PORT}\`));
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
-
-// Indexes must exist before any scheduler dispatch. Credentials and sending stay server-side.
+// Start background services only after the database is ready.
 databaseReady.then(async () => {
   await require("./middleware/whatsappMiddleware").initializeWhatsApp();
   require("./services/whatsappScheduler").startWhatsAppScheduler();
 }).catch(() => console.error("WhatsApp initialization failed; scheduler was not started."));
 
-// Separate durable invoice-delivery queue; defaults to local PDF generation and dry-run only.
 databaseReady.then(async () => {
   await require("./middleware/whatsappInvoiceDeliveryMiddleware").initializeInvoiceDelivery();
   require("./services/whatsappInvoiceDeliveryWorker").startInvoiceDeliveryWorker();
