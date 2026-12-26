@@ -93,8 +93,6 @@ export default function CustomersPage() {
   const [success, setSuccess] = useState("");
   async function loadCustomers() {
     try {
-      setLoading(true);
-      setError("");
 
       const response = await fetch(`${API_URL}/customers`, {
         headers: {
