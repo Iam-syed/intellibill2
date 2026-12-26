@@ -9,14 +9,14 @@ function documentPayload(recipient, mediaId, filename, values, callbackId, confi
             ] } };
 }
 async function sendInvoiceDocument({ recipient, pdf, filename, values, callbackId, beforeSend = async () => { } }, { config = getInvoiceDeliveryConfig(), fetchImpl = globalThis.fetch } = {}) {
-    if (!normalizeIndianNumber(recipient))
-        throw new WhatsAppError("INVALID_NUMBER", "A valid customer WhatsApp number is required.");
     if (!Buffer.isBuffer(pdf) || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
         throw new WhatsAppError("INVALID_PDF", "A generated PDF under 5 MB is required.");
     if (config.mode === "dry-run") {
         await beforeSend();
         return { simulated: true };
     }
+    if (!normalizeIndianNumber(recipient))
+        throw new WhatsAppError("INVALID_NUMBER", "A valid customer WhatsApp number is required.");
     if (!config.sendingEnabled)
         throw new WhatsAppError("SENDING_DISABLED", "Invoice sending is disabled or configuration is incomplete.");
     if (config.mode === "test" && !config.testRecipients.includes(recipient))
