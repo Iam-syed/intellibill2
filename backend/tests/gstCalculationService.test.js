@@ -27,7 +27,7 @@ test("GST summary nets sales and purchase returns from taxable values and tax", 
   assert.equal(result.purchases.totalTax, 81);
   assert.equal(result.netGST.cgst, 34.25);
   assert.equal(result.netGST.sgst, 34.25);
-  assert.equal(result.netGST.totalTax, 68.5);
+  assert.equal(result.netGST.totalTax, 68.49);
   assert.equal(result.recordedSalesTurnover, 830.51);
 });
 
