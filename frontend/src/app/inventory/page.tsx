@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API_URL =
@@ -67,6 +67,8 @@ export default function InventoryPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [openMenuProductId, setOpenMenuProductId] = useState<string | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
 
   const [loading, setLoading] = useState(true);
@@ -74,6 +76,24 @@ export default function InventoryPage() {
   const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!openMenuProductId) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
+        setOpenMenuProductId(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenuProductId(null);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuProductId]);
 
   async function loadProducts() {
     try {
@@ -219,8 +239,26 @@ export default function InventoryPage() {
     setShowForm(true);
   }
 
-  function closeForm() {
+  function closeForm(force = false) {
     if (saving) return;
+
+    const initialForm: ProductForm = editingProduct
+      ? {
+          name: editingProduct.name || "",
+          category: editingProduct.category || "",
+          price: String(editingProduct.price ?? ""),
+          stock: String(editingProduct.stock ?? 0),
+          reorderLevel: String(editingProduct.reorderLevel ?? 10),
+          gstRate: String(editingProduct.gstRate ?? 0),
+          hsnCode: editingProduct.hsnCode || "",
+        }
+      : emptyForm;
+
+    const hasChanges = JSON.stringify(form) !== JSON.stringify(initialForm);
+    if (!force && hasChanges && !window.confirm("Discard your unsaved product changes?")) {
+      return;
+    }
+
     setShowForm(false);
     setEditingProduct(null);
     setForm(emptyForm);
@@ -477,10 +515,42 @@ export default function InventoryPage() {
         </section>
 
         {showForm && (
-          <section className="inventory-form-card">
+          <div
+            role="presentation"
+            onClick={() => closeForm()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closeForm();
+            }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 1000,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 20,
+              background: "rgba(15, 23, 42, 0.55)",
+              overflowY: "auto",
+            }}
+          >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inventory-product-modal-title"
+            onClick={(event) => event.stopPropagation()}
+            className="inventory-form-card"
+            style={{
+              width: "100%",
+              maxWidth: 760,
+              maxHeight: "calc(100vh - 40px)",
+              overflowY: "auto",
+              margin: "auto",
+              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.22)",
+            }}
+          >
             <div className="inventory-form-heading">
               <div>
-                <h2>{editingProduct ? "Edit Product" : "Add Product"}</h2>
+                <h2 id="inventory-product-modal-title">{editingProduct ? "Edit Product" : "Add Product"}</h2>
                 <p>
                   MRP is treated as the customer-facing price including GST.
                 </p>
@@ -489,7 +559,7 @@ export default function InventoryPage() {
               <button
                 type="button"
                 className="inventory-close-button"
-                onClick={closeForm}
+                onClick={() => closeForm()}
               >
                 ×
               </button>
@@ -599,7 +669,7 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   className="inventory-secondary-button"
-                  onClick={closeForm}
+                  onClick={() => closeForm()}
                   disabled={saving}
                 >
                   Cancel
@@ -619,6 +689,7 @@ export default function InventoryPage() {
               </div>
             </form>
           </section>
+          </div>
         )}
 
         <section className="inventory-table-card">
@@ -743,25 +814,94 @@ export default function InventoryPage() {
                         <td>{product.hsnCode || "—"}</td>
 
                         <td>
-                          <div className="inventory-actions">
+                          <div
+                            className="inventory-actions"
+                            ref={openMenuProductId === product._id ? actionMenuRef : null}
+                            style={{ position: "relative", justifyContent: "flex-end" }}
+                          >
                             <button
                               type="button"
-                              className="inventory-edit-button"
-                              onClick={() => openEditForm(product)}
+                              aria-label={`Actions for ${product.name}`}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenuProductId === product._id}
+                              disabled={deletingId === product._id}
+                              onClick={() => setOpenMenuProductId((current) => current === product._id ? null : product._id)}
+                              style={{
+                                width: 34,
+                                height: 34,
+                                border: "1px solid var(--border, #d1d5db)",
+                                borderRadius: 8,
+                                background: "transparent",
+                                color: "inherit",
+                                cursor: "pointer",
+                                fontSize: 21,
+                                lineHeight: 1,
+                              }}
                             >
-                              Edit
+                              ⋮
                             </button>
 
-                            <button
-                              type="button"
-                              className="inventory-delete-button"
-                              onClick={() => deleteProduct(product)}
-                              disabled={deletingId === product._id}
-                            >
-                              {deletingId === product._id
-                                ? "..."
-                                : "Delete"}
-                            </button>
+                            {openMenuProductId === product._id && (
+                              <div
+                                role="menu"
+                                style={{
+                                  position: "absolute",
+                                  right: 0,
+                                  top: 40,
+                                  zIndex: 30,
+                                  minWidth: 130,
+                                  padding: 5,
+                                  border: "1px solid var(--border, #e5e7eb)",
+                                  borderRadius: 9,
+                                  background: "var(--card, #fff)",
+                                  boxShadow: "0 8px 24px rgba(0,0,0,.14)",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuProductId(null);
+                                    openEditForm(product);
+                                  }}
+                                  style={{
+                                    display: "block",
+                                    width: "100%",
+                                    padding: "9px 10px",
+                                    border: 0,
+                                    borderRadius: 6,
+                                    background: "transparent",
+                                    color: "inherit",
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={deletingId === product._id}
+                                  onClick={() => {
+                                    setOpenMenuProductId(null);
+                                    void deleteProduct(product);
+                                  }}
+                                  style={{
+                                    display: "block",
+                                    width: "100%",
+                                    padding: "9px 10px",
+                                    border: 0,
+                                    borderRadius: 6,
+                                    background: "transparent",
+                                    color: "#b91c1c",
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </td>
                       </tr>
