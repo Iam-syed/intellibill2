@@ -305,7 +305,7 @@ test('webhook verification returns challenge without JWT; invalid tokens fail', 
 test('application routes require JWT and account checks', () => {
     const { router } = require('../routes/whatsappRoutes');
     assert.equal(router.stack[0].handle.name, 'protect');
-    assert.equal(router.stack[1].handle.name, 'requireWhatsAppUser');
+    assert.equal(router.stack[2].handle.name, 'requireWhatsAppUser');
 });
 test('missing JWT is rejected by existing authentication middleware', async () => {
     const { protect } = require('../middleware/authMiddleware');
