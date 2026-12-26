@@ -910,6 +910,12 @@ async function processInvoice(fileInput, mimeType) {
   if (!normalized.invoiceDate) needsReviewFields.push("invoiceDate");
   if (normalized.items.length === 0) needsReviewFields.push("items");
   if (normalized.total <= 0) needsReviewFields.push("total");
+  if (
+    extraction.metadata.ocrConfidence !== null &&
+    extraction.metadata.ocrConfidence < 65
+  ) {
+    needsReviewFields.push("ocr.readability");
+  }
 
   return {
     rawText,
