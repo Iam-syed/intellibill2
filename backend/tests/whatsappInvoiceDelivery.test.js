@@ -243,7 +243,7 @@ test('signed STOP processing revokes only the configured invoice-consent owner',
 test('invoice routes require JWT and a still-existing user', () => {
     const { router } = require('../routes/whatsappInvoiceDeliveryRoutes');
     assert.equal(router.stack[0].handle.name, 'protect');
-    assert.equal(router.stack[1].handle.name, 'requireInvoiceDeliveryUser');
+    assert.equal(router.stack[2].handle.name, 'requireInvoiceDeliveryUser');
 });
 test('worker limits a tick and ignores overlapping invocations', async () => {
     let resolve, dispatches = 0;
