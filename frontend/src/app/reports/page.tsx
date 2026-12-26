@@ -494,6 +494,84 @@ export default function ReportsPage() {
 
               <PaymentStatusCards status={salesStatus} />
 
+              <div className="reports-table-card">
+                <div className="reports-table-heading">
+                  <h3>Pending Bills</h3>
+                  <span>{pendingBills.length} outstanding invoices</span>
+                </div>
+                <div className="reports-table-wrap">
+                  <table className="reports-table reports-pending-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Outstanding</th>
+                        <th>Status</th>
+                        <th>Share</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pendingBills.length === 0 ? (
+                        <tr>
+                          <td colSpan={8}>
+                            <EmptyState text="No pending bills for this period." />
+                          </td>
+                        </tr>
+                      ) : (
+                        pendingBills.map((invoice) => {
+                          const shareUrl = getWhatsAppShareUrl(invoice);
+                          return (
+                            <tr key={invoice._id}>
+                              <td>
+                                <strong>
+                                  <Link href={`/invoices/${invoice._id}`}>
+                                    {invoice.invoiceNumber || "—"}
+                                  </Link>
+                                </strong>
+                              </td>
+                              <td>{formatDate(invoice.invoiceDate)}</td>
+                              <td>
+                                <div className="reports-person">
+                                  <strong>{invoice.customer?.name || "Walk-in"}</strong>
+                                  <span>
+                                    {invoice.customer?.whatsappNumber || invoice.customer?.phone || "No number saved"}
+                                  </span>
+                                </div>
+                              </td>
+                              <td>{formatCurrency(invoice.grandTotal)}</td>
+                              <td>{formatCurrency(invoice.paidAmount)}</td>
+                              <td><strong>{formatCurrency(invoice.balanceAmount)}</strong></td>
+                              <td>
+                                <span className={statusClass(invoice.paymentStatus)}>
+                                  {invoice.paymentStatus || "—"}
+                                </span>
+                              </td>
+                              <td>
+                                {shareUrl ? (
+                                  <a
+                                    className="reports-whatsapp-btn"
+                                    href={shareUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Share on WhatsApp
+                                  </a>
+                                ) : (
+                                  <span className="reports-no-whatsapp">No number saved</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
             </section>
           )}
 
