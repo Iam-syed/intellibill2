@@ -92,6 +92,7 @@ exports.getGSTSummary = async (req, res) => {
 
     const warnings = [
       "Preparation estimate only. Verify figures and eligibility before filing on the GST portal.",
+      "Recorded sales turnover includes only IntelliBill invoices net of recorded sales returns; it is not statutory aggregate turnover and excludes supplies not recorded in this app.",
       "All recorded purchase GST is provisionally treated as eligible ITC for this V1; blocked or ineligible credits are not assessed.",
       "Return tax is reconstructed from saved item rate and quantity. The original document tax split is used where available; otherwise an equal CGST/SGST estimate is applied.",
     ];
