@@ -240,7 +240,7 @@ export default function InventoryPage() {
   }
 
   function closeForm(force = false) {
-    if (saving) return;
+    if (saving && !force) return;
 
     const initialForm: ProductForm = editingProduct
       ? {
@@ -363,7 +363,7 @@ export default function InventoryPage() {
           : "Product added successfully."
       );
 
-      closeForm();
+      closeForm(true);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to save product"
