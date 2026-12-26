@@ -45,6 +45,7 @@ type PaymentStatus = {
 type Customer = {
   name?: string;
   phone?: string;
+  whatsappNumber?: string;
 };
 
 type Invoice = {
@@ -117,6 +118,30 @@ function formatDate(value?: string) {
     month: "short",
     year: "numeric",
   });
+}
+
+function getWhatsAppShareUrl(invoice: Invoice) {
+  const savedNumber = invoice.customer?.whatsappNumber || invoice.customer?.phone || "";
+  let phone = savedNumber.replace(/\\D/g, "");
+  if (phone.length === 10) phone = `91${phone}`;
+  else if (phone.length === 11 && phone.startsWith("0")) phone = `91${phone.slice(1)}`;
+  if (phone.length < 11 || phone.length > 15) return "";
+
+  const message = [
+    `Dear ${invoice.customer?.name || "Customer"},`,
+    "",
+    "This is a reminder regarding your pending invoice.",
+    `Invoice: ${invoice.invoiceNumber || "—"}`,
+    `Date: ${formatDate(invoice.invoiceDate)}`,
+    `Total Amount: ${formatCurrency(invoice.grandTotal)}`,
+    `Paid Amount: ${formatCurrency(invoice.paidAmount)}`,
+    `Outstanding Balance: ${formatCurrency(invoice.balanceAmount)}`,
+    "",
+    "Kindly clear the outstanding amount at your convenience.",
+    "Thank you.",
+  ].join("\\n");
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
 function statusClass(status?: string) {
@@ -254,6 +279,9 @@ export default function ReportsPage() {
   };
 
   const netGST = Number(gstReport?.netGST?.totalTax || 0);
+  const pendingBills = invoices.filter(
+    (invoice) => Number(invoice.balanceAmount || 0) > 0.009 && invoice.paymentStatus !== "PAID"
+  );
 
   return (
     <main className="reports-page">
@@ -490,6 +518,61 @@ export default function ReportsPage() {
               </div>
 
               <PaymentStatusCards status={salesStatus} />
+
+              <div className="reports-table-card">
+                <div className="reports-table-heading">
+                  <h3>Pending Bills</h3>
+                  <span>{pendingBills.length} outstanding invoices</span>
+                </div>
+                <div className="reports-table-wrap">
+                  <table className="reports-table reports-pending-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Outstanding</th>
+                        <th>Status</th>
+                        <th>Share</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pendingBills.length === 0 ? (
+                        <tr><td colSpan={8}><EmptyState text="No pending bills for this period." /></td></tr>
+                      ) : pendingBills.map((invoice) => {
+                        const shareUrl = getWhatsAppShareUrl(invoice);
+                        return (
+                          <tr key={invoice._id}>
+                            <td><strong><Link href={`/invoices/${invoice._id}`}>{invoice.invoiceNumber || "—"}</Link></strong></td>
+                            <td>{formatDate(invoice.invoiceDate)}</td>
+                            <td>
+                              <div className="reports-person">
+                                <strong>{invoice.customer?.name || "Walk-in"}</strong>
+                                <span>{invoice.customer?.whatsappNumber || invoice.customer?.phone || "No number saved"}</span>
+                              </div>
+                            </td>
+                            <td>{formatCurrency(invoice.grandTotal)}</td>
+                            <td>{formatCurrency(invoice.paidAmount)}</td>
+                            <td><strong>{formatCurrency(invoice.balanceAmount)}</strong></td>
+                            <td><span className={statusClass(invoice.paymentStatus)}>{invoice.paymentStatus || "—"}</span></td>
+                            <td>
+                              {shareUrl ? (
+                                <a className="reports-whatsapp-btn" href={shareUrl} target="_blank" rel="noopener noreferrer">
+                                  Share on WhatsApp
+                                </a>
+                              ) : (
+                                <span className="reports-no-whatsapp">No number saved</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
               <div className="reports-table-card">
                 <div className="reports-table-heading">
