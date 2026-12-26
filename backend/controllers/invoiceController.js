@@ -106,7 +106,7 @@ exports.addInvoicePayment = async (req, res) => {
       });
     }
 
-    if (!invoice.customer && paymentAmount < invoice.balanceAmount) {
+    if ((invoice.isWalkIn || !invoice.customer) && paymentAmount < invoice.balanceAmount) {
       return res.status(400).json({
         success: false,
         message: "Walk-in invoices must be settled with one full-balance payment. Partial payments are not allowed.",
@@ -212,6 +212,9 @@ exports.createInvoice = async (req, res) => {
     // Basic validation
     const walkInName = String(walkInCustomer?.name || "").trim();
     const walkInPhone = String(walkInCustomer?.phone || "").trim();
+    // The Walk-in button submits walkInCustomer details instead of a registered customer ID.
+    // Persist this classification so later payment endpoints do not infer it from population alone.
+    const isWalkInSale = Boolean(walkInName || walkInPhone || !customerId);
 
     if (!customerId && !walkInName) {
       return res.status(400).json({
@@ -402,7 +405,7 @@ exports.createInvoice = async (req, res) => {
       Number(paidAmount) || 0
     );
 
-    if (!customerId && (Math.abs(paid - grandTotal) > 0.01 || paymentMethod === "credit")) {
+    if (isWalkInSale && (Math.abs(paid - grandTotal) > 0.01 || paymentMethod === "credit")) {
       return res.status(400).json({
         success: false,
         message: "Walk-in sales must be paid in full at checkout using cash, UPI or card. Credit and partial payments are not allowed.",
@@ -437,7 +440,7 @@ exports.createInvoice = async (req, res) => {
     let advanceUsed = 0;
     let totalPaidAmount = paid;
 
-    if (useAdvance && customerId) {
+    if (useAdvance && customerId && !isWalkInSale) {
       const advances = await CustomerAdvance.find({
         customer: customerId,
         remainingAmount: { $gt: 0 },
@@ -515,6 +518,7 @@ exports.createInvoice = async (req, res) => {
       invoiceNumber,
 
       customer: customer?._id,
+      isWalkIn: isWalkInSale,
       customerName: customer?.name || walkInName,
       customerPhone: customer?.phone || walkInPhone,
 
