@@ -1,0 +1,77 @@
+const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
+const User = require("../models/User");
+const { normalizeRole } = require("../config/permissions");
+
+const publicUser = user => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  createdAt: user.createdAt,
+});
+
+exports.getUsers = async (req, res) => {
+  try {
+    const users = await User.find().select("name email role createdAt").sort({ createdAt: -1 });
+    return res.json({ success: true, users });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve users" });
+  }
+};
+
+exports.createUser = async (req, res) => {
+  try {
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+    const role = normalizeRole(req.body.role);
+
+    if (!name || !email || !password || !role) {
+      return res.status(400).json({ success: false, message: "Name, valid email, password, and role (admin, manager, or staff) are required" });
+    }
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: "Please enter a valid email address" });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: "Password must be at least 8 characters long" });
+    }
+    if (await User.exists({ email })) {
+      return res.status(409).json({ success: false, message: "An account with this email already exists" });
+    }
+
+    const user = await User.create({ name, email, password: await bcrypt.hash(password, 12), role });
+    return res.status(201).json({ success: true, user: publicUser(user) });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ success: false, message: "An account with this email already exists" });
+    return res.status(500).json({ success: false, message: "Could not create user" });
+  }
+};
+
+exports.updateUserRole = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid user ID" });
+    }
+    const role = normalizeRole(req.body.role);
+    if (!role) {
+      return res.status(400).json({ success: false, message: "Role must be admin, manager, or staff" });
+    }
+
+    const target = await User.findById(req.params.id);
+    if (!target) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (target.role === "admin" && role !== "admin") {
+      const adminCount = await User.countDocuments({ role: "admin" });
+      if (adminCount <= 1) {
+        return res.status(409).json({ success: false, message: "The last administrator cannot be demoted" });
+      }
+    }
+
+    target.role = role;
+    await target.save();
+    return res.json({ success: true, user: publicUser(target) });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not update user role" });
+  }
+};
