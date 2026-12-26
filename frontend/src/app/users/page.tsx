@@ -31,6 +31,7 @@ export default function UsersPage() {
     try {
       const response = await fetch(`${API_URL}/users`, { headers: requestHeaders() });
       const data = await response.json();
+      setError("");
       if (!response.ok || !data.success) throw new Error(data.message || "Could not load users");
       setUsers(data.users || []);
     } catch (err) {
