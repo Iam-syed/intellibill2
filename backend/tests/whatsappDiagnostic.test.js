@@ -126,12 +126,14 @@ test('default API version is used only when no explicit version is supplied', as
     assert.ok(url.includes('/v27.0/'));
     assert.equal(r.apiVersion, 'v27.0');
 });
-test('web endpoint enforces JWT, configured owner, existing user and rate limit', async () => {
+test('web endpoint enforces JWT, configured owner, existing user and rate limit', async (t) => {
     const express = require('express'), jwt = require('jsonwebtoken');
     const { createDiagnosticRouter } = require('../routes/whatsappDiagnosticRoutes');
     const owner = '507f1f77bcf86cd799439011', other = '507f1f77bcf86cd799439012';
     const before = process.env.JWT_SECRET;
-    process.env.JWT_SECRET = 'DIAGNOSTIC_TEST_SECRET_ONLY';
+    process.env.JWT_SECRET = 'DIAGNOSTIC_TEST_SECRET_FOR_AUTH_TESTS_32_BYTES';
+    const User = require('../models/User');
+    t.mock.method(User, 'findById', () => ({ select() { return this; }, lean: async () => ({ _id: new (require('mongoose').Types.ObjectId)(owner), role: 'ADMIN' }) }));
     let calls = 0;
     const env = { ...ENV, WHATSAPP_OWNER_ID: owner };
     const app = express();
