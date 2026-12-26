@@ -58,6 +58,12 @@ const companySettingsSchema = new mongoose.Schema(
       uppercase: true,
     },
 
+    filingFrequency: {
+      type: String,
+      enum: ["monthly", "quarterly"],
+      default: "monthly",
+    },
+
     gstNumber: {
       type: String,
       default: "",
