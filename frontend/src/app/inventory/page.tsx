@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionMenu } from "@/components/action-menu";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API_URL =
@@ -47,15 +47,20 @@ function formatCurrency(value: number) {
   }).format(Number(value) || 0);
 }
 
-function getProducts(data: any): Product[] {
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data.products)) return data.products;
-  if (Array.isArray(data.data)) return data.data;
+function getProducts(data: unknown): Product[] {
+  if (Array.isArray(data)) return data as Product[];
+  if (!data || typeof data !== "object") return [];
+  const payload = data as Record<string, unknown>;
+  if (Array.isArray(payload.products)) return payload.products as Product[];
+  if (Array.isArray(payload.data)) return payload.data as Product[];
   return [];
 }
 
-function getProduct(data: any): Product | null {
-  return data?.product || data?.data || (data?._id ? data : null);
+function getProduct(data: unknown): Product | null {
+  if (!data || typeof data !== "object") return null;
+  const payload = data as Record<string, unknown>;
+  const product = payload.product ?? payload.data ?? (payload._id ? payload : null);
+  return product && typeof product === "object" ? product as Product : null;
 }
 
 export default function InventoryPage() {
@@ -66,7 +71,9 @@ export default function InventoryPage() {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [stockFilter, setStockFilter] = useState("ALL");
 
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("add") === "1"
+  );
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
 
@@ -76,10 +83,8 @@ export default function InventoryPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function loadProducts() {
+  const loadProducts = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
 
       const token = localStorage.getItem("token");
 
@@ -109,18 +114,11 @@ export default function InventoryPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [router]);
 
   useEffect(() => {
-    loadProducts();
-    if (new URLSearchParams(window.location.search).get("add") === "1") {
-      setEditingProduct(null);
-      setForm(emptyForm);
-      setError("");
-      setMessage("");
-      setShowForm(true);
-    }
-  }, []);
+    void loadProducts();
+  }, [loadProducts]);
 
   const categories = useMemo(() => {
     return [
