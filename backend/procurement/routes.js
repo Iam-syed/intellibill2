@@ -1,11 +1,12 @@
 const express = require("express");
-const { protect } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { PERMISSIONS: P } = require("../config/permissions");
 const { createVerifyOwner } = require("./auth");
 const { parseHistoryQuery, ProcurementError } = require("./validation");
 const { getHistory } = require("./demandHistoryService");
 function createProcurementRouter({ history = getHistory, verifyOwner = createVerifyOwner(), now = () => new Date() } = {}) {
     const router = express.Router();
-    router.use(protect, verifyOwner);
+    router.use(protect, authorize(P.PRODUCTS_VIEW), verifyOwner);
     const retrieve = single => async (req, res) => {
         res.set("Cache-Control", "no-store");
         try {
