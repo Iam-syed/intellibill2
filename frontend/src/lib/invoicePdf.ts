@@ -23,6 +23,7 @@ export type PdfInvoice = {
   invoiceDate?: string;
   createdAt?: string;
   customer?: InvoiceCustomer | null;
+  isWalkIn?: boolean;
   customerName?: string;
   customerPhone?: string;
   items?: PdfInvoiceItem[];
