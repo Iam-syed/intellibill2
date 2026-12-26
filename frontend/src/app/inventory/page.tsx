@@ -71,9 +71,7 @@ export default function InventoryPage() {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [stockFilter, setStockFilter] = useState("ALL");
 
-  const [showForm, setShowForm] = useState(
-    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("add") === "1"
-  );
+  const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
 
@@ -118,6 +116,15 @@ export default function InventoryPage() {
 
   useEffect(() => {
     void loadProducts();
+    if (new URLSearchParams(window.location.search).get("add") !== "1") return;
+    const frame = window.requestAnimationFrame(() => {
+      setEditingProduct(null);
+      setForm(emptyForm);
+      setError("");
+      setMessage("");
+      setShowForm(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [loadProducts]);
 
   const categories = useMemo(() => {
