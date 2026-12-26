@@ -265,7 +265,7 @@ test('automatic queue failure does not turn a saved sale into an error', async (
     t.mock.method(require('../middleware/whatsappInvoiceDeliveryMiddleware'), 'initializeInvoiceDelivery', async () => { });
     t.mock.method(require('../services/whatsappInvoiceDeliveryService'), 'enqueue', async () => { throw Error('Queue down'); });
     const response = { status(n) { this.code = n; return this; }, json(body) { this.body = body; } };
-    await require('../controllers/invoiceController').createInvoice({ user: { id: USER }, body: { walkInCustomer: { name: 'Test' }, items: [{ productId: ID, quantity: 1 }] } }, response);
+    await require('../controllers/invoiceController').createInvoice({ user: { id: USER }, body: { walkInCustomer: { name: 'Test' }, items: [{ productId: ID, quantity: 1 }], paidAmount: 30, paymentMethod: 'cash' } }, response);
     assert.equal(response.code, 201);
     assert.equal(response.body.invoiceDelivery.code, 'DELIVERY_QUEUE_UNAVAILABLE');
     assert.equal(response.body.invoice.invoiceNumber, '1/2026-27');
