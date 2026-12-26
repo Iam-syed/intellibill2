@@ -41,7 +41,10 @@ export default function UsersPage() {
     }
   }, []);
 
-  useEffect(() => { void loadUsers(); }, [loadUsers]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadUsers(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadUsers]);
 
   const createUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
