@@ -349,9 +349,9 @@ function parseInvoiceText(rawText) {
     const lower = line.toLowerCase().trim();
     if (headerIgnoreWords.some((w) => lower === w || lower.startsWith(w + " -"))) continue;
     if (line.match(gstRegex) || line.match(phoneRegex) || line.match(landlineRegex)) continue;
-    if (/^(state|e-mail|email|contact|phone|mobile|gstin|gstin\\/uin|pan|cin|website|www\\.)\\b/i.test(lower)) continue;
-    if (/^(invoice|inv|bill)\\s*(no|number|date|dated|#)\\b/i.test(lower)) continue;
-    if (/^(buyer|bill to|billed to|consignee|ship to|deliver to)\\b/i.test(lower)) continue;
+    if (["state", "e-mail", "email", "contact", "phone", "mobile", "gstin", "pan", "cin", "website", "www."].some((prefix) => lower.startsWith(prefix))) continue;
+    if (["invoice no", "invoice number", "invoice date", "inv no", "bill no", "bill date", "invoice #", "bill #"].some((prefix) => lower.startsWith(prefix))) continue;
+    if (["buyer", "bill to", "billed to", "consignee", "ship to", "deliver to"].some((prefix) => lower.startsWith(prefix))) continue;
 
     const prefixMatch = line.match(/(?:sold\s*by|supplier|m\/s|messrs)[\s.:]+(.+)/i);
     if (prefixMatch && prefixMatch[1].trim().length > 2) {
