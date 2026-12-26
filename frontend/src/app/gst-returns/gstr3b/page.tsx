@@ -79,7 +79,6 @@ export default function GSTR3BPage() {
 
   const fetchReport = useCallback(async () => {
     try {
-      setLoading(true); setError("");
       const token = getAuthToken();
       if (!token) throw new Error("Your session has expired. Please sign in again.");
       const query = new URLSearchParams(dateRange);
@@ -92,7 +91,10 @@ export default function GSTR3BPage() {
     } finally { setLoading(false); }
   }, [dateRange]);
 
-  useEffect(() => { void fetchReport(); }, [fetchReport]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void fetchReport(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchReport]);
 
   function downloadCSV() {
     if (!report) return;
@@ -196,7 +198,7 @@ export default function GSTR3BPage() {
           {frequency === "monthly" ? MONTHS.map((month, index) => <option key={month} value={index}>{month}</option>) : ["Quarter 1 (Apr–Jun)", "Quarter 2 (Jul–Sep)", "Quarter 3 (Oct–Dec)", "Quarter 4 (Jan–Mar)"].map((quarter, index) => <option key={quarter} value={index + 1}>{quarter}</option>)}
         </select></label>
         <div className="gstr1-period-display"><span>Selected dates</span><strong>{dateRange.from} — {dateRange.to}</strong></div>
-        <button className="gstr1-secondary-button" onClick={fetchReport} disabled={loading}><RefreshCw size={15}/> Refresh</button>
+        <button className="gstr1-secondary-button" onClick={() => { setLoading(true); setError(""); void fetchReport(); }} disabled={loading}><RefreshCw size={15}/> Refresh</button>
       </div>
     </section>
     {error && <div className="gstr1-error">{error}</div>}
