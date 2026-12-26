@@ -14,7 +14,7 @@ const publicUser = user => ({
 
 exports.getUsers = async (req, res) => {
   try {
-    const users = await User.find().select("name email role createdAt").sort({ createdAt: -1 });
+    const users = await User.find().select("name email role isActive createdAt").sort({ createdAt: -1 });
     return res.json({ success: true, users });
   } catch {
     return res.status(500).json({ success: false, message: "Could not retrieve users" });
