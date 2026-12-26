@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ActionMenu } from "@/components/action-menu";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Supplier = {
   _id: string;
@@ -102,27 +103,6 @@ export default function SuppliersPage() {
   const [summaryLoading, setSummaryLoading] = useState(false);
 
   const [error, setError] = useState("");
-  const [openMenuSupplierId, setOpenMenuSupplierId] = useState<string | null>(null);
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!openMenuSupplierId) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
-        setOpenMenuSupplierId(null);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenuSupplierId(null);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuSupplierId]);
-
   const loadSuppliers = async () => {
     try {
       setLoading(true);
@@ -585,59 +565,14 @@ export default function SuppliersPage() {
                         </td>
 
                         <td>
-                          <div
-                            ref={openMenuSupplierId === supplier._id ? actionMenuRef : null}
-                            style={{ position: "relative", display: "flex", justifyContent: "flex-end" }}
-                          >
-                            <button
-                              type="button"
-                              aria-label={`Actions for ${supplier.name}`}
-                              aria-haspopup="menu"
-                              aria-expanded={openMenuSupplierId === supplier._id}
-                              onClick={() => setOpenMenuSupplierId((current) => current === supplier._id ? null : supplier._id)}
-                              style={{
-                                width: 34,
-                                height: 34,
-                                border: "1px solid var(--border, #d1d5db)",
-                                borderRadius: 8,
-                                background: "transparent",
-                                color: "inherit",
-                                cursor: "pointer",
-                                fontSize: 21,
-                                lineHeight: 1,
-                              }}
-                            >
-                              ⋮
-                            </button>
-
-                            {openMenuSupplierId === supplier._id && (
-                              <div
-                                role="menu"
-                                style={{
-                                  position: "absolute",
-                                  right: 0,
-                                  top: 40,
-                                  zIndex: 30,
-                                  minWidth: 135,
-                                  padding: 5,
-                                  border: "1px solid var(--border, #e5e7eb)",
-                                  borderRadius: 8,
-                                  background: "var(--card, #fff)",
-                                  boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-                                }}
-                              >
-                                <button type="button" role="menuitem" className="customers-action-btn" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={() => { setOpenMenuSupplierId(null); openSupplierDetails(supplier); }}>
-                                  View
-                                </button>
-                                <button type="button" role="menuitem" className="customers-action-btn" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={() => { setOpenMenuSupplierId(null); openEditForm(supplier); }}>
-                                  Edit
-                                </button>
-                                <button type="button" role="menuitem" className="customers-action-btn customers-action-danger" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={() => { setOpenMenuSupplierId(null); handleDelete(supplier); }}>
-                                  Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                          <ActionMenu
+                            label={`Actions for ${supplier.name}`}
+                            items={[
+                              { label: "View", onSelect: () => { void openSupplierDetails(supplier); } },
+                              { label: "Edit", onSelect: () => openEditForm(supplier) },
+                              { label: "Delete", destructive: true, onSelect: () => { void handleDelete(supplier); } },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
