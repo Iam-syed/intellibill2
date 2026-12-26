@@ -23,6 +23,7 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -58,6 +59,7 @@ export default function UsersPage() {
       setEmail("");
       setPassword("");
       setRole("staff");
+      setIsAddUserOpen(false);
       setNotice("User created successfully.");
       await loadUsers();
     } catch (err) {
@@ -108,12 +110,22 @@ export default function UsersPage() {
         <p style={{ color: "var(--muted-foreground, #6b7280)", marginTop: 6 }}>
           Create team accounts and control what each role can access.
         </p>
+        <div style={{ marginTop: 14 }}>
+          <button
+            type="button"
+            onClick={() => { setIsAddUserOpen(open => !open); setError(""); setNotice(""); }}
+            aria-expanded={isAddUserOpen}
+            style={{ padding: "10px 16px", borderRadius: 8, border: 0, background: "#2563eb", color: "white", fontWeight: 600, cursor: "pointer" }}
+          >
+            {isAddUserOpen ? "Close" : "+ Add User"}
+          </button>
+        </div>
       </div>
 
       {error && <div role="alert" style={{ ...panel, color: "#b91c1c", borderColor: "#fecaca" }}>{error}</div>}
       {notice && <div role="status" style={{ ...panel, color: "#15803d", borderColor: "#bbf7d0" }}>{notice}</div>}
 
-      <section style={panel}>
+      {isAddUserOpen && <section style={panel}>
         <h2 style={{ fontSize: 17, fontWeight: 650, marginTop: 0 }}>Add a user</h2>
         <form onSubmit={createUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Full name
@@ -138,7 +150,7 @@ export default function UsersPage() {
             </button>
           </div>
         </form>
-      </section>
+      </section>}
 
       <section style={panel}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
