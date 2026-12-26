@@ -51,6 +51,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         throw new Error(body.message || "Invoice delivery request failed.");
     return body;
 }
+async function invoiceRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+    const response = await fetch(`${API_URL}/invoices${path}`, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token") || ""}`, ...options.headers }, cache: "no-store" });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.message || "Payment request failed.");
+    return body;
+}
 const money = (n?: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(n || 0);
 export default function InvoiceDetailsPage() {
     const { id } = useParams<{
@@ -58,10 +64,16 @@ export default function InvoiceDetailsPage() {
     }>();
     const [data, setData] = useState<Details | null>(null), [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
     const [consentSource, setConsentSource] = useState(""), [confirmed, setConfirmed] = useState(false);
+    const [paymentAmount, setPaymentAmount] = useState("");
+    const [paymentMethod, setPaymentMethod] = useState("cash");
+    const [paymentReference, setPaymentReference] = useState("");
     const refresh = useCallback(async () => setData(await request<Details>(`/invoices/${id}`)), [id]);
     useEffect(() => { const c = new AbortController(); void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(setData).catch((e: unknown) => { if (!c.signal.aborted)
         setError(e instanceof Error ? e.message : "Could not load invoice."); }); return () => c.abort(); }, [id]);
     const pending = !!data?.deliveries.some(d => d.outcome === "pending");
+    const balance = Math.max(Number(data?.invoice.balanceAmount) || 0, 0);
+    const isWalkIn = !!data && !data.invoice.customer;
+    useEffect(() => { if (data?.invoice._id) setPaymentAmount(balance.toFixed(2)); }, [data?.invoice._id, data?.invoice.balanceAmount]);
     useEffect(() => { if (!pending)
         return; let loading = false; const c = new AbortController(); const timer = setInterval(() => { if (loading)
         return; loading = true; void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(setData).catch(() => { }).finally(() => { loading = false; }); }, 5000); return () => { clearInterval(timer); c.abort(); }; }, [id, pending]);
@@ -77,6 +89,25 @@ export default function InvoiceDetailsPage() {
     finally {
         setBusy(false);
     } }
+
+    async function recordPayment(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!data || busy) return;
+        const amount = Number(paymentAmount);
+        if (!Number.isFinite(amount) || amount <= 0) { setError("Enter a payment amount greater than zero."); return; }
+        if (amount > balance + 0.001) { setError(`Payment cannot exceed the outstanding balance of ${money(balance)}.`); return; }
+        if (isWalkIn && Math.abs(amount - balance) > 0.01) { setError("Walk-in invoices must be settled with one full-balance payment."); return; }
+        setBusy(true); setError(""); setNotice("");
+        try {
+            const result = await invoiceRequest<{ message?: string; invoice: Details["invoice"] }>(`/${id}/payment`, { method: "POST", body: JSON.stringify({ amount, method: paymentMethod, reference: paymentReference.trim() }) });
+            await refresh();
+            setPaymentReference("");
+            setNotice(result.message || `Payment of ${money(amount)} recorded successfully.`);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Payment could not be recorded.");
+            await refresh().catch(() => { });
+        } finally { setBusy(false); }
+    }
     async function download(delivery: Delivery) { await action(async () => { const response = await fetch(`${API_URL}/whatsapp-invoice-delivery/invoices/${id}/deliveries/${delivery._id}/pdf`, { headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` } }); if (!response.ok)
         throw new Error("PDF is not available for this delivery attempt."); const url = URL.createObjectURL(await response.blob()); const a = document.createElement("a"); a.href = url; a.download = delivery.filename || "Invoice.pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); }); }
     if (!data)
@@ -95,6 +126,27 @@ export default function InvoiceDetailsPage() {
     catch (e) {
         setError(e instanceof Error ? e.message : "PDF failed.");
     } }}>Open GST invoice PDF</button>
+  </section>
+
+  <section className={styles.card}>
+   <div className={styles.sectionTitle}><h2>Payments</h2><span className={styles.badge}>{data.invoice.paymentStatus || "PENDING"}</span></div>
+   <div className={styles.metrics}>
+    <div><span>Invoice total</span><strong>{money(data.invoice.grandTotal)}</strong></div>
+    <div><span>Amount received</span><strong>{money(data.invoice.paidAmount)}</strong></div>
+    <div><span>Outstanding</span><strong>{money(balance)}</strong></div>
+   </div>
+   {balance > 0.009 ? <form className={styles.paymentForm} onSubmit={recordPayment}>
+    <h3>Record a payment</h3>
+    {isWalkIn && <p className={styles.muted}>Walk-in invoice: the full outstanding balance must be received in one payment. Partial payments and credit are unavailable.</p>}
+    <div className={styles.paymentFields}>
+     <label>Amount received<input type="number" min="0.01" max={balance.toFixed(2)} step="0.01" required value={paymentAmount} readOnly={isWalkIn} onChange={e => setPaymentAmount(e.target.value)}/></label>
+     <label>Payment method<select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="card">Card</option></select></label>
+     <label>Reference / transaction ID <span className={styles.optional}>(optional)</span><input type="text" maxLength={120} value={paymentReference} onChange={e => setPaymentReference(e.target.value)} placeholder="UPI reference, cheque no., etc."/></label>
+    </div>
+    <div className={styles.formFooter}><span className={styles.muted}>Balance after this payment: {money(Math.max(balance - (Number(paymentAmount) || 0), 0))}</span><button type="submit" disabled={busy || !paymentAmount || Number(paymentAmount) <= 0}>{busy ? "Recording…" : "Record payment"}</button></div>
+   </form> : <p className={styles.paymentSettled}>This invoice is fully paid.</p>}
+   <h3 className={styles.paymentHistoryTitle}>Payment history</h3>
+   {!data.invoice.payments?.length ? <p className={styles.muted}>No individual payment entries recorded for this invoice. Any customer advance used is reflected in the paid amount.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>{data.invoice.payments.map((payment, index) => <tr key={index}><td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—"}</td><td>{payment.method}</td><td>{payment.reference || "—"}</td><td>{money(payment.amount)}</td></tr>)}</tbody></table></div>}
   </section>
   <section className={styles.card}><div className={styles.sectionTitle}><h2>WhatsApp Invoice Delivery</h2><span className={styles.badge}>{data.mode}</span></div>
    <p>This is separate from payment reminders. Invoice PDFs can be delivered even when paid in full. Dry runs generate the actual PDF locally and never upload or send it to Meta.</p>
