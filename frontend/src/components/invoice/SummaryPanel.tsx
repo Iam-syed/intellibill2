@@ -84,6 +84,7 @@ export default function SummaryPanel({
         paymentMethod={state.paymentMethod}
         onPaymentMethodChange={onPaymentMethodChange}
         onPaidAmountChange={onPaidAmountChange}
+        walkInCustomer={state.walkInSelected}
       />
 
       <div className="payment-status-box">
