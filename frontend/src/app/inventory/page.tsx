@@ -112,6 +112,13 @@ export default function InventoryPage() {
 
   useEffect(() => {
     loadProducts();
+    if (new URLSearchParams(window.location.search).get("add") === "1") {
+      setEditingProduct(null);
+      setForm(emptyForm);
+      setError("");
+      setMessage("");
+      setShowForm(true);
+    }
   }, []);
 
   const categories = useMemo(() => {
