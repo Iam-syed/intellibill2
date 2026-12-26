@@ -658,7 +658,9 @@ export default function ReportsPage() {
                   <h2>GST Report</h2>
                   <p>
                     GST collected on sales compared with GST paid on
-                    purchases.
+                    purchases. Recorded sales turnover: {formatCurrency(
+                      gstReport.recordedSalesTurnover || 0
+                    )}.
                   </p>
                 </div>
               </div>
