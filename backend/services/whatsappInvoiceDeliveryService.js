@@ -86,7 +86,7 @@ function createInvoiceDeliveryService(deps = {}) {
             catch {
                 throw new WhatsAppError("PDF_GENERATION_FAILED", "GST invoice PDF could not be generated. No message was sent.");
             }
-            const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber);
+            const recipient = normalizeIndianNumber(invoice.customer?.whatsappNumber) || "";
             const invoiceVersion = String(invoice.updatedAt), customerSnapshot = JSON.stringify(invoice.customer);
             await db.Delivery.updateOne({ _id: job._id }, { $set: { pdf: generated.pdf, filename: generated.filename, pdfSha256: crypto.createHash("sha256").update(generated.pdf).digest("hex"), invoiceUpdatedAt: invoice.updatedAt, recipient } });
             const beforeSend = async () => {
