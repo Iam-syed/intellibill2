@@ -59,6 +59,7 @@ function makeDocumentRow(document, sign = 1) {
 function buildGSTR1Preparation({ invoices = [], salesReturns = [], filingFrequency = "monthly" }) {
   const b2b = [];
   const unregisteredSales = [];
+  const gstinCorrections = [];
   const creditNotes = [];
   const hsnMap = new Map();
   const warnings = [];
@@ -96,6 +97,7 @@ function buildGSTR1Preparation({ invoices = [], salesReturns = [], filingFrequen
       unregisteredSales.push(row);
     } else {
       invalidGSTINCount += 1;
+      gstinCorrections.push(row);
       warnings.push(`Invoice ${row.documentNumber} has an invalid customer GSTIN and needs correction.`);
     }
     row.items.forEach((item) => addHSN(item, 1));
@@ -117,7 +119,7 @@ function buildGSTR1Preparation({ invoices = [], salesReturns = [], filingFrequen
     totalTax: roundMoney(row.totalTax),
   }));
 
-  const totals = [...b2b, ...unregisteredSales].reduce((sum, row) => ({
+  const totals = [...b2b, ...unregisteredSales, ...gstinCorrections].reduce((sum, row) => ({
     taxableValue: sum.taxableValue + row.taxableValue,
     cgst: sum.cgst + row.cgst,
     sgst: sum.sgst + row.sgst,
@@ -134,7 +136,7 @@ function buildGSTR1Preparation({ invoices = [], salesReturns = [], filingFrequen
   }), { taxableValue: 0, cgst: 0, sgst: 0, igst: 0, totalTax: 0 });
 
   if (missingHSNCount) warnings.push(`${missingHSNCount} sales line(s) have no HSN code.`);
-  if (invalidGSTINCount) warnings.push(`${invalidGSTINCount} invoice(s) have invalid customer GSTINs and are excluded from B2B/B2C classification.`);
+  if (invalidGSTINCount) warnings.push(`${invalidGSTINCount} invoice(s) have invalid customer GSTINs and are shown separately until corrected.`);
   if (salesReturns.length) warnings.push("Sales returns are shown as provisional credit-note adjustments. Verify credit-note particulars and reporting period before filing.");
   if (totals.igst > 0 || creditNoteTotals.igst > 0) warnings.push("IGST values exist in source records. Interstate place-of-supply details are not stored reliably enough for a complete GSTR-1 classification.");
 
@@ -151,6 +153,7 @@ function buildGSTR1Preparation({ invoices = [], salesReturns = [], filingFrequen
     },
     b2b,
     unregisteredSales,
+    gstinCorrections,
     creditNotes,
     hsnSummary,
     totals: {
