@@ -222,7 +222,8 @@ export default function AccountingPage() {
   };
 
   useEffect(() => {
-    loadAccountingData();
+    const timer = window.setTimeout(() => void loadAccountingData(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const filteredLedgerEntries = useMemo(() => {
