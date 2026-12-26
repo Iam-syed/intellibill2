@@ -4,7 +4,7 @@ const Purchase = require("../models/Purchase");
 
 const EDITABLE_FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumber", "creditDays", "notes", "isActive"];
 const pickFields = body => Object.fromEntries(EDITABLE_FIELDS.filter(key => Object.prototype.hasOwnProperty.call(body || {}, key)).map(key => [key, body[key]]));
-const supplierScope = userId => ({ $or: [{ user: userId }, { user: { $exists: false } }] });
+const supplierScope = () => ({});
 const validId = id => mongoose.isValidObjectId(id);
 
 exports.createSupplier = async (req, res) => {
