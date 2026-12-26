@@ -32,6 +32,7 @@ function buildSettingsPayload(body) {
     email,
     gstin,
     gstNumber: gstin,
+    filingFrequency: stringValue(body.filingFrequency || "monthly").toLowerCase(),
     stateName: stringValue(body.stateName),
     stateCode,
     invoicePrefix,
@@ -52,6 +53,10 @@ function buildSettingsPayload(body) {
 function validateSettings(payload) {
   if (!payload.companyName) {
     return "Business/Company Name is required";
+  }
+
+  if (!["monthly", "quarterly"].includes(payload.filingFrequency)) {
+    return "Filing frequency must be Monthly or Quarterly";
   }
 
   if (payload.gstin && !GSTIN_PATTERN.test(payload.gstin)) {
