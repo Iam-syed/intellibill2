@@ -54,11 +54,14 @@ exports.getInvoiceById = async (req, res) => {
 
 // Add Payment To Invoice
 exports.addInvoicePayment = async (req, res) => {
+  let pendingLedgerEntry = null;
+  let invoiceUpdated = false;
+
   try {
     const { amount, method, reference } = req.body;
     const paymentAmount = roundMoney(Number(amount));
 
-    if (!Number.isFinite(paymentAmount) || !paymentAmount || paymentAmount <= 0) {
+    if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: "Payment amount must be greater than zero",
@@ -68,7 +71,15 @@ exports.addInvoicePayment = async (req, res) => {
     if (!["cash", "upi", "bank", "card"].includes(method)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid payment method",
+        message: "Choose a valid received payment method",
+      });
+    }
+
+    const safeReference = typeof reference === "string" ? reference.trim() : "";
+    if (safeReference.length > 120) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment reference cannot exceed 120 characters.",
       });
     }
 
@@ -82,10 +93,13 @@ exports.addInvoicePayment = async (req, res) => {
     }
 
     if (invoice.status === "CANCELLED" || invoice.cancelledAt) {
-      return res.status(400).json({ success: false, message: "Payments cannot be recorded against a cancelled invoice." });
+      return res.status(400).json({
+        success: false,
+        message: "Payments cannot be recorded against a cancelled invoice.",
+      });
     }
 
-    if (invoice.paymentStatus === "PAID") {
+    if (invoice.paymentStatus === "PAID" || invoice.balanceAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: "Invoice is already fully paid",
@@ -95,14 +109,7 @@ exports.addInvoicePayment = async (req, res) => {
     if (!invoice.customer && paymentAmount < invoice.balanceAmount) {
       return res.status(400).json({
         success: false,
-        message: "Walk-in invoices cannot receive partial payments. Record the full outstanding balance in one payment.",
-      });
-    }
-
-    if (!invoice.customer && method === "credit") {
-      return res.status(400).json({
-        success: false,
-        message: "Credit is not available for walk-in invoices.",
+        message: "Walk-in invoices must be settled with one full-balance payment. Partial payments are not allowed.",
       });
     }
 
@@ -113,34 +120,15 @@ exports.addInvoicePayment = async (req, res) => {
       });
     }
 
-    const safeReference = typeof reference === "string" ? reference.trim() : "";
-    if (safeReference.length > 120) {
-      return res.status(400).json({ success: false, message: "Payment reference cannot exceed 120 characters." });
-    }
-
-    invoice.payments.push({
-      method,
-      amount: paymentAmount,
-      reference: safeReference,
-    });
-
-    invoice.paidAmount = roundMoney(
-      invoice.paidAmount + paymentAmount
+    const nextPaidAmount = roundMoney(invoice.paidAmount + paymentAmount);
+    const nextBalanceAmount = roundMoney(
+      Math.max(invoice.balanceAmount - paymentAmount, 0)
     );
+    const nextPaymentStatus = nextBalanceAmount === 0 ? "PAID" : "PARTIAL";
 
-    invoice.balanceAmount = roundMoney(
-      Math.max(invoice.grandTotal - invoice.paidAmount, 0)
-    );
-
-    if (invoice.balanceAmount === 0) {
-      invoice.paymentStatus = "PAID";
-    } else {
-      invoice.paymentStatus = "PARTIAL";
-    }
-
-    await invoice.save();
-
-    await Ledger.create({
+    // Create the ledger entry first. If the conditional invoice update fails,
+    // the entry is removed so the ledger cannot report an unrecorded payment.
+    pendingLedgerEntry = await Ledger.create({
       type: "CREDIT",
       amount: paymentAmount,
       paymentMethod: method,
@@ -149,12 +137,57 @@ exports.addInvoicePayment = async (req, res) => {
       description: `Payment for Invoice ${invoice.invoiceNumber}`,
     });
 
-    res.status(200).json({
+    const updatedInvoice = await Invoice.findOneAndUpdate(
+      {
+        _id: invoice._id,
+        paidAmount: invoice.paidAmount,
+        balanceAmount: invoice.balanceAmount,
+        paymentStatus: { $ne: "PAID" },
+        status: { $ne: "CANCELLED" },
+      },
+      {
+        $push: {
+          payments: {
+            method,
+            amount: paymentAmount,
+            reference: safeReference,
+            paidAt: new Date(),
+          },
+        },
+        $set: {
+          paidAmount: nextPaidAmount,
+          balanceAmount: nextBalanceAmount,
+          paymentStatus: nextPaymentStatus,
+        },
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedInvoice) {
+      await Ledger.deleteOne({ _id: pendingLedgerEntry._id });
+      pendingLedgerEntry = null;
+      return res.status(409).json({
+        success: false,
+        message: "This invoice changed while the payment was being recorded. Refresh the invoice and try again.",
+      });
+    }
+
+    invoiceUpdated = true;
+
+    return res.status(200).json({
       success: true,
-      invoice,
+      invoice: updatedInvoice,
     });
   } catch (error) {
-    res.status(500).json({
+    if (pendingLedgerEntry && !invoiceUpdated) {
+      try {
+        await Ledger.deleteOne({ _id: pendingLedgerEntry._id });
+      } catch (cleanupError) {
+        console.error("Failed to remove unlinked invoice payment ledger entry:", cleanupError);
+      }
+    }
+
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
