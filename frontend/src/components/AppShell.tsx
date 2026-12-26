@@ -11,7 +11,7 @@ const API_URL =
 
 const publicPaths = new Set(["/login", "/signup"]);
 
-const navigation = [
+const navigation: { label: string; path: string; icon: string; roles?: string[] }[] = [
   { label: "Dashboard", path: "/", icon: "dashboard" },
   { label: "Sales", path: "/sales", icon: "sales" },
   { label: "Purchases", path: "/purchases", icon: "purchases" },
