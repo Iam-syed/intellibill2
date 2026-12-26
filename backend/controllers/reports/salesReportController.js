@@ -43,7 +43,7 @@ exports.getSalesReport = async (req, res) => {
 
     // Fetch Invoices
     const invoices = await Invoice.find(filter)
-      .populate("customer", "name phone")
+      .populate("customer", "name phone whatsappNumber")
       .sort({ invoiceDate: -1 })
       .lean();
 
