@@ -158,10 +158,12 @@ test('owner verification rejects invalid/deleted users and obtains ID from persi
     await createVerifyOwner({ UserModel: { findById: () => query(null) } })({ user: { id: OWNER } }, deleted, () => assert.fail());
     assert.equal(deleted.code, 401);
 });
-test('authenticated HTTP routes validate inputs, use verified owner and sanitize errors', async () => {
+test('authenticated HTTP routes validate inputs, use verified owner and sanitize errors', async (t) => {
     const express = require('express'), jwt = require('jsonwebtoken');
     const before = process.env.JWT_SECRET;
-    process.env.JWT_SECRET = 'PROCUREMENT_TEST_ONLY';
+    process.env.JWT_SECRET = 'PROCUREMENT_TEST_SECRET_FOR_AUTH_TESTS_32_BYTES';
+    const User = require('../models/User');
+    t.mock.method(User, 'findById', () => ({ select() { return this; }, lean: async () => ({ _id: new mongoose.Types.ObjectId(OWNER), role: 'ADMIN' }) }));
     let calls = 0, fail = false;
     const app = express();
     app.use('/api/procurement', createProcurementRouter({ now: () => NOW, verifyOwner: createVerifyOwner({ UserModel: { findById: id => query({ _id: new mongoose.Types.ObjectId(id) }) } }), history: async (owner, parsed) => { calls++; assert.equal(String(owner), OWNER); assert.deepEqual(parsed.productIds, [PRODUCT]); if (fail)
