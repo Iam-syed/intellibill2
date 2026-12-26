@@ -28,8 +28,6 @@ export default function UsersPage() {
   const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const response = await fetch(`${API_URL}/users`, { headers: requestHeaders() });
       const data = await response.json();
@@ -78,7 +76,6 @@ export default function UsersPage() {
     setStatusSavingId(user._id);
     setError("");
     setNotice("");
-    setOpenMenuUserId(null);
     try {
       const response = await fetch(`${API_URL}/users/${user._id}/status`, {
         method: "PATCH",
