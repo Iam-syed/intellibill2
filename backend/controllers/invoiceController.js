@@ -58,14 +58,14 @@ exports.addInvoicePayment = async (req, res) => {
     const { amount, method, reference } = req.body;
     const paymentAmount = roundMoney(Number(amount));
 
-    if (!paymentAmount || paymentAmount <= 0) {
+    if (!Number.isFinite(paymentAmount) || !paymentAmount || paymentAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: "Payment amount must be greater than zero",
       });
     }
 
-    if (!["cash", "upi", "bank", "card", "credit"].includes(method)) {
+    if (!["cash", "upi", "bank", "card"].includes(method)) {
       return res.status(400).json({
         success: false,
         message: "Invalid payment method",
@@ -79,6 +79,10 @@ exports.addInvoicePayment = async (req, res) => {
         success: false,
         message: "Invoice not found",
       });
+    }
+
+    if (invoice.status === "CANCELLED" || invoice.cancelledAt) {
+      return res.status(400).json({ success: false, message: "Payments cannot be recorded against a cancelled invoice." });
     }
 
     if (invoice.paymentStatus === "PAID") {
@@ -109,10 +113,15 @@ exports.addInvoicePayment = async (req, res) => {
       });
     }
 
+    const safeReference = typeof reference === "string" ? reference.trim() : "";
+    if (safeReference.length > 120) {
+      return res.status(400).json({ success: false, message: "Payment reference cannot exceed 120 characters." });
+    }
+
     invoice.payments.push({
       method,
       amount: paymentAmount,
-      reference: reference || "",
+      reference: safeReference,
     });
 
     invoice.paidAmount = roundMoney(
