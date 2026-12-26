@@ -102,8 +102,8 @@ export default function InvoiceDetailsPage() {
         setBusy(true); setError(""); setNotice("");
         try {
             const result = await invoiceRequest<{ message?: string; invoice: Details["invoice"] }>(`/${id}/payment`, { method: "POST", body: JSON.stringify({ amount, method: paymentMethod, reference: paymentReference.trim() }) });
-            const updated = await refresh();
-            setPaymentAmount((Number(updated.invoice.balanceAmount) || 0).toFixed(2));
+            setData(current => current ? { ...current, invoice: { ...current.invoice, paidAmount: result.invoice.paidAmount, balanceAmount: result.invoice.balanceAmount, paymentStatus: result.invoice.paymentStatus, payments: result.invoice.payments } } : current);
+            setPaymentAmount((Number(result.invoice.balanceAmount) || 0).toFixed(2));
             setPaymentReference("");
             setNotice(result.message || `Payment of ${money(amount)} recorded successfully.`);
         } catch (e) {
