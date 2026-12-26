@@ -14,3 +14,16 @@
 .checkbox {display:flex;align-items:center;gap:8px;font-size:12px;}.formFooter {margin-top:20px;}.tableWrap {overflow-x:auto;margin-top:18px;}.page table {width:100%;border-collapse:collapse;font-size:13px;}.page th {text-align:left;font-size:11px;color:var(--ib-ink-soft);text-transform:uppercase;letter-spacing:.8px;}.page th,.page td {padding:15px 12px;border-bottom:1px solid var(--ib-line);vertical-align:top;}.page td>span,.page td>strong {display:block;margin-bottom:6px;}.page small {display:block;font-size:11px;line-height:1.6;max-width:330px;}.consent {min-width:220px;max-width:320px;display:grid;gap:7px;margin-top:8px;}.muted {color:var(--ib-ink-soft);font-size:12px;}.reason {color:var(--ib-bad);margin-bottom:8px;}.messageId {overflow-wrap:anywhere;margin:6px 0;}.error,.notice {padding:14px;border-radius:10px;font-size:13px;line-height:1.6;}.error {background:var(--ib-bad-bg);color:var(--ib-bad);}.notice {background:var(--ib-good-bg);color:var(--ib-good);}.empty {padding:28px;text-align:center;color:var(--ib-ink-soft);}.pagination {justify-content:flex-end;font-size:12px;margin-top:16px;}
 @media(max-width:1100px){.formGrid{grid-template-columns:repeat(2,minmax(0,1fr));}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:650px){.card{padding:17px;}.header,.formFooter{align-items:flex-start;flex-direction:column;}.formGrid{grid-template-columns:1fr;}.header h1{font-size:25px;}.sectionTitle{flex-wrap:wrap;}}
+
+ 
+/* Invoice detail payment section */
+.paymentForm { margin-top: 18px; padding: 18px; border: 1px solid var(--ib-line); border-radius: 12px; background: var(--ib-bg); }
+.paymentForm h3,.paymentHistoryTitle { margin: 0 0 14px; font-size: 15px; }
+.paymentFields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.paymentFields label { display: grid; align-content: start; gap: 7px; color: var(--ib-ink-soft); font-size: 12px; }
+.paymentFields input,.paymentFields select { width: 100%; min-width: 0; border: 1px solid var(--ib-line); border-radius: 8px; background: var(--ib-surface); color: var(--ib-ink); padding: 10px; font: inherit; font-size: 13px; }
+.paymentFields input[readonly] { opacity: .8; cursor: not-allowed; }
+.optional { display: inline; font-size: 11px; }
+.paymentSettled { padding: 12px; border-radius: 9px; background: var(--ib-good-bg); color: var(--ib-good) !important; }
+.paymentHistoryTitle { margin-top: 24px; }
+@media(max-width:800px){.paymentFields{grid-template-columns:1fr;}}
