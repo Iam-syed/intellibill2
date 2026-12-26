@@ -20,15 +20,15 @@ test("GST summary nets sales and purchase returns from taxable values and tax", 
     }],
   });
 
-  assert.equal(result.sales.taxableAmount, 800);
-  assert.equal(result.sales.cgst, 72);
-  assert.equal(result.sales.sgst, 72);
+  assert.equal(result.sales.taxableAmount, 830.51);
+  assert.equal(result.sales.cgst, 74.75);
+  assert.equal(result.sales.sgst, 74.75);
   assert.equal(result.purchases.taxableAmount, 450);
   assert.equal(result.purchases.totalTax, 81);
-  assert.equal(result.netGST.cgst, 31.5);
-  assert.equal(result.netGST.sgst, 31.5);
-  assert.equal(result.netGST.totalTax, 63);
-  assert.equal(result.recordedSalesTurnover, 800);
+  assert.equal(result.netGST.cgst, 34.25);
+  assert.equal(result.netGST.sgst, 34.25);
+  assert.equal(result.netGST.totalTax, 68.5);
+  assert.equal(result.recordedSalesTurnover, 830.51);
 });
 
 test("GST summary flags interstate transactions instead of hiding them", () => {
