@@ -1,14 +1,10 @@
 const express = require("express");
 const router = express.Router();
+const { createExpense, getExpenses } = require("../controllers/expenseController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { PERMISSIONS: P } = require("../config/permissions");
 
-const {
-  createExpense,
-  getExpenses,
-} = require("../controllers/expenseController");
-
-const { protect } = require("../middleware/authMiddleware");
-
-router.post("/", protect, createExpense);
-router.get("/", protect, getExpenses);
-
+router.use(protect);
+router.post("/", authorize(P.EXPENSES_CREATE), createExpense);
+router.get("/", authorize(P.EXPENSES_VIEW), getExpenses);
 module.exports = router;
