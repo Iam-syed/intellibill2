@@ -287,7 +287,7 @@ export default function SalesPage() {
               <div className="title-row"><h1>Sales History</h1></div>
               <p>View and track all invoices and sales transactions.</p>
             </div>
-            <button type="button" className="invoice-primary-btn" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
+            <button type="button" className="ib-btn-primary" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
           </header>
           {error && <div className="error-message" role="alert">{error}</div>}
           <section className="invoice-card" style={{ overflowX: "auto" }}>
