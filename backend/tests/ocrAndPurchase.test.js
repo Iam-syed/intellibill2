@@ -354,6 +354,61 @@ describe("2. OCR Text Extraction & Normalization", () => {
       total: true,
     });
   });
+
+  it("sums multiple Tally-style IGST rate rows for an inter-state invoice", () => {
+    const tallyIgstText = `
+      TAX INVOICE
+      NORTHSTAR ELECTRICALS
+      GSTIN: 27ABCDE1234F1Z5
+      Invoice No: NS-2026-014
+      Invoice Date: 12/11/2026
+      Description HSN Qty Rate GST Amount
+      1 LED Panel 9405 2 500.00 18% 1000.00
+      2 Copper Wire 7408 1 200.00 5% 200.00
+      Taxable Value: 1200.00
+      IGST @ 18%: 180.00
+      IGST @ 5%: 10.00
+      Grand Total: 1390.00
+    `;
+
+    const data = parseInvoiceText(tallyIgstText);
+
+    assert.equal(data.items.length, 2);
+    assert.equal(data.subtotal, 1200);
+    assert.equal(data.igst, 190);
+    assert.equal(data.cgst, 0);
+    assert.equal(data.sgst, 0);
+    assert.equal(data.total, 1390);
+    assert.equal(data.validation.matches.tax, true);
+    assert.equal(data.validation.matches.total, true);
+  });
+
+  it("preserves a Tally-style line amount when it differs from quantity times rate", () => {
+    const discountedText = `
+      TAX INVOICE
+      ACME HARDWARE
+      GSTIN: 29ABCDE1234F1Z5
+      Invoice No: AC-2026-22
+      Invoice Date: 20/11/2026
+      Description HSN Qty Rate GST Amount
+      1 Door Handle 8302 3 100.00 18% 285.00
+      Taxable Value: 285.00
+      CGST @ 9%: 25.65
+      SGST @ 9%: 25.65
+      Grand Total: 336.30
+    `;
+
+    const data = parseInvoiceText(discountedText);
+
+    assert.equal(data.items.length, 1);
+    assert.equal(data.items[0].quantity, 3);
+    assert.equal(data.items[0].rate, 100);
+    assert.equal(data.items[0].amount, 285);
+    assert.equal(data.validation.taxableTotal, 285);
+    assert.equal(data.validation.matches.tax, true);
+    assert.equal(data.validation.matches.total, true);
+  });
+
 });
 
 describe("3. Supplier Matching & Shared Company Data", () => {
