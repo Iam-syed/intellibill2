@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { openInvoicePdf, PdfInvoice, PdfCompanySettings } from "@/lib/invoicePdf";
@@ -23,6 +24,7 @@ type Delivery = {
 type Details = {
     invoice: PdfInvoice & {
         _id: string;
+        payments?: Array<{ method?: string; amount?: number; reference?: string; paidAt?: string }>;
         customer?: {
             name?: string;
             phone?: string;
@@ -90,7 +92,7 @@ export default function InvoiceDetailsPage() {
         setBusy(false);
     } }
 
-    async function recordPayment(event: React.FormEvent<HTMLFormElement>) {
+    async function recordPayment(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!data || busy) return;
         const amount = Number(paymentAmount);
