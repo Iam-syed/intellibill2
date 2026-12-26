@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, CSSProperties } from "react";
 import { getAuthToken } from "@/lib/auth";
+import { ActionMenu } from "@/components/action-menu";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
 
@@ -24,9 +25,7 @@ export default function UsersPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
   const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
-  const actionMenuRef = useRef<HTMLTableCellElement | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -44,24 +43,6 @@ export default function UsersPage() {
   }, []);
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
-
-  useEffect(() => {
-    if (!openMenuUserId) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
-        setOpenMenuUserId(null);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenuUserId(null);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuUserId]);
 
   const createUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -243,26 +224,24 @@ export default function UsersPage() {
                       {user.isActive === false ? "Deactivated" : "Active"}
                     </span>
                   </td>
-                  <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)", position: "relative" }}>
-                    <button
-                      type="button"
-                      aria-label={`Actions for ${user.name}`}
-                      aria-haspopup="menu"
-                      aria-expanded={openMenuUserId === user._id}
+                  <td style={{ padding: 10, borderBottom: "1px solid var(--border, #e5e7eb)" }}>
+                    <ActionMenu
+                      label={`Actions for ${user.name}`}
                       disabled={statusSavingId === user._id}
-                      onClick={() => setOpenMenuUserId(current => current === user._id ? null : user._id)}
-                      style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 8, background: "transparent", color: "inherit", width: 34, height: 34, cursor: "pointer", fontSize: 20, lineHeight: 1 }}
-                    >⋮</button>
-                    {openMenuUserId === user._id && (
-                      <div role="menu" style={{ position: "absolute", right: 8, top: 44, zIndex: 20, minWidth: 150, padding: 5, border: "1px solid var(--border, #e5e7eb)", borderRadius: 9, background: "var(--card, #fff)", boxShadow: "0 8px 24px rgba(0,0,0,.14)" }}>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => void updateUserStatus(user)}
-                          style={{ display: "block", width: "100%", padding: "9px 10px", border: 0, borderRadius: 6, background: "transparent", color: user.isActive === false ? "#15803d" : "#b91c1c", textAlign: "left", cursor: "pointer" }}
-                        >{statusSavingId === user._id ? "Updating..." : user.isActive === false ? "Reactivate account" : "Deactivate account"}</button>
-                      </div>
-                    )}
+                      items={[
+                        {
+                          label: statusSavingId === user._id
+                            ? "Updating..."
+                            : user.isActive === false
+                              ? "Reactivate account"
+                              : "Deactivate account",
+                          positive: user.isActive === false,
+                          destructive: user.isActive !== false,
+                          disabled: statusSavingId === user._id,
+                          onSelect: () => { void updateUserStatus(user); },
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}</tbody>
