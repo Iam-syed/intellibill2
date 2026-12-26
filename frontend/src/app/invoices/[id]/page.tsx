@@ -25,6 +25,7 @@ type Details = {
     invoice: PdfInvoice & {
         _id: string;
         status?: string;
+        isWalkIn?: boolean;
         payments?: Array<{ method?: string; amount?: number; reference?: string; paidAt?: string }>;
         customer?: {
             name?: string;
@@ -75,7 +76,7 @@ export default function InvoiceDetailsPage() {
         setError(e instanceof Error ? e.message : "Could not load invoice."); }); return () => c.abort(); }, [id]);
     const pending = !!data?.deliveries.some(d => d.outcome === "pending");
     const balance = Math.max(Number(data?.invoice.balanceAmount) || 0, 0);
-    const isWalkIn = !!data && !data.invoice.customer;
+    const isWalkIn = !!data && (data.invoice.isWalkIn === true || !data.invoice.customer);
     useEffect(() => { if (!pending)
         return; let loading = false; const c = new AbortController(); const timer = setInterval(() => { if (loading)
         return; loading = true; void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(setData).catch(() => { }).finally(() => { loading = false; }); }, 5000); return () => { clearInterval(timer); c.abort(); }; }, [id, pending]);
