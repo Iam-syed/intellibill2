@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent, CSSProperties } from "react";
 import { getAuthToken } from "@/lib/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
@@ -84,7 +85,7 @@ export default function UsersPage() {
     }
   };
 
-  const panel: React.CSSProperties = {
+  const panel: CSSProperties = {
     background: "var(--card, #fff)",
     border: "1px solid var(--border, #e5e7eb)",
     borderRadius: 14,
