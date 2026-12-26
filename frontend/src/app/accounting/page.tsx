@@ -187,6 +187,7 @@ export default function AccountingPage() {
             openingBalance: OpeningBalance | null;
           }>("/opening-balance"),
         ]);
+      setError("");
 
       setBalances(
         summaryData.balances || {
