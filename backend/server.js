@@ -33,7 +33,6 @@ if (!process.env.MONGODB_URI) {
 }
 
 const databaseReady = connectDB();
-const path = require("path");
 const app = express();
 const { createRateLimiter, securityHeaders, getAllowedOrigins } = require("./middleware/securityMiddleware");
 const allowedOrigins = getAllowedOrigins();
@@ -42,8 +41,8 @@ app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
-    return callback(new Error("Origin is not allowed by CORS"));
+    if (!origin) return callback(null, true);
+    return callback(null, allowedOrigins.has(origin));
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -84,7 +83,23 @@ app.use("/api/reports", gstReportRoutes);
 app.use("/api/reports", salesReportRoutes);
 app.use("/api/reports", purchaseReportRoutes);
 
-app.get("/", (req, res) => res.json({ success: true, message: "IntelliBill Backend Running" }));
+app.get("/", (_req, res) => res.json({ success: true, message: "IntelliBill Backend Running" }));
+
+app.use((_req, res) => res.status(404).json({ success: false, message: "API route not found" }));
+
+app.use((error, _req, res, _next) => {
+  if (res.headersSent) return;
+  const status = error?.type === "entity.too.large" || error?.code === "LIMIT_FILE_SIZE"
+    ? 413
+    : error instanceof SyntaxError && error.status === 400
+      ? 400
+      : 500;
+  if (status === 500) console.error("Unhandled API error:", error);
+  return res.status(status).json({
+    success: false,
+    message: status === 413 ? "Request is too large" : status === 400 ? "Invalid request body" : "Internal server error",
+  });
+});
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log("Server running on port " + PORT));
