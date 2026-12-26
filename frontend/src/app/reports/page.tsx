@@ -172,8 +172,6 @@ export default function ReportsPage() {
 
   const fetchReports = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
 
       const token = localStorage.getItem("token");
 
