@@ -5,6 +5,8 @@ const {
   createSalesReturn,
 } = require("../controllers/salesReturnController");
 
-router.post("/", createSalesReturn);
+const { protect } = require("../middleware/authMiddleware");
+
+router.post("/", protect, createSalesReturn);
 
 module.exports = router;
