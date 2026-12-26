@@ -27,7 +27,7 @@ function sumDocuments(documents, dateField, countField) {
 
 // Return documents currently store tax-inclusive line amounts but not a tax
 // breakdown. Rebuild the return taxable value from the saved unit rate and
-// quantity, then estimate CGST/SGST equally for this intra-state-only V1.
+// quantity, then use the original document tax split when available. If the\n// original split is unavailable, this intra-state-only V1 estimates equal CGST/SGST.
 function sumReturns(returns, countField, rateIncludesTax = false, parentDocuments = []) {
   return returns.reduce(
     (summary, returnDocument) => {
