@@ -7,8 +7,10 @@ const {
   getCustomerAdvanceSummary,
 } = require("../controllers/customerAdvanceController");
 
-router.post("/", createAdvance);
-router.get("/", getAdvances);
-router.get("/customer/:id", getCustomerAdvanceSummary);
+const { protect } = require("../middleware/authMiddleware");
+
+router.post("/", protect, createAdvance);
+router.get("/", protect, getAdvances);
+router.get("/customer/:id", protect, getCustomerAdvanceSummary);
 
 module.exports = router;
