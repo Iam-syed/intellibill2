@@ -50,6 +50,8 @@ test('paid invoices are eligible; cancelled, walk-in, invalid number, opt-out an
     assert.equal(invoiceEligibility(h.invoice, { ...h.consent, optedIn: false }), 'INVOICE_CONSENT_REQUIRED');
     assert.equal(invoiceEligibility(h.invoice, { ...h.consent, recipient: '919999999999' }), 'NUMBER_CHANGED_RECONSENT_REQUIRED');
     assert.equal(invoiceEligibility(h.invoice, { ...h.consent, optedOutAt: new Date() }), 'INVOICE_CONSENT_REQUIRED');
+    assert.equal(invoiceEligibility(h.invoice, null, { dryRun: true }), null);
+    assert.equal(invoiceEligibility({ ...h.invoice, customer: { name: 'A', whatsappNumber: 'bad' } }, null, { dryRun: true }), null);
 });
 test('reminder consent alone never grants invoice PDF consent', () => { const h = harness(); assert.equal(invoiceEligibility(h.invoice, null), 'INVOICE_CONSENT_REQUIRED'); });
 test('actual PDF bytes are uploaded and used as a document header attachment (mock HTTP only)', async () => {
@@ -68,9 +70,9 @@ test('actual PDF bytes are uploaded and used as a document header attachment (mo
     assert.equal(payload.biz_opaque_callback_data, `invoice:${ID}`);
     assert.equal(result.messageId, 'wamid.INVOICE_MOCK');
 });
-test('dry-run generates no media upload/message call or fake Meta IDs', async () => {
+test('dry-run generates no media upload/message call or fake Meta IDs, even without a recipient', async () => {
     let calls = 0;
-    const result = await sendInvoiceDocument({ recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID }, { config: { ...CONFIG, mode: 'dry-run' }, fetchImpl: async () => { calls++; throw Error('No network allowed'); } });
+    const result = await sendInvoiceDocument({ recipient: '', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID }, { config: { ...CONFIG, mode: 'dry-run' }, fetchImpl: async () => { calls++; throw Error('No network allowed'); } });
     assert.deepEqual(result, { simulated: true });
     assert.equal(calls, 0);
 });
@@ -131,14 +133,24 @@ test('worker stores PDF bytes/hash and acceptance without claiming delivery', as
     await h.service.dispatch(delivery._id);
     assert.equal(h.sends, 1);
 });
-test('dry-run still renders/stores the actual PDF with simulated outcome', async () => {
+test('dry-run renders/stores the actual PDF without WhatsApp consent or a recipient', async () => {
     const h = harness({ config: { ...CONFIG, mode: 'dry-run' } });
+    h.consent.optedIn = false;
+    h.invoice.customer.whatsappNumber = "";
     const { delivery } = await h.service.enqueue(USER, ID);
     const result = await h.service.dispatch(delivery._id);
     assert.equal(h.renders, 1);
     assert.equal(result.outcome, 'simulated');
     assert.equal(result.messageId, undefined);
     assert.equal(result.mediaId, undefined);
+});
+test('dry-run can be repeated for the same invoice', async () => {
+    const h = harness({ config: { ...CONFIG, mode: 'dry-run' } });
+    const first = await h.service.enqueue(USER, ID);
+    const second = await h.service.enqueue(USER, ID);
+    assert.equal(first.queued, true);
+    assert.equal(second.queued, true);
+    assert.equal(h.records.length, 2);
 });
 test('PDF-generation failure never invokes transport', async () => {
     const h = harness({ renderError: true });
