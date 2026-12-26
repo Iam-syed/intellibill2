@@ -122,7 +122,7 @@ function formatDate(value?: string) {
 
 function getWhatsAppShareUrl(invoice: Invoice) {
   const savedNumber = invoice.customer?.whatsappNumber || invoice.customer?.phone || "";
-  let phone = savedNumber.replace(/\\D/g, "");
+  let phone = savedNumber.replace(/\D/g, "");
   if (phone.length === 10) phone = `91${phone}`;
   else if (phone.length === 11 && phone.startsWith("0")) phone = `91${phone.slice(1)}`;
   if (phone.length < 11 || phone.length > 15) return "";
@@ -139,7 +139,7 @@ function getWhatsAppShareUrl(invoice: Invoice) {
     "",
     "Kindly clear the outstanding amount at your convenience.",
     "Thank you.",
-  ].join("\\n");
+  ].join("\n");
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
