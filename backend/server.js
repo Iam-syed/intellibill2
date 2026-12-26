@@ -64,7 +64,7 @@ app.use("/api/reports", purchaseReportRoutes);
 app.get("/", (req, res) => res.json({ success: true, message: "IntelliBill Backend Running" }));
 
 const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => console.log(\`Server running on port \${PORT}\`));
+app.listen(PORT, () => console.log("Server running on port " + PORT));
 
 // Start background services only after the database is ready.
 databaseReady.then(async () => {
