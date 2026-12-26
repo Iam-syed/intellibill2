@@ -1,12 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const { updateInvoice } = require("../controllers/invoiceEditController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { PERMISSIONS: P } = require("../config/permissions");
 
-const {
-  updateInvoice,
-} = require("../controllers/invoiceEditController");
-
-const { protect } = require("../middleware/authMiddleware");
-
-router.put("/:id", protect, updateInvoice);
-
+router.put("/:id", protect, authorize(P.INVOICES_UPDATE), updateInvoice);
 module.exports = router;
