@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, FileText, RefreshCw } from "lucide-react";
+import { jsPDF } from "jspdf";
 import { getAuthToken } from "@/lib/auth";
 import "./gstr1.css";
 
@@ -109,9 +110,157 @@ export default function GSTR1Page() {
     anchor.href = url; anchor.download = `GSTR-1-preparation-${dateRange.from}-to-${dateRange.to}.csv`; anchor.click(); URL.revokeObjectURL(url);
   }
 
+  function downloadPDF() {
+    if (!report) return;
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const left = 12;
+    const right = pageWidth - 12;
+    let y = 15;
+
+    const addPageIfNeeded = (height = 8) => {
+      if (y + height > pageHeight - 12) {
+        doc.addPage();
+        y = 15;
+      }
+    };
+    const write = (value: string, x = left, size = 8, style: "normal" | "bold" = "normal") => {
+      doc.setFont("helvetica", style);
+      doc.setFontSize(size);
+      doc.text(value, x, y);
+    };
+    const heading = (value: string) => {
+      addPageIfNeeded(12);
+      y += 4;
+      write(value, left, 10, "bold");
+      y += 6;
+    };
+    const moneyText = (value: number) => Number(value || 0).toFixed(2);
+
+    write("GSTR-1 PREPARATION REPORT", left, 16, "bold");
+    y += 7;
+    write(`Period: ${dateRange.from} to ${dateRange.to}  |  Frequency: ${frequency === "monthly" ? "Monthly" : "Quarterly (QRMP)"}`, left, 9);
+    y += 5;
+    write(`Financial year: ${year}-${String(year + 1).slice(-2)}  |  Generated: ${new Date(report.generatedAt).toLocaleString("en-IN")}`, left, 8);
+    y += 8;
+
+    heading("Tax summary");
+    const summary = [
+      ["Net taxable value", moneyText(report.totals.taxableValue)],
+      ["CGST", moneyText(report.totals.cgst)],
+      ["SGST", moneyText(report.totals.sgst)],
+      ["IGST", moneyText(report.totals.igst)],
+      ["Net GST", moneyText(report.totals.totalTax)],
+    ];
+    const summaryWidth = (right - left) / summary.length;
+    summary.forEach(([label, value], index) => {
+      const x = left + index * summaryWidth;
+      write(label, x, 7);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text(value, x, y + 6);
+    });
+    y += 15;
+    write(`Documents: B2B ${report.counts.b2bInvoices}  |  Unregistered sales ${report.counts.unregisteredInvoices}  |  Sales returns ${report.counts.creditNotes}  |  GSTIN corrections ${report.counts.invalidGSTINInvoices}`, left, 8);
+    y += 7;
+
+    const drawDocumentSection = (title: string, rows: ReturnRow[]) => {
+      heading(title);
+      const columns = [
+        { label: "Document", x: 12 }, { label: "Date", x: 42 }, { label: "Customer", x: 62 },
+        { label: "GSTIN", x: 101 }, { label: "Taxable", x: 139 }, { label: "CGST", x: 163 },
+        { label: "SGST", x: 184 }, { label: "IGST", x: 205 }, { label: "GST", x: 226 },
+        { label: "Total", x: 248 },
+      ];
+      addPageIfNeeded(12);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.5);
+      columns.forEach((column) => doc.text(column.label, column.x, y));
+      y += 2;
+      doc.setDrawColor(170);
+      doc.line(left, y, right, y);
+      y += 5;
+      if (!rows.length) {
+        write("No documents for this period.", left, 7);
+        y += 5;
+        return;
+      }
+      rows.forEach((row) => {
+        addPageIfNeeded(7);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.5);
+        const values = [
+          row.documentNumber.slice(0, 17),
+          row.documentDate ? new Date(row.documentDate).toLocaleDateString("en-IN") : "-",
+          row.customerName.slice(0, 22),
+          row.customerGSTIN.slice(0, 18),
+          moneyText(row.taxableValue),
+          moneyText(row.cgst),
+          moneyText(row.sgst),
+          moneyText(row.igst),
+          moneyText(row.totalTax),
+          moneyText(row.grandTotal),
+        ];
+        values.forEach((value, index) => doc.text(value, columns[index].x, y));
+        y += 5;
+      });
+      y += 2;
+    };
+
+    drawDocumentSection("B2B invoices", report.b2b);
+    drawDocumentSection("Unregistered-customer sales", report.unregisteredSales);
+    drawDocumentSection("Invoices needing GSTIN correction", report.gstinCorrections);
+    drawDocumentSection("Sales returns / credit-note adjustments", report.creditNotes);
+
+    heading("HSN-wise summary");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.text("HSN", 12, y);
+    doc.text("GST rate", 48, y);
+    doc.text("Quantity", 75, y);
+    doc.text("Taxable value", 105, y);
+    doc.text("CGST", 145, y);
+    doc.text("SGST", 175, y);
+    doc.text("IGST", 205, y);
+    doc.text("Total GST", 235, y);
+    y += 6;
+    report.hsnSummary.forEach((row) => {
+      addPageIfNeeded(7);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      [
+        [row.hsnCode || "-", 12], [`${row.gstRate}%`, 48], [String(row.quantity), 75],
+        [moneyText(row.taxableValue), 105], [moneyText(row.cgst), 145],
+        [moneyText(row.sgst), 175], [moneyText(row.igst), 205], [moneyText(row.totalTax), 235],
+      ].forEach(([value, x]) => doc.text(String(value), Number(x), y));
+      y += 5;
+    });
+    if (!report.hsnSummary.length) {
+      write("No HSN data for this period.", left, 7);
+      y += 6;
+    }
+
+    heading("Warnings and filing checks");
+    report.warnings.forEach((warning) => {
+      const wrapped = doc.splitTextToSize(`• ${warning}`, right - left);
+      addPageIfNeeded(wrapped.length * 4 + 2);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.text(wrapped, left, y);
+      y += wrapped.length * 4 + 2;
+    });
+    addPageIfNeeded(12);
+    y += 2;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("Preparation report only — not an official GST portal upload file or confirmation of statutory compliance.", left, y);
+    doc.save(`GSTR-1-preparation-${dateRange.from}-to-${dateRange.to}.pdf`);
+  }
+
   return <main className="gstr1-page">
     <header className="gstr1-header"><div><p className="gstr1-eyebrow">GST RETURNS</p><h1>GSTR-1 Preparation</h1><p>Review outward sales and sales-return adjustments for the selected filing period.</p></div>
-      <div className="gstr1-header-actions"><Link href="/reports" className="gstr1-secondary-button">Back to Reports</Link><button className="gstr1-primary-button" onClick={downloadCSV} disabled={!report || loading}><Download size={16}/> Download CSV</button></div>
+      <div className="gstr1-header-actions"><Link href="/reports" className="gstr1-secondary-button">Back to Reports</Link><button className="gstr1-secondary-button" onClick={downloadPDF} disabled={!report || loading}><FileText size={16}/> Download PDF</button><button className="gstr1-primary-button" onClick={downloadCSV} disabled={!report || loading}><Download size={16}/> Download CSV</button></div>
     </header>
     <section className="gstr1-filter-card">
       <div className="gstr1-filter-title"><div><strong>Return period</strong><span>Frequency from Company Profile settings</span></div><span className="gstr1-frequency">{frequency === "monthly" ? "Monthly" : "Quarterly (QRMP)"}</span></div>
@@ -140,7 +289,7 @@ export default function GSTR1Page() {
           {report.hsnSummary.length === 0 && <tr><td colSpan={8} className="gstr1-no-data">No line items in this period.</td></tr>}
         </tbody></table></div>
       </section>
-      <section className="gstr1-warning-card"><h2>Before filing</h2><ul>{report.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul><p><FileText size={15}/> Generated {new Date(report.generatedAt).toLocaleString("en-IN")}. This download is a review CSV only, not a GST portal upload file.</p></section>
+      <section className="gstr1-warning-card"><h2>Before filing</h2><ul>{report.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul><p><FileText size={15}/> Generated {new Date(report.generatedAt).toLocaleString("en-IN")}. Downloads are preparation reports only, not official GST portal upload files.</p></section>
     </>}
   </main>;
 }
