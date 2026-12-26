@@ -60,6 +60,13 @@ const invoiceSchema = new mongoose.Schema(
       ref: "Customer",
     },
 
+    // Explicitly records whether this invoice was created through the Walk-in flow.
+    isWalkIn: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
     customerName: {
       type: String,
       default: "",
