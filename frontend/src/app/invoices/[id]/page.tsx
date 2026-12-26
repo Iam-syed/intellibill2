@@ -26,7 +26,6 @@ type Details = {
         _id: string;
         status?: string;
         isWalkIn?: boolean;
-        payments?: Array<{ method?: string; amount?: number; reference?: string; paidAt?: string }>;
         customer?: {
             name?: string;
             phone?: string;
