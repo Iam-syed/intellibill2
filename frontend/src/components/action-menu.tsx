@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export type ActionMenuItem = {
   label: string;
@@ -16,15 +17,62 @@ type ActionMenuProps = {
   disabled?: boolean;
 };
 
+type MenuPosition = {
+  top: number;
+  left: number;
+  maxHeight: number;
+};
+
+const MENU_WIDTH = 168;
+const MENU_MAX_HEIGHT = 260;
+const VIEWPORT_GAP = 8;
+
 export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<MenuPosition | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
 
+    const updatePosition = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+
+      const rect = trigger.getBoundingClientRect();
+      const estimatedHeight = Math.min(
+        MENU_MAX_HEIGHT,
+        Math.max(44, items.length * 38 + 10),
+      );
+      const roomBelow = window.innerHeight - rect.bottom - VIEWPORT_GAP;
+      const roomAbove = rect.top - VIEWPORT_GAP;
+      const openAbove = roomBelow < estimatedHeight && roomAbove > roomBelow;
+      const maxHeight = Math.max(
+        100,
+        Math.min(MENU_MAX_HEIGHT, openAbove ? roomAbove : roomBelow),
+      );
+      const actualHeight = Math.min(estimatedHeight, maxHeight);
+      const left = Math.max(
+        VIEWPORT_GAP,
+        Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - VIEWPORT_GAP),
+      );
+
+      setPosition({
+        top: openAbove ? Math.max(VIEWPORT_GAP, rect.top - actualHeight - 6) : rect.bottom + 6,
+        left,
+        maxHeight,
+      });
+    };
+
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !rootRef.current?.contains(target) &&
+        !menuRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     };
@@ -32,47 +80,72 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
       if (event.key === "Escape") setOpen(false);
     };
 
+    updatePosition();
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [open]);
+  }, [open, items.length]);
 
   return (
     <div className="ib-action-menu" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="ib-action-menu-trigger"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          setPosition(null);
+          setOpen((current) => !current);
+        }}
       >
         <span aria-hidden="true">⋮</span>
       </button>
 
-      {open && (
-        <div className="ib-action-menu-content" role="menu">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              className={`ib-action-menu-item${item.destructive ? " is-destructive" : item.positive ? " is-positive" : ""}`}
-              disabled={item.disabled}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {open && position && typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="ib-action-menu-content"
+            role="menu"
+            style={{
+              position: "fixed",
+              top: position.top,
+              left: position.left,
+              width: MENU_WIDTH,
+              maxHeight: position.maxHeight,
+              overflowY: "auto",
+              zIndex: 10000,
+            }}
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className={`ib-action-menu-item${item.destructive ? " is-destructive" : item.positive ? " is-positive" : ""}`}
+                disabled={item.disabled}
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
