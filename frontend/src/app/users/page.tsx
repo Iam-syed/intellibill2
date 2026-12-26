@@ -107,8 +107,41 @@ export default function UsersPage() {
       {error && <div role="alert" style={{ ...panel, color: "#b91c1c", borderColor: "#fecaca" }}>{error}</div>}
       {notice && <div role="status" style={{ ...panel, color: "#15803d", borderColor: "#bbf7d0" }}>{notice}</div>}
 
-      {isAddUserOpen && <section style={panel}>
-        <h2 style={{ fontSize: 17, fontWeight: 650, marginTop: 0 }}>Add a user</h2>
+      {isAddUserOpen && (
+        <div
+          role="presentation"
+          onClick={() => setIsAddUserOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+            background: "rgba(15, 23, 42, 0.55)",
+            overflowY: "auto",
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-user-title"
+            onClick={event => event.stopPropagation()}
+            style={{
+              ...panel,
+              width: "100%",
+              maxWidth: 760,
+              maxHeight: "calc(100vh - 40px)",
+              overflowY: "auto",
+              margin: "auto",
+              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.22)",
+            }}
+          >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <h2 id="add-user-title" style={{ fontSize: 17, fontWeight: 650, marginTop: 0 }}>Add a user</h2>
+          <button type="button" onClick={() => setIsAddUserOpen(false)} aria-label="Close add user modal" style={{ padding: "6px 10px", border: "1px solid var(--border, #d1d5db)", borderRadius: 8, background: "transparent", color: "inherit", cursor: "pointer" }}>✕</button>
+        </div>
         <form onSubmit={createUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Full name
             <input style={field} value={name} onChange={e => setName(e.target.value)} required />
@@ -132,7 +165,9 @@ export default function UsersPage() {
             </button>
           </div>
         </form>
-      </section>}
+          </section>
+        </div>
+      )}
 
       <section style={panel}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
