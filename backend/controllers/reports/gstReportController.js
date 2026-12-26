@@ -7,7 +7,7 @@ const { buildGSTSummary } = require("../../services/gstCalculationService");
 function parseDateRange(from, to) {
   if (!from && !to) return { startDate: null, endDate: null };
 
-  const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   if ((from && !datePattern.test(from)) || (to && !datePattern.test(to))) {
     throw new Error("Invalid date format. Use YYYY-MM-DD");
   }
