@@ -66,9 +66,7 @@ export default function SalesPage() {
     paymentStatus?: string;
   };
   const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
-  const [showInvoiceForm, setShowInvoiceForm] = useState(
-    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1"
-  );
+  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
   const [highlightedProduct, setHighlightedProduct] = useState(0);
@@ -93,6 +91,9 @@ export default function SalesPage() {
       return;
     }
     void loadData();
+    if (new URLSearchParams(window.location.search).get("create") !== "1") return;
+    const frame = window.requestAnimationFrame(() => setShowInvoiceForm(true));
+    return () => window.cancelAnimationFrame(frame);
   }, [router]);
 
   const selectedCustomer = useMemo(() => customers.find((customer) => customer._id === state.customerId), [customers, state.customerId]);
