@@ -36,7 +36,7 @@ export type PdfInvoice = {
   paidAmount?: number;
   balanceAmount?: number;
   paymentStatus?: string;
-  payments?: Array<{ method?: string; amount?: number; reference?: string }>;
+  payments?: Array<{ method?: string; amount?: number; reference?: string; paidAt?: string }>;
   dueDate?: string;
   notes?: string;
 };
