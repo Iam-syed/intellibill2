@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ActionMenu } from "@/components/action-menu";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API_URL =
@@ -67,8 +68,6 @@ export default function InventoryPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [openMenuProductId, setOpenMenuProductId] = useState<string | null>(null);
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
 
   const [loading, setLoading] = useState(true);
@@ -76,24 +75,6 @@ export default function InventoryPage() {
   const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    if (!openMenuProductId) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
-        setOpenMenuProductId(null);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenuProductId(null);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuProductId]);
 
   async function loadProducts() {
     try {
@@ -814,95 +795,14 @@ export default function InventoryPage() {
                         <td>{product.hsnCode || "—"}</td>
 
                         <td>
-                          <div
-                            className="inventory-actions"
-                            ref={openMenuProductId === product._id ? actionMenuRef : null}
-                            style={{ position: "relative", justifyContent: "flex-end" }}
-                          >
-                            <button
-                              type="button"
-                              aria-label={`Actions for ${product.name}`}
-                              aria-haspopup="menu"
-                              aria-expanded={openMenuProductId === product._id}
-                              disabled={deletingId === product._id}
-                              onClick={() => setOpenMenuProductId((current) => current === product._id ? null : product._id)}
-                              style={{
-                                width: 34,
-                                height: 34,
-                                border: "1px solid var(--border, #d1d5db)",
-                                borderRadius: 8,
-                                background: "transparent",
-                                color: "inherit",
-                                cursor: "pointer",
-                                fontSize: 21,
-                                lineHeight: 1,
-                              }}
-                            >
-                              ⋮
-                            </button>
-
-                            {openMenuProductId === product._id && (
-                              <div
-                                role="menu"
-                                style={{
-                                  position: "absolute",
-                                  right: 0,
-                                  top: 40,
-                                  zIndex: 30,
-                                  minWidth: 130,
-                                  padding: 5,
-                                  border: "1px solid var(--border, #e5e7eb)",
-                                  borderRadius: 9,
-                                  background: "var(--card, #fff)",
-                                  boxShadow: "0 8px 24px rgba(0,0,0,.14)",
-                                }}
-                              >
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenMenuProductId(null);
-                                    openEditForm(product);
-                                  }}
-                                  style={{
-                                    display: "block",
-                                    width: "100%",
-                                    padding: "9px 10px",
-                                    border: 0,
-                                    borderRadius: 6,
-                                    background: "transparent",
-                                    color: "inherit",
-                                    textAlign: "left",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  disabled={deletingId === product._id}
-                                  onClick={() => {
-                                    setOpenMenuProductId(null);
-                                    void deleteProduct(product);
-                                  }}
-                                  style={{
-                                    display: "block",
-                                    width: "100%",
-                                    padding: "9px 10px",
-                                    border: 0,
-                                    borderRadius: 6,
-                                    background: "transparent",
-                                    color: "#b91c1c",
-                                    textAlign: "left",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                          <ActionMenu
+                            label={`Actions for ${product.name}`}
+                            disabled={deletingId === product._id}
+                            items={[
+                              { label: "Edit", onSelect: () => openEditForm(product) },
+                              { label: "Delete", destructive: true, disabled: deletingId === product._id, onSelect: () => { void deleteProduct(product); } },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
