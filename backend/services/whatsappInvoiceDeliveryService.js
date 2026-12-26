@@ -94,7 +94,7 @@ function createInvoiceDeliveryService(deps = {}) {
                 const blocked = invoiceEligibility(latest.invoice, latest.consent, { dryRun: config.mode === "dry-run" });
                 if (blocked)
                     throw new WhatsAppError(blocked, blocked.replaceAll("_", " "));
-                if (normalizeIndianNumber(latest.invoice.customer.whatsappNumber) !== recipient || String(latest.invoice.updatedAt) !== invoiceVersion || JSON.stringify(latest.invoice.customer) !== customerSnapshot)
+                if ((normalizeIndianNumber(latest.invoice.customer?.whatsappNumber) || "") !== recipient || String(latest.invoice.updatedAt) !== invoiceVersion || JSON.stringify(latest.invoice.customer) !== customerSnapshot)
                     throw new WhatsAppError("INVOICE_CHANGED", "Invoice/customer changed during PDF generation. No message was sent.");
             };
             const values = [invoice.customer?.name || invoice.customerName || "Walk-in customer", company.companyName, invoice.invoiceNumber, `INR ${Number(invoice.grandTotal).toFixed(2)}`].map(v => String(v).replace(/[\r\n\t]+/g, " ").slice(0, 300));
