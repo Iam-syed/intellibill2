@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DatePicker } from "@/components/ui/calendar";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -323,19 +324,23 @@ export default function ReportsPage() {
         <div className="reports-filters">
           <label>
             <span>From</span>
-            <input
-              type="date"
+            <DatePicker
               value={from}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={setFrom}
+              placeholder="Start date"
+              ariaLabel="Report start date"
+              clearable
             />
           </label>
 
           <label>
             <span>To</span>
-            <input
-              type="date"
+            <DatePicker
               value={to}
-              onChange={(e) => setTo(e.target.value)}
+              onChange={setTo}
+              placeholder="End date"
+              ariaLabel="Report end date"
+              clearable
             />
           </label>
 
