@@ -259,8 +259,12 @@ export default function SalesPage() {
       }
 
       await loadData();
-      if (mode === "new") {
+      if (mode === "new" || mode === "save") {
         resetInvoiceForm();
+      }
+      if (mode === "save") {
+        setSavedInvoiceId("");
+        setShowInvoiceForm(false);
       }
     } catch (err) {
       pdfWindow?.close();
