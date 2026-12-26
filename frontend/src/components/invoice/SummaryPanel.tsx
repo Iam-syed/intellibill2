@@ -111,10 +111,10 @@ export default function SummaryPanel({
             type="button"
             className="invoice-secondary-action"
             disabled={saving}
-            onClick={() => onSave("new")}
+            onClick={() => onSave("save")}
           >
-            <RotateCcw size={16} aria-hidden="true" />
-            Save and new
+            <Save size={16} aria-hidden="true" />
+            Save
           </button>
           <button
             type="button"
