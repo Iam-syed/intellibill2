@@ -28,10 +28,13 @@ function sumDocuments(documents, dateField, countField) {
 // Return documents currently store tax-inclusive line amounts but not a tax
 // breakdown. Rebuild the return taxable value from the saved unit rate and
 // quantity, then estimate CGST/SGST equally for this intra-state-only V1.
-function sumReturns(returns, countField, rateIncludesTax = false) {
+function sumReturns(returns, countField, rateIncludesTax = false, parentDocuments = []) {
   return returns.reduce(
     (summary, returnDocument) => {
       summary[countField] += 1;
+      const parentId = String(returnDocument.invoice || returnDocument.purchase || "");
+      const parent = parentDocuments.find((document) => String(document._id) === parentId);
+      const parentTax = Number(parent?.totalTax || 0);
 
       for (const item of returnDocument.items || []) {
         const rate = Number(item.rate || 0);
@@ -45,8 +48,14 @@ function sumReturns(returns, countField, rateIncludesTax = false) {
           ? lineValue - taxable
           : taxable * (gstRate / 100);
         summary.taxableAmount += taxable;
-        summary.cgst += tax / 2;
-        summary.sgst += tax / 2;
+        if (parentTax > 0) {
+          summary.cgst += tax * (Number(parent.cgst || 0) / parentTax);
+          summary.sgst += tax * (Number(parent.sgst || 0) / parentTax);
+          summary.igst += tax * (Number(parent.igst || 0) / parentTax);
+        } else {
+          summary.cgst += tax / 2;
+          summary.sgst += tax / 2;
+        }
         summary.totalTax += tax;
         summary.grandTotal += taxable + tax;
       }
@@ -84,11 +93,13 @@ function buildGSTSummary({
   purchases = [],
   salesReturns = [],
   purchaseReturns = [],
+  salesReturnParents = [],
+  purchaseReturnParents = [],
 }) {
   const grossSales = sumDocuments(invoices, "invoiceDate", "invoiceCount");
   const grossPurchases = sumDocuments(purchases, "purchaseDate", "purchaseCount");
-  const salesReturnTotals = sumReturns(salesReturns, "returnCount", true);
-  const purchaseReturnTotals = sumReturns(purchaseReturns, "returnCount", false);
+  const salesReturnTotals = sumReturns(salesReturns, "returnCount", true, salesReturnParents);
+  const purchaseReturnTotals = sumReturns(purchaseReturns, "returnCount", false, purchaseReturnParents);
 
   const sales = normalize({
     invoiceCount: grossSales.invoiceCount,
@@ -96,7 +107,7 @@ function buildGSTSummary({
     taxableAmount: grossSales.taxableAmount - salesReturnTotals.taxableAmount,
     cgst: grossSales.cgst - salesReturnTotals.cgst,
     sgst: grossSales.sgst - salesReturnTotals.sgst,
-    igst: grossSales.igst,
+    igst: grossSales.igst - salesReturnTotals.igst,
     totalTax: grossSales.totalTax - salesReturnTotals.totalTax,
     grandTotal: grossSales.grandTotal - salesReturnTotals.grandTotal,
     grossTaxableAmount: grossSales.taxableAmount,
@@ -110,7 +121,7 @@ function buildGSTSummary({
     taxableAmount: grossPurchases.taxableAmount - purchaseReturnTotals.taxableAmount,
     cgst: grossPurchases.cgst - purchaseReturnTotals.cgst,
     sgst: grossPurchases.sgst - purchaseReturnTotals.sgst,
-    igst: grossPurchases.igst,
+    igst: grossPurchases.igst - purchaseReturnTotals.igst,
     totalTax: grossPurchases.totalTax - purchaseReturnTotals.totalTax,
     grandTotal: grossPurchases.grandTotal - purchaseReturnTotals.grandTotal,
     grossTaxableAmount: grossPurchases.taxableAmount,
@@ -126,9 +137,17 @@ function buildGSTSummary({
     totalTax: sales.totalTax - purchaseSummary.totalTax,
   });
 
-  const interstateDocumentCount = [...invoices, ...purchases].filter(
-    (document) => Number(document.igst || 0) > 0
-  ).length;
+  const interstateDocuments = [
+    ...invoices,
+    ...purchases,
+    ...salesReturnParents,
+    ...purchaseReturnParents,
+  ];
+  const interstateDocumentCount = new Set(
+    interstateDocuments
+      .filter((document) => Number(document.igst || 0) > 0)
+      .map((document) => String(document._id))
+  ).size;
 
   return {
     sales,
