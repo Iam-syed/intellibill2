@@ -127,8 +127,8 @@ export default function InvoiceDetailsPage() {
             openInvoicePdf(data.invoice, data.settings);
     }
     catch (e) {
-        setError(e instanceof Error ? e.message : "PDF failed.");
-    } }}>Open GST invoice PDF</button>
+        setError(e instanceof Error ? e.message : "Could not open the invoice for printing.");
+    } }}>Print Invoice</button>
   </section>
 
   <section className={styles.card}>
@@ -152,7 +152,7 @@ export default function InvoiceDetailsPage() {
    {!data.invoice.payments?.length ? <p className={styles.muted}>No individual payment entries recorded for this invoice. Any customer advance used is reflected in the paid amount.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>{data.invoice.payments.map((payment, index) => <tr key={index}><td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—"}</td><td>{payment.method}</td><td>{payment.reference || "—"}</td><td>{money(payment.amount)}</td></tr>)}</tbody></table></div>}
   </section>
   <section className={styles.card}><div className={styles.sectionTitle}><h2>WhatsApp Invoice Delivery</h2><span className={styles.badge}>{data.mode}</span></div>
-   <p>This is separate from payment reminders. Invoice PDFs can be delivered even when paid in full. Dry runs generate the actual PDF locally and never upload or send it to Meta.</p>
+   <p>Send the saved invoice PDF to the customer through WhatsApp. Printing an invoice is available separately in the Invoice details section above.</p>
    <p>Customer WhatsApp: <strong>{data.invoice.customer?.whatsappNumber || "Not set — update the linked customer"}</strong></p>
    {optedIn ? <><p>Invoice-delivery consent recorded: {data.consent?.consentSource}</p><button className={styles.subtle} disabled={busy} onClick={() => void action(async () => { await request(`/invoices/${id}/consent`, { method: "PUT", body: JSON.stringify({ optedIn: false }) }); setNotice("Invoice PDF delivery opted out."); })}>Record invoice-delivery opt-out</button></> : <div className={styles.consent}>
     <label className={styles.checkbox}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> Customer explicitly agreed to receive invoice PDFs on WhatsApp</label>
@@ -161,13 +161,13 @@ export default function InvoiceDetailsPage() {
    </div>}
    {(data.mode !== "dry-run" || data.ineligibleReason === "INVOICE_CANCELLED") && data.ineligibleReason && <p className={styles.reason}>{data.ineligibleReason.replaceAll("_", " ").toLowerCase()}</p>}
    {duplicate && <p className={styles.muted}>A delivery is already reserved for this invoice in this mode. Repeat sends are blocked, including after a timeout or failure.</p>}
-   <div className={styles.formFooter}><button disabled={busy || (data.mode === "dry-run" ? data.ineligibleReason === "INVOICE_CANCELLED" : (!!data.ineligibleReason || duplicate || !data.sendingEnabled || !data.assignedToAccount))} onClick={() => {
-            if (data.mode !== "dry-run" && !window.confirm(`Send the actual invoice PDF to ${data.invoice.customer?.whatsappNumber} via WhatsApp?`))
+   <div className={styles.formFooter}>{data.mode !== "dry-run" && <button disabled={busy || !!data.ineligibleReason || duplicate || !data.sendingEnabled || !data.assignedToAccount} onClick={() => {
+            if (!window.confirm(`Send the actual invoice PDF to ${data.invoice.customer?.whatsappNumber} via WhatsApp?`))
                 return;
             void action(async () => { const result = await request<{
                 message: string;
             }>(`/invoices/${id}/send`, { method: "POST", body: "{}" }); setNotice(result.message); });
-        }}>{busy ? "Processing…" : data.mode === "dry-run" ? "Generate PDF (dry run)" : "Send via WhatsApp"}</button><button disabled={busy} onClick={() => void action(async () => { setNotice("Delivery status refreshed."); })}>Refresh delivery status</button></div>
+        }}>{busy ? "Processing…" : "Send via WhatsApp"}</button>}<button disabled={busy} onClick={() => void action(async () => { setNotice("Delivery status refreshed."); })}>Refresh delivery status</button></div>
   </section>
   <section className={styles.card}><h2>Invoice delivery history</h2><p className={styles.muted}>Accepted is not delivered. Sent/delivered/read/failed updates require signed Meta webhooks. Pending work refreshes automatically.</p>
    {!data.deliveries.length ? <p>No invoice delivery attempts.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Attempt</th><th>Outcome / status</th><th>Document</th><th>Details</th></tr></thead><tbody>{data.deliveries.map(d => <tr key={d._id}><td>{d.source} · {d.mode}<span>{new Date(d.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span></td><td>{d.outcome === "simulated" ? "Dry run — not sent" : `${d.outcome} / ${d.status}`}</td><td>{d.pdfSha256 ? <button className={styles.subtle} disabled={busy} onClick={() => void download(d)}>Download generated PDF</button> : "Not generated"}</td><td>{d.error && <small className={styles.reason}>{d.error.code}: {d.error.message}</small>}{d.messageId && <small>{d.messageId}</small>}</td></tr>)}</tbody></table></div>}
