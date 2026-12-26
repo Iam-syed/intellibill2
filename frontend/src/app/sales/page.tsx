@@ -53,8 +53,22 @@ export default function SalesPage() {
   const { state, dispatch, calculation } = useInvoice();
   const [customers, setCustomers] = useState<InvoiceCustomer[]>([]);
   const [products, setProducts] = useState<InvoiceProduct[]>([]);
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
+  type SalesInvoice = {
+    _id: string;
+    invoiceNumber?: string;
+    customer?: { name?: string } | null;
+    walkInCustomer?: { name?: string } | null;
+    invoiceDate?: string;
+    createdAt?: string;
+    grandTotal?: number;
+    paidAmount?: number;
+    balanceAmount?: number;
+    paymentStatus?: string;
+  };
+  const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
+  const [showInvoiceForm, setShowInvoiceForm] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1"
+  );
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
   const [highlightedProduct, setHighlightedProduct] = useState(0);
@@ -78,18 +92,13 @@ export default function SalesPage() {
       router.replace("/login");
       return;
     }
-    loadData();
-    if (new URLSearchParams(window.location.search).get("create") === "1") {
-      setShowInvoiceForm(true);
-    }
+    void loadData();
   }, [router]);
 
   const selectedCustomer = useMemo(() => customers.find((customer) => customer._id === state.customerId), [customers, state.customerId]);
 
   async function loadData() {
     try {
-      setLoading(true);
-      setError("");
       const token = localStorage.getItem("token");
       const headers = { Authorization: `Bearer ${token}` };
       const [customersResponse, productsResponse, invoicesResponse] = await Promise.all([fetch(`${API_URL}/customers`, { headers }), fetch(`${API_URL}/products`, { headers }), fetch(`${API_URL}/invoices`, { headers })]);
@@ -186,7 +195,7 @@ export default function SalesPage() {
     if (state.paymentMethod === "credit") {
       dispatch({ type: "set_payment_method", paymentMethod: "cash" });
     }
-  }, [state.walkInSelected, state.paidAmount, state.paymentMethod, calculation.total]);
+  }, [state.walkInSelected, state.paidAmount, state.paymentMethod, calculation.total, dispatch]);
 
   function resetInvoiceForm() {
     dispatch({ type: "reset" });
