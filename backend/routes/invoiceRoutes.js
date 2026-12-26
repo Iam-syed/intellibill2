@@ -1,20 +1,14 @@
 const express = require("express");
 const router = express.Router();
-
 const {
-  createInvoice,
-  addInvoicePayment,
-  getInvoiceById,
-  getInvoices,
+  createInvoice, addInvoicePayment, getInvoiceById, getInvoices,
 } = require("../controllers/invoiceController");
-
-const { protect } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { PERMISSIONS: P } = require("../config/permissions");
 
 router.use(protect);
-
-router.post("/", createInvoice);
-router.get("/", getInvoices);
-router.get("/:id", getInvoiceById);
-router.post("/:id/payment", addInvoicePayment);
-
+router.post("/", authorize(P.INVOICES_CREATE), createInvoice);
+router.get("/", authorize(P.INVOICES_VIEW), getInvoices);
+router.get("/:id", authorize(P.INVOICES_VIEW), getInvoiceById);
+router.post("/:id/payment", authorize(P.INVOICES_PAYMENT), addInvoicePayment);
 module.exports = router;
