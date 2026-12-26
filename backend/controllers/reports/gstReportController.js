@@ -80,7 +80,7 @@ exports.getGSTSummary = async (req, res) => {
     const warnings = [
       "Preparation estimate only. Verify figures and eligibility before filing on the GST portal.",
       "All recorded purchase GST is provisionally treated as eligible ITC for this V1; blocked or ineligible credits are not assessed.",
-      "Return tax is reconstructed from saved item rate and quantity and split equally between CGST and SGST because return records do not store the original tax split.",
+      "Return tax is reconstructed from saved item rate and quantity. The original document tax split is used where available; otherwise an equal CGST/SGST estimate is applied.",
     ];
 
     if (summary.assumptions.interstateTransactionsDetected > 0) {
