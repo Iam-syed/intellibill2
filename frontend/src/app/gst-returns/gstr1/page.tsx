@@ -89,7 +89,7 @@ export default function GSTR1Page() {
     } finally { setLoading(false); }
   }, [dateRange]);
   useEffect(() => {
-    const timer = window.setTimeout(() => { void fetchReport(); }, 0);
+    const timer = window.setTimeout(() => { setLoading(true); setError(""); void fetchReport(); }, 0);
     return () => window.clearTimeout(timer);
   }, [fetchReport]);
 
