@@ -89,6 +89,7 @@ function createReminderService(deps = {}) {
                 await db.Reminder.updateOne({ _id: reminder._id, status: "queued" }, { $set: { outcome: "simulated" } });
             else {
                 await db.Reminder.updateOne({ _id: reminder._id }, { $set: { messageId: result.messageId, acceptedAt: nowProvider() } });
+                await baileys.flushReceipt(String(user), result.messageId);
                 await db.Reminder.updateOne({ _id: reminder._id, status: "queued" }, { $set: { outcome: "accepted" } });
             }
             reminder = await db.Reminder.findOne({ _id: reminder._id, user });
