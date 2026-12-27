@@ -88,7 +88,7 @@ export default function CustomersPage() {
 
     const handleGlobalSearch = (event: Event) => {
       const query = (event as CustomEvent<{ query?: string }>).detail?.query;
-      if (query) setSearch(query);
+      setSearch(query || "");
     };
     window.addEventListener("intellibill:global-search", handleGlobalSearch);
     return () => {
@@ -475,20 +475,6 @@ export default function CustomersPage() {
             </p>
           </div>
 
-          <div className="customers-search">
-            <span>⌕</span>
-
-            <input
-              type="text"
-              placeholder="Search customers..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-
-            {search && (
-              <button onClick={() => setSearch("")}>×</button>
-            )}
-          </div>
         </div>
 
         <div className="customers-table-wrap">
