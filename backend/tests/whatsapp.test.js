@@ -155,7 +155,13 @@ test('opt-out and missing number block actual reminder service', async () => {
     assert.equal((await h.service.attempt(USER, ID)).code, 'INVALID_WHATSAPP_NUMBER');
     assert.equal(h.sends, 0);
 });
-test('shared invoice lookup does not depend on which staff member created it', async () => {\n    const h = harness();\n    const result = await h.service.attempt(USER, ID);\n    assert.equal(result.ok, true);\n    assert.equal(h.sends, 1);\n});\ntest('dispatch uses the shared shop workspace session for every staff member', async () => {
+test('shared invoice lookup does not depend on which staff member created it', async () => {
+    const h = harness();
+    const result = await h.service.attempt(USER, ID);
+    assert.equal(result.ok, true);
+    assert.equal(h.sends, 1);
+});
+test('dispatch uses the shared shop workspace session for every staff member', async () => {
     const h = harness({ config: { ...config, ownerId: OTHER } });
     const result = await h.service.attempt(USER, ID);
     assert.equal(result.ok, true);
