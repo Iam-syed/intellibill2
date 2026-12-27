@@ -1016,3 +1016,9 @@ PHASE 12  Testing & Production    🔴 Pending
 - Added query-string initialization to Customers, Inventory, Suppliers, and Purchases list search fields.
 - Frontend-only change. No database schema, migration, or seed changes.
 - Verification pending: run frontend lint and production build locally; no automated test/build was run through the GitHub edit workflow.
+
+
+## 2026-12-27 — Global search dropdown
+- Replaced the full-screen global search modal with a compact, always-visible typable search field in the topbar and an anchored dropdown for matching invoices, customers, products, suppliers, and purchases.
+- Preserved Ctrl/Cmd+K focus shortcut, outside-click/Escape dismissal, result navigation, and list-page search handoff.
+- Frontend-only change; no database or migration changes.
