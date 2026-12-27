@@ -7,7 +7,7 @@ const Delivery = require("../models/WhatsAppInvoiceDelivery");
 const Contact = require("../models/WhatsAppContact");
 const InvoiceConsent = require("../models/WhatsAppInvoiceConsent");
 const { normalizeIndianNumber } = require("../utils/whatsapp");
-const { WhatsAppError } = require("./whatsappService");
+const { WhatsAppError } = require("./whatsappError");
 
 const SESSION_ROOT = path.resolve(__dirname, "../uploads/whatsapp-agent-sessions");
 const sessions = new Map();
@@ -88,7 +88,7 @@ async function start(ownerId) {
     const makeWASocket = baileys.default || baileys.makeWASocket;
     if (typeof makeWASocket !== "function") throw new WhatsAppError("BAILEYS_UNAVAILABLE", "WhatsApp connection library could not be loaded.");
     const { state, saveCreds } = await baileys.useMultiFileAuthState(directory);
-    const entry = { status: "connecting", qrCode: null, phoneNumber: null, socket: null, lastError: null };
+    const entry = { status: "connecting", qrCode: null, phoneNumber: null, socket: null, lastError: null, manualDisconnect: false };
     sessions.set(key, entry);
     const socket = makeWASocket({ auth: state, printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, logger: require("pino")({ level: "silent" }) });
     entry.socket = socket;
@@ -123,7 +123,9 @@ async function start(ownerId) {
 async function status(ownerId) {
     const key = String(ownerId);
     if (!validOwner(key)) throw new WhatsAppError("INVALID_OWNER", "A valid owner account is required.");
-    if (!getEntry(key) && fs.existsSync(path.join(sessionPath(key), "creds.json"))) {
+    const entry = getEntry(key);
+    const canRestore = !entry || (entry.status === "disconnected" && !entry.manualDisconnect);
+    if (canRestore && fs.existsSync(path.join(sessionPath(key), "creds.json"))) {
         try { await start(key); } catch { return publicStatus(key); }
     }
     return publicStatus(key);
@@ -135,6 +137,7 @@ async function requireSocket(ownerId) {
     return entry.socket;
 }
 async function sendText(ownerId, recipient, text) {
+    await status(String(ownerId));
     const number = normalizeIndianNumber(recipient);
     if (!number) throw new WhatsAppError("INVALID_WHATSAPP_NUMBER", "A valid Indian WhatsApp mobile number is required.");
     return serialize(ownerId, async () => {
@@ -149,6 +152,7 @@ async function sendText(ownerId, recipient, text) {
     });
 }
 async function sendDocument(ownerId, recipient, pdf, filename, caption) {
+    await status(String(ownerId));
     const number = normalizeIndianNumber(recipient);
     if (!number) throw new WhatsAppError("INVALID_WHATSAPP_NUMBER", "A valid Indian WhatsApp mobile number is required.");
     if (!Buffer.isBuffer(pdf) || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
@@ -170,8 +174,13 @@ async function sendDocument(ownerId, recipient, pdf, filename, caption) {
 async function disconnect(ownerId) {
     const key = String(ownerId), entry = getEntry(key);
     if (!entry) return publicStatus(key);
-    sessions.delete(key);
-    try { entry.socket?.end(new Error("Owner disconnected WhatsApp session")); } catch {}
+    entry.manualDisconnect = true;
+    entry.status = "disconnected";
+    entry.qrCode = null;
+    entry.phoneNumber = null;
+    const socket = entry.socket;
+    entry.socket = null;
+    try { socket?.end(new Error("Owner disconnected WhatsApp session")); } catch {}
     return { ...publicStatus(key), connectionStatus: "disconnected", connected: false, qrCode: null };
 }
 async function logout(ownerId) {
