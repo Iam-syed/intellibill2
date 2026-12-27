@@ -1085,3 +1085,9 @@ PHASE 12  Testing & Production    🔴 Pending
 - The Ctrl/Cmd+K shortcut focuses the contextual search when it is available. The topbar search is hidden on pages where it is not useful, including Dashboard, Sales, Reports, Accounting, Settings and detail/other pages.
 - Added the topbar search event listener to Purchases; Customers, Suppliers and Inventory already support it. Existing in-page filters remain available.
 - Frontend-only change; no API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
+
+
+## 2026-12-27 — Remove duplicate supplier directory search
+- Removed the secondary search input beside the Supplier Directory heading.
+- Supplier filtering now uses the contextual topbar search only; the existing list filter remains connected to that input, including clearing the query.
+- No API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
