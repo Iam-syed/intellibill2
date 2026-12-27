@@ -79,35 +79,36 @@ export default function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [records, setRecords] = useState<SearchResult[] | null>(null);
-  const loading = open && records === null;
   const [loadMessage, setLoadMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const loading = open && records === null;
 
-  const close = () => {
-    setOpen(false);
-    setQuery("");
-    setRecords(null);
-  };
+  const close = () => setOpen(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen(true);
+        inputRef.current?.focus();
       } else if (event.key === "Escape") {
         setOpen(false);
-        setQuery("");
-        setRecords(null);
+        inputRef.current?.blur();
       }
     };
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    inputRef.current?.focus();
-    if (records) return;
+    if (!open || records) return;
     let cancelled = false;
     const token = localStorage.getItem("token") || "";
     Promise.all([
@@ -133,47 +134,48 @@ export default function GlobalSearch() {
 
   const openResult = (result: SearchResult) => {
     window.dispatchEvent(new CustomEvent("intellibill:global-search", { detail: { query: result.title } }));
-    close();
+    setQuery("");
+    setOpen(false);
     router.push(result.href);
   };
 
   return (
-    <>
-      <button type="button" className="ib-search" onClick={() => setOpen(true)} aria-label="Search across IntelliBill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
-        <span>Search invoices, customers, products…</span>
-        <kbd>Ctrl K</kbd>
-      </button>
+    <div className="ib-search" ref={rootRef}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </svg>
+      <input
+        ref={inputRef}
+        className="ib-search-field"
+        value={query}
+        onFocus={() => setOpen(true)}
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+        placeholder="Search invoices, customers, products…"
+        aria-label="Search invoices, customers, products and suppliers"
+        aria-expanded={open}
+        aria-controls="ib-global-search-results"
+        role="combobox"
+        aria-autocomplete="list"
+      />
+      <kbd>Ctrl K</kbd>
       {open && (
-        <div className="ib-search-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-          <section className="ib-search-dialog" role="dialog" aria-modal="true" aria-label="Global search">
-            <div className="ib-search-input-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-4-4" />
-              </svg>
-              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search invoices, customers, products, suppliers…" aria-label="Search records" />
-              <kbd>ESC</kbd>
-            </div>
-            <div className="ib-search-results">
-              {!query.trim() && <p className="ib-search-hint">Type at least one word to search your business records.</p>}
-              {loading && <p className="ib-search-hint">Loading searchable records…</p>}
-              {query.trim() && !loading && matches.length === 0 && <p className="ib-search-hint">{records ? "No matching records found." : loadMessage || "Search is unavailable."}</p>}
-              {matches.map((item) => (
-                <button type="button" className="ib-search-result" key={`${item.type}-${item.id}`} onClick={() => openResult(item)}>
-                  <span className="ib-search-result-icon">{item.type.slice(0, 1)}</span>
-                  <span className="ib-search-result-copy"><strong>{item.title}</strong><small>{item.subtitle}</small></span>
-                  <span className="ib-search-result-type">{item.type}</span>
-                </button>
-              ))}
-              {query.trim() && matches.length > 0 && <p className="ib-search-footer">Showing up to 12 matches · Select a result to open its section</p>}
-            </div>
-          </section>
-        </div>
+        <section className="ib-search-dropdown" id="ib-global-search-results" role="listbox" aria-label="Search results">
+          {!query.trim() && <p className="ib-search-hint">Start typing to search invoices, customers, products, suppliers and purchases.</p>}
+          {loading && <p className="ib-search-hint">Loading searchable records…</p>}
+          {query.trim() && !loading && matches.length === 0 && (
+            <p className="ib-search-hint">{records ? "No matching records found." : loadMessage || "Search is unavailable."}</p>
+          )}
+          {matches.map((item) => (
+            <button type="button" role="option" aria-selected="false" className="ib-search-result" key={`${item.type}-${item.id}`} onClick={() => openResult(item)}>
+              <span className="ib-search-result-icon">{item.type.slice(0, 1)}</span>
+              <span className="ib-search-result-copy"><strong>{item.title}</strong><small>{item.subtitle}</small></span>
+              <span className="ib-search-result-type">{item.type}</span>
+            </button>
+          ))}
+          {query.trim() && matches.length > 0 && <p className="ib-search-footer">Showing up to 12 matches · Select a result to open its section</p>}
+        </section>
       )}
-    </>
+    </div>
   );
 }
