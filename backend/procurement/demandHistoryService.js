@@ -1,11 +1,20 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Invoice = require("../models/Invoice");
+const ProcurementDemoDemand = require("../models/ProcurementDemoDemand");
 const { ProcurementError, shiftDay } = require("./validation");
 const { buildHistoryPipeline, MAX_SOURCE_INVOICES, MAX_SOURCE_LINES, MAX_TIME_MS } = require("./aggregation");
-const COUNT_FIELDS = ["candidateInvoiceCount", "sourceInvoiceCount", "excludedCancelledInvoiceCount", "legacyStatusInvoiceCount", "duplicateProductLineInvoiceCount", "validItemCount", "invalidItemCount"];
-function formatProductHistory(product, aggregation, range) {
-    const recorded = new Map((aggregation?.daily || []).map(row => [row.date, row]));
+const COUNT_FIELDS = ["candidateInvoiceCount", "sourceInvoiceCount", "excludedCancelledInvoiceCount", "legacyStatusInvoiceCount", "duplicateProductLineInvoiceCount", "validItemCount", "invalidItemCount", "demoFixtureCount"];
+function formatProductHistory(product, aggregation, range, fixtures = []) {
+    const recorded = new Map((aggregation?.daily || []).map(row => [row.date, { ...row, demoQuantitySold: 0, demoFixtureCount: 0 }]));
+    for (const fixture of fixtures) {
+        const date = fixture.dateKey;
+        const row = recorded.get(date) || { date, quantitySold: 0, candidateInvoiceCount: 0, sourceInvoiceCount: 0, excludedCancelledInvoiceCount: 0, legacyStatusInvoiceCount: 0, duplicateProductLineInvoiceCount: 0, validItemCount: 0, invalidItemCount: 0, demoQuantitySold: 0, demoFixtureCount: 0 };
+        row.demoQuantitySold += Number(fixture.quantitySold) || 0;
+        row.demoFixtureCount += 1;
+        row.quantitySold = (Number(row.quantitySold) || 0) + (Number(fixture.quantitySold) || 0);
+        recorded.set(date, row);
+    }
     const daily = [], totals = Object.fromEntries(COUNT_FIELDS.map(key => [key, 0]));
     let knownQuantitySold = 0, unsafeSum = false, usableObservedDays = 0;
     const missingDates = [], partialDates = [], invalidDates = [];
@@ -16,8 +25,9 @@ function formatProductHistory(product, aggregation, range) {
             totals[key] += counts[key];
         const partialDay = date === range.today;
         const sum = Number(row?.quantitySold ?? 0), safeSum = Number.isFinite(sum) && sum >= 0 && sum <= Number.MAX_SAFE_INTEGER;
-        const quantitySold = counts.validItemCount > 0 && safeSum ? sum : null;
-        const observation = counts.validItemCount > 0 ? (!safeSum ? "invalid" : counts.invalidItemCount > 0 || partialDay ? "partial" : "observed") : counts.invalidItemCount > 0 ? "invalid" : "missing";
+        const hasRecordedDemand = counts.validItemCount > 0 || counts.demoFixtureCount > 0;
+        const quantitySold = hasRecordedDemand && safeSum ? sum : null;
+        const observation = hasRecordedDemand ? (!safeSum ? "invalid" : counts.invalidItemCount > 0 || partialDay ? "partial" : "observed") : counts.invalidItemCount > 0 ? "invalid" : "missing";
         if (observation === "missing")
             missingDates.push(date);
         if (observation === "partial")
@@ -26,7 +36,7 @@ function formatProductHistory(product, aggregation, range) {
             invalidDates.push(date);
         if (observation === "observed")
             usableObservedDays++;
-        if (counts.validItemCount > 0 && !safeSum)
+        if (hasRecordedDemand && !safeSum)
             unsafeSum = true;
         if (quantitySold !== null)
             knownQuantitySold += quantitySold;
@@ -41,6 +51,8 @@ function formatProductHistory(product, aggregation, range) {
         flags.push("INSUFFICIENT_OBSERVED_HISTORY");
     if (missingDates.length)
         flags.push("MISSING_DATES_NOT_ZERO_FILLED");
+    if (totals.demoFixtureCount)
+        flags.push("DEMO_FORECAST_FIXTURES_INCLUDED");
     if (totals.invalidItemCount)
         flags.push("INVALID_QUANTITIES_EXCLUDED");
     if (totals.duplicateProductLineInvoiceCount)
@@ -55,10 +67,10 @@ function formatProductHistory(product, aggregation, range) {
         summary: { knownQuantitySold: unsafeSum ? null : knownQuantitySold, quantityComplete: missingDates.length === 0 && partialDates.length === 0 && invalidDates.length === 0 && !unsafeSum,
             requestedDays: range.days, completedRequestedDays, usableObservedDays, missingDates, partialDates, invalidDates, ...totals },
         dataQuality: { historyAssessment: insufficient ? "INSUFFICIENT_HISTORY" : "OBSERVED_HISTORY_THRESHOLD_MET", minObservedDays: range.minObservedDays, flags,
-            unitOfMeasure: "NOT_RECORDED", tradingCalendar: "NOT_RECORDED", historicalStockAvailability: "NOT_RECORDED", forecastReadiness: "NOT_EVALUATED",
-            notes: ["Null quantity means unknown or invalid, not zero demand.", "Partial quantities include valid source lines only and may understate recorded sales.", "No transaction on a date does not establish that the business was open or the product was available.", "Invoice history is mutable; payment and invoice edits can affect source records."] } };
+            unitOfMeasure: "NOT_RECORDED", tradingCalendar: "NOT_RECORDED", historicalStockAvailability: "NOT_RECORDED", forecastReadiness: "NOT_EVALUATED", demoFixturesIncluded: totals.demoFixtureCount > 0,
+            notes: ["Null quantity means unknown or invalid, not zero demand.", "Partial quantities include valid source lines only and may understate recorded sales.", "No transaction on a date does not establish that the business was open or the product was available.", "Invoice history is mutable; payment and invoice edits can affect source records.", ...(totals.demoFixtureCount ? ["Synthetic procurement demo demand is isolated from invoices, GST, payments, inventory and ledger records."] : [])] } };
 }
-function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Invoice } = {}) {
+function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Invoice, DemoDemandModel = null } = {}) {
     async function getHistory(range) {
         const ids = range.productIds.map(id => new mongoose.Types.ObjectId(id));
         const products = await ProductModel.find({ _id: { $in: ids } }).select("_id name stock reorderLevel").limit(ids.length).maxTimeMS(MAX_TIME_MS).lean();
@@ -78,14 +90,24 @@ function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Inv
             throw new ProcurementError("SOURCE_LIMIT_EXCEEDED", "History exceeds the source-volume limit. Narrow the date range or product list; no truncated history was returned.", 422);
         const byProduct = new Map((result.history || []).map(row => [String(row._id), row]));
         const byId = new Map(products.map(product => [String(product._id), product]));
+        const fixtureRows = DemoDemandModel
+            ? await DemoDemandModel.find({ product: { $in: ids }, dateKey: { $gte: range.from, $lte: range.to } }).select("product dateKey quantitySold").lean()
+            : [];
+        const fixturesByProduct = new Map();
+        for (const fixture of fixtureRows) {
+            const key = String(fixture.product);
+            if (!fixturesByProduct.has(key)) fixturesByProduct.set(key, []);
+            fixturesByProduct.get(key).push(fixture);
+        }
         return { range: { from: range.from, to: range.to, timezone: range.timezone, asOf: range.asOf.toISOString(), endExclusive: range.endExclusive.toISOString() },
             source: { matchedInvoiceCount: invoiceCount, matchedItemCount: lineCount, includesPaymentStatuses: ["PAID", "PARTIAL", "PENDING"],
                 cancelledInvoicesExcluded: true, ownership: "Company-wide catalogue and invoice history; employee identity does not restrict business records.",
                 scope: "Counts cover all company invoices for requested products in the typed invoiceDate range. Missing/mistyped invoice dates cannot be assigned to the range and are not globally audited.",
                 unassignableInvoiceDateAudit: { performed: false, count: null, reason: "Missing/mistyped invoiceDate records cannot be placed in the requested range; createdAt is never substituted." },
+                demoForecastFixtures: { included: fixtureRows.length > 0, recordCount: fixtureRows.length, isolatedFromFinancialRecords: true },
                 limits: { maxDays: 366, maxProducts: 20, maxSourceInvoices: MAX_SOURCE_INVOICES, maxSourceItems: MAX_SOURCE_LINES, maxTimeMS: MAX_TIME_MS } },
-            products: range.productIds.map(id => formatProductHistory(byId.get(id), byProduct.get(id), range)) };
+            products: range.productIds.map(id => formatProductHistory(byId.get(id), byProduct.get(id), range, fixturesByProduct.get(id) || [])) };
     }
     return { getHistory };
 }
-module.exports = { createDemandHistoryService, formatProductHistory, ...createDemandHistoryService() };
+module.exports = { createDemandHistoryService, formatProductHistory, ...createDemandHistoryService({ DemoDemandModel: ProcurementDemoDemand }) };
