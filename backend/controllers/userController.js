@@ -114,11 +114,53 @@ exports.updateUserStatus = async (req, res) => {
 
 // Role-level permissions are shared by every user assigned to that role.
 // Admin is intentionally immutable and always receives every permission.
-const permissionLabels = ALL_PERMISSIONS.map(key => ({
-  key,
-  label: key.split(":").map(part => part.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase())).join(" — "),
-  group: key.split(":")[0].replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase()),
-}));
+const permissionDisplay = {
+  [PERMISSIONS.DASHBOARD_VIEW]: ["Dashboard", "View"],
+
+  [PERMISSIONS.CUSTOMERS_VIEW]: ["Customers", "View"],
+  [PERMISSIONS.CUSTOMERS_CREATE]: ["Customers", "Create"],
+  [PERMISSIONS.CUSTOMERS_UPDATE]: ["Customers", "Edit"],
+  [PERMISSIONS.CUSTOMERS_DELETE]: ["Customers", "Delete"],
+
+  [PERMISSIONS.PRODUCTS_VIEW]: ["Inventory", "View"],
+  [PERMISSIONS.PRODUCTS_CREATE]: ["Inventory", "Add"],
+  [PERMISSIONS.PRODUCTS_UPDATE]: ["Inventory", "Edit"],
+  [PERMISSIONS.PRODUCTS_DELETE]: ["Inventory", "Delete"],
+
+  [PERMISSIONS.INVOICES_VIEW]: ["Sales", "View"],
+  [PERMISSIONS.INVOICES_CREATE]: ["Sales", "Create"],
+  [PERMISSIONS.INVOICES_UPDATE]: ["Sales", "Edit"],
+  [PERMISSIONS.INVOICES_PAYMENT]: ["Sales", "Record Payments"],
+  [PERMISSIONS.RETURNS_CREATE]: ["Sales", "Create Sales / Purchase Returns"],
+
+  [PERMISSIONS.EXPENSES_VIEW]: ["Accounting", "View Expenses"],
+  [PERMISSIONS.EXPENSES_CREATE]: ["Accounting", "Add Expenses"],
+  [PERMISSIONS.LEDGER_VIEW]: ["Accounting", "View Transactions"],
+  [PERMISSIONS.LEDGER_MANAGE]: ["Accounting", "Manage Transactions"],
+  [PERMISSIONS.ADVANCES_VIEW]: ["Accounting", "View Advances"],
+  [PERMISSIONS.ADVANCES_MANAGE]: ["Accounting", "Manage Advances"],
+
+  [PERMISSIONS.SUPPLIERS_VIEW]: ["Suppliers", "View"],
+  [PERMISSIONS.SUPPLIERS_CREATE]: ["Suppliers", "Create"],
+  [PERMISSIONS.SUPPLIERS_UPDATE]: ["Suppliers", "Edit"],
+  [PERMISSIONS.SUPPLIERS_DELETE]: ["Suppliers", "Delete"],
+
+  [PERMISSIONS.PURCHASES_VIEW]: ["Purchases", "View"],
+  [PERMISSIONS.PURCHASES_CREATE]: ["Purchases", "Create"],
+  [PERMISSIONS.PURCHASES_PAYMENT]: ["Purchases", "Record Payments"],
+
+  [PERMISSIONS.REPORTS_VIEW]: ["Reports", "View"],
+  [PERMISSIONS.SETTINGS_VIEW]: ["Company Profile", "View"],
+  [PERMISSIONS.SETTINGS_MANAGE]: ["Company Profile", "Manage"],
+  [PERMISSIONS.USERS_MANAGE]: ["User Management", "Manage"],
+  [PERMISSIONS.WHATSAPP_USE]: ["WhatsApp Reminders", "Use"],
+  [PERMISSIONS.WHATSAPP_SETTINGS]: ["WhatsApp Reminders", "Manage Settings"],
+};
+
+const permissionLabels = ALL_PERMISSIONS.map(key => {
+  const [group, label] = permissionDisplay[key] || ["Other", key];
+  return { key, label, group };
+});
 
 exports.getRolePermissions = async (req, res) => {
   try {
