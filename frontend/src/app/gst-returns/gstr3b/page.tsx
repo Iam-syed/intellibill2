@@ -182,10 +182,11 @@ export default function GSTR3BPage() {
   }
 
   return <main className="gstr1-page gstr3b-page">
+    <nav className="gst-return-switch" aria-label="GST return type"><Link href="/gst-returns/gstr1" className="gst-return-tab">GSTR-1</Link><Link href="/gst-returns/gstr3b" aria-current="page" className="gst-return-tab active">GSTR-3B</Link></nav>
     <header className="gstr1-header">
       <div><p className="gstr1-eyebrow">GST RETURNS</p><h1>GSTR-3B Preparation</h1><p>Review recorded output tax, provisional purchase ITC and an aggregate tax estimate.</p></div>
       <div className="gstr1-header-actions">
-        <Link href="/gst-returns/gstr1" className="gstr1-secondary-button">Open GSTR-1</Link>
+        
         <button className="gstr1-secondary-button" onClick={downloadPDF} disabled={!report || loading}><FileText size={16}/> Download PDF</button>
         <button className="gstr1-primary-button" onClick={downloadCSV} disabled={!report || loading}><Download size={16}/> Download CSV</button>
       </div>
