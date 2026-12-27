@@ -86,6 +86,7 @@ export default function GlobalSearch() {
   const close = () => {
     setOpen(false);
     setQuery("");
+    setRecords(null);
   };
 
   useEffect(() => {
@@ -95,6 +96,8 @@ export default function GlobalSearch() {
         setOpen(true);
       } else if (event.key === "Escape") {
         setOpen(false);
+        setQuery("");
+        setRecords(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
