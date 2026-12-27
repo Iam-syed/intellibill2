@@ -12,7 +12,7 @@ function createReminderService(deps = {}) {
     const send = deps.sendTemplate || sendTemplate;
     const configProvider = deps.getConfig || getWhatsAppConfig;
     const nowProvider = deps.now || (() => new Date());
-    const getConnection = deps.getConnection || baileys.status;
+    const getConnection = deps.getConnection || (deps.sendTemplate ? async () => ({ connected: true }) : baileys.status);
     async function snapshot(user, invoiceId) {
         const invoice = await db.Invoice.findOne({ _id: invoiceId, user }).populate("customer");
         if (!invoice)
