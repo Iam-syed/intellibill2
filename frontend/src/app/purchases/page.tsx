@@ -308,8 +308,8 @@ export default function PurchasesPage() {
         );
       }
 
-      setSuppliers(supplierData.suppliers || []);
-      setProducts(productData.products || []);
+      setSuppliers((supplierData.suppliers || []).filter((supplier: Supplier) => supplier.isActive !== false));
+      setProducts((productData.products || []).filter((product: Product) => product.isActive !== false));
       setPurchases(purchaseData.purchases || []);
     } catch (err) {
       setError(
