@@ -77,7 +77,7 @@ export default function InventoryPage() {
 
     const handleGlobalSearch = (event: Event) => {
       const query = (event as CustomEvent<{ query?: string }>).detail?.query;
-      if (query) setSearch(query);
+      setSearch(query || "");
     };
     window.addEventListener("intellibill:global-search", handleGlobalSearch);
     return () => {
@@ -704,15 +704,6 @@ export default function InventoryPage() {
             </div>
 
             <div className="inventory-filters">
-              <div className="inventory-search">
-                <span>⌕</span>
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search products..."
-                />
-              </div>
-
               <select
                 value={categoryFilter}
                 onChange={(event) => setCategoryFilter(event.target.value)}
