@@ -133,6 +133,7 @@ export default function GlobalSearch() {
   }, [query, records]);
 
   const openResult = (result: SearchResult) => {
+    window.dispatchEvent(new CustomEvent("intellibill:global-search", { detail: { query: result.title } }));
     close();
     router.push(result.href);
   };
