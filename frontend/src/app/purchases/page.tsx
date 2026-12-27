@@ -211,16 +211,10 @@ export default function PurchasesPage() {
   const [notes, setNotes] = useState("");
 
   // =====================================================
-  // EXISTING PRODUCT ITEM
+  // PURCHASE ITEMS
   // =====================================================
 
   const [selectedProduct, setSelectedProduct] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const [rate, setRate] = useState("");
-  const [discountPercent, setDiscountPercent] = useState("0");
-  const [gstRate, setGstRate] = useState("18");
-  const [hsnCode, setHsnCode] = useState("");
-
   const [items, setItems] = useState<PurchaseItem[]>([]);
 
   // =====================================================
@@ -237,6 +231,7 @@ export default function PurchasesPage() {
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("cash");
   const [paymentReference, setPaymentReference] = useState("");
+  const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
 
   // =====================================================
   // NEW SUPPLIER
@@ -489,6 +484,12 @@ export default function PurchasesPage() {
     0
   );
 
+  useEffect(() => {
+    if (paymentMethod === "cash" && !paymentAmountEdited) {
+      setPaidAmount(calculatedGrandTotal > 0 ? calculatedGrandTotal.toFixed(2) : "");
+    }
+  }, [calculatedGrandTotal, paymentMethod, paymentAmountEdited]);
+
   // =====================================================
   // RESET NEW SUPPLIER FORM
   // =====================================================
@@ -532,12 +533,6 @@ export default function PurchasesPage() {
     setNotes("");
 
     setSelectedProduct("");
-    setQuantity("1");
-    setRate("");
-    setDiscountPercent("0");
-    setGstRate("18");
-    setHsnCode("");
-
     setItems([]);
 
     setRoundOff("");
@@ -545,6 +540,7 @@ export default function PurchasesPage() {
     setPaidAmount("");
     setPaymentMethod("cash");
     setPaymentReference("");
+    setPaymentAmountEdited(false);
 
     resetNewSupplierForm();
     resetNewProductForm();
@@ -585,23 +581,7 @@ export default function PurchasesPage() {
 
   const handleProductChange = (productId: string) => {
     setSelectedProduct(productId);
-
-    const product = products.find(
-      (item) => item._id === productId
-    );
-
-    if (!product) {
-      setRate("");
-      setDiscountPercent("0");
-      setGstRate("18");
-      setHsnCode("");
-      return;
-    }
-
-    setRate(String(product.price ?? 0));
-    setDiscountPercent("0");
-    setGstRate(String(product.gstRate ?? 18));
-    setHsnCode(product.hsnCode || "");
+    if (productId) addItem(productId);
   };
 
   // =====================================================
@@ -993,21 +973,15 @@ export default function PurchasesPage() {
   // ADD EXISTING PRODUCT ITEM
   // =====================================================
 
-  const addItem = () => {
+  const addItem = (productId = selectedProduct) => {
     setError("");
 
-    if (!selectedProduct) {
-      setError(
-        "Please select a product."
-      );
+    if (!productId) {
+      setError("Please select a product.");
       return;
     }
 
-    const product =
-      products.find(
-        (item) =>
-          item._id === selectedProduct
-      );
+    const product = products.find((item) => item._id === productId);
 
     if (!product) {
       setError(
@@ -1016,17 +990,10 @@ export default function PurchasesPage() {
       return;
     }
 
-    const itemQuantity =
-      Number(quantity);
-
-    const itemRate =
-      Number(rate);
-
-    const itemDiscount =
-      Number(discountPercent);
-
-    const itemGstRate =
-      Number(gstRate);
+    const itemQuantity = 1;
+    const itemRate = Number(product.price ?? 0);
+    const itemDiscount = 0;
+    const itemGstRate = Number(product.gstRate ?? 18);
 
     if (
       !Number.isFinite(
@@ -1122,10 +1089,7 @@ export default function PurchasesPage() {
       amount:
         roundedTaxable,
 
-      hsnCode:
-        hsnCode ||
-        product.hsnCode ||
-        "",
+      hsnCode: product.hsnCode || "",
     };
 
     setItems((current) => [
@@ -1134,11 +1098,26 @@ export default function PurchasesPage() {
     ]);
 
     setSelectedProduct("");
-    setQuantity("1");
-    setRate("");
-    setDiscountPercent("0");
-    setGstRate("18");
-    setHsnCode("");
+  };
+
+  const updateItem = (
+    index: number,
+    field: "quantity" | "rate" | "discountPercent" | "gstRate" | "hsnCode",
+    value: string
+  ) => {
+    setItems((current) => current.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      if (field === "hsnCode") return { ...item, hsnCode: value };
+
+      const next = { ...item, [field]: Number(value) } as PurchaseItem;
+      const grossAmount = Math.max(0, next.quantity) * Math.max(0, next.rate);
+      const discountAmount = grossAmount * (Math.min(100, Math.max(0, next.discountPercent)) / 100);
+      return {
+        ...next,
+        discountAmount: Math.round(discountAmount * 100) / 100,
+        amount: Math.round((grossAmount - discountAmount) * 100) / 100,
+      };
+    }));
   };
 
   // =====================================================
@@ -2265,204 +2244,17 @@ export default function PurchasesPage() {
 
                 <div className="purchases-item-form">
 
-                  <label className="purchases-product-field">
-
-                    <span>
-                      Existing Product
-                    </span>
-
-                    <select
-                      value={
-                        selectedProduct
-                      }
-                      onChange={(
-                        event
-                      ) =>
-                        handleProductChange(
-                          event.target.value
-                        )
-                      }
-                    >
-
-                      <option value="">
-                        Select existing product
-                      </option>
-
-                      {products.map(
-                        (
-                          product
-                        ) => (
-                          <option
-                            key={
-                              product._id
-                            }
-                            value={
-                              product._id
-                            }
-                          >
-                            {
-                              product.name
-                            }{" "}
-                            · Stock:{" "}
-                            {
-                              product.stock
-                            }
-                          </option>
-                        )
-                      )}
-
+                  <label className="purchases-product-field" style={{ width: "100%" }}>
+                    <span>Choose Product</span>
+                    <select value={selectedProduct} onChange={(event) => handleProductChange(event.target.value)}>
+                      <option value="">Select a product — it will be added automatically</option>
+                      {products.map((product) => (
+                        <option key={product._id} value={product._id}>
+                          {product.name} · Stock: {product.stock}
+                        </option>
+                      ))}
                     </select>
-
                   </label>
-
-                  <label>
-
-                    <span>
-                      Quantity
-                    </span>
-
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={
-                        quantity
-                      }
-                      onChange={(
-                        event
-                      ) =>
-                        setQuantity(
-                          event.target.value
-                        )
-                      }
-                    />
-
-                  </label>
-
-                  <label>
-
-                    <span>
-                      Purchase Rate
-                    </span>
-
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={rate}
-                      onChange={(
-                        event
-                      ) =>
-                        setRate(
-                          event.target.value
-                        )
-                      }
-                    />
-
-                  </label>
-
-                  <label>
-
-                    <span>
-                      Discount %
-                    </span>
-
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      value={
-                        discountPercent
-                      }
-                      onChange={(
-                        event
-                      ) =>
-                        setDiscountPercent(
-                          event.target.value
-                        )
-                      }
-                    />
-
-                  </label>
-
-                  <label>
-
-                    <span>
-                      GST %
-                    </span>
-
-                    <select
-                      value={
-                        gstRate
-                      }
-                      onChange={(
-                        event
-                      ) =>
-                        setGstRate(
-                          event.target.value
-                        )
-                      }
-                    >
-
-                      <option value="0">
-                        0%
-                      </option>
-
-                      <option value="5">
-                        5%
-                      </option>
-
-                      <option value="12">
-                        12%
-                      </option>
-
-                      <option value="18">
-                        18%
-                      </option>
-
-                      <option value="28">
-                        28%
-                      </option>
-
-                    </select>
-
-                  </label>
-
-                  <label>
-
-                    <span>
-                      HSN Code
-                    </span>
-
-                    <input
-                      type="text"
-                      placeholder="Optional"
-                      value={
-                        hsnCode
-                      }
-                      onChange={(
-                        event
-                      ) =>
-                        setHsnCode(
-                          event.target.value
-                        )
-                      }
-                    />
-
-                  </label>
-
-                  <button
-                    type="button"
-                    className="purchases-add-item-btn"
-                    onClick={
-                      addItem
-                    }
-                  >
-                    <Plus size={16} />
-                    Add
-                  </button>
 
                 </div>
 
@@ -2545,40 +2337,26 @@ export default function PurchasesPage() {
                               </td>
 
                               <td>
-                                {
-                                  item.hsnCode ||
-                                  "—"
-                                }
+                                <input aria-label={`${item.productName} HSN code`} value={item.hsnCode} onChange={(event) => updateItem(index, "hsnCode", event.target.value)} style={{ width: 90 }} />
                               </td>
 
                               <td>
-                                {
-                                  item.quantity
-                                }
+                                <input aria-label={`${item.productName} quantity`} type="number" min="0.01" step="0.01" value={item.quantity} onChange={(event) => updateItem(index, "quantity", event.target.value)} style={{ width: 76 }} />
                               </td>
 
                               <td>
-                                {formatCurrency(
-                                  item.rate
-                                )}
+                                <input aria-label={`${item.productName} purchase rate`} type="number" min="0" step="0.01" value={item.rate} onChange={(event) => updateItem(index, "rate", event.target.value)} style={{ width: 100 }} />
                               </td>
 
                               <td>
-                                {
-                                  item.discountPercent
-                                }
-                                % (
-                                {formatCurrency(
-                                  item.discountAmount
-                                )}
-                                )
+                                <input aria-label={`${item.productName} discount percent`} type="number" min="0" max="100" step="0.01" value={item.discountPercent} onChange={(event) => updateItem(index, "discountPercent", event.target.value)} style={{ width: 76 }} />
+                                <small style={{ display: "block" }}>{formatCurrency(item.discountAmount)}</small>
                               </td>
 
                               <td>
-                                {
-                                  item.gstRate
-                                }
-                                %
+                                <select aria-label={`${item.productName} GST rate`} value={item.gstRate} onChange={(event) => updateItem(index, "gstRate", event.target.value)} style={{ width: 76 }}>
+                                  {[0, 5, 12, 18, 28].map((gst) => <option key={gst} value={gst}>{gst}%</option>)}
+                                </select>
                               </td>
 
                               <td>
@@ -2659,6 +2437,7 @@ export default function PurchasesPage() {
 
                 <div className="purchases-summary-card">
 
+                  <div className="purchases-tax-grid">
                   <div className="purchases-summary-row">
 
                     <span>
@@ -2712,6 +2491,8 @@ export default function PurchasesPage() {
                         totalTax
                       )}
                     </strong>
+
+                  </div>
 
                   </div>
 
@@ -2790,12 +2571,9 @@ export default function PurchasesPage() {
                         value={
                           paidAmount
                         }
-                        onChange={(
-                          event
-                        ) =>
-                          setPaidAmount(
-                            event.target.value
-                          )
+                        onChange={(event) => {
+                          setPaidAmount(event.target.value);
+                          setPaymentAmountEdited(true);
                         }
                         placeholder="0.00"
                       />
@@ -2812,13 +2590,10 @@ export default function PurchasesPage() {
                         value={
                           paymentMethod
                         }
-                        onChange={(
-                          event
-                        ) =>
-                          setPaymentMethod(
-                            event.target
-                              .value as PaymentMethod
-                          )
+                        onChange={(event) => {
+                          const nextMethod = event.target.value as PaymentMethod;
+                          setPaymentMethod(nextMethod);
+                          if (nextMethod === "cash") setPaymentAmountEdited(false);
                         }
                         disabled={
                           paid <= 0
@@ -2834,7 +2609,7 @@ export default function PurchasesPage() {
                         </option>
 
                         <option value="bank">
-                          Bank
+                          Bank Transfer
                         </option>
 
                         <option value="card">
