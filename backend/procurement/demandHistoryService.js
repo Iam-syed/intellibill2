@@ -51,7 +51,7 @@ function formatProductHistory(product, aggregation, range) {
         flags.push("CURRENT_DAY_PARTIAL");
     if (unsafeSum)
         flags.push("QUANTITY_SUM_UNSAFE");
-    return { productId: String(product._id), productName: product.name, daily,
+    return { productId: String(product._id), productName: product.name, inventory: { stock: Number.isFinite(Number(product.stock)) && Number(product.stock) >= 0 ? Number(product.stock) : null, reorderLevel: Number.isFinite(Number(product.reorderLevel)) && Number(product.reorderLevel) >= 0 ? Number(product.reorderLevel) : 0 }, daily,
         summary: { knownQuantitySold: unsafeSum ? null : knownQuantitySold, quantityComplete: missingDates.length === 0 && partialDates.length === 0 && invalidDates.length === 0 && !unsafeSum,
             requestedDays: range.days, completedRequestedDays, usableObservedDays, missingDates, partialDates, invalidDates, ...totals },
         dataQuality: { historyAssessment: insufficient ? "INSUFFICIENT_HISTORY" : "OBSERVED_HISTORY_THRESHOLD_MET", minObservedDays: range.minObservedDays, flags,
@@ -62,7 +62,7 @@ function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Inv
     async function getHistory(ownerId, range) {
         const owner = new mongoose.Types.ObjectId(String(ownerId));
         const ids = range.productIds.map(id => new mongoose.Types.ObjectId(id));
-        const products = await ProductModel.find({ _id: { $in: ids }, user: owner }).select("_id name").limit(ids.length).maxTimeMS(MAX_TIME_MS).lean();
+        const products = await ProductModel.find({ _id: { $in: ids }, user: owner }).select("_id name stock reorderLevel").limit(ids.length).maxTimeMS(MAX_TIME_MS).lean();
         if (products.length !== ids.length)
             throw new ProcurementError("PRODUCT_NOT_FOUND", "One or more products were not found in your account. Ownerless products are excluded.", 404);
         let raw;
