@@ -98,6 +98,16 @@ Consent and opt-out handling are important parts of this module. A customer shou
 
 Explain this as an implemented integration that still requires live pairing and real-message testing in the target environment. Do not promise uninterrupted or officially supported WhatsApp Business API delivery: Baileys is a library that connects through WhatsApp Web functionality, and the connection can be affected by WhatsApp changes or account/session conditions.
 
+I. Predictive procurement and demand forecasting
+
+The predictive procurement module analyses historical sales quantities recorded in invoices. It groups the recorded sales into weekly buckets and trains a separate Ridge Regression model for each eligible product. It also calculates a four-week moving-average baseline.
+
+The model is evaluated using a chronological holdout: earlier weeks are used for training and later weeks are used to check prediction accuracy. We compare the model and baseline using Mean Absolute Error (MAE) and Weighted Absolute Percentage Error (WAPE). The application selects Ridge Regression only when it performs better than the baseline on the validation period.
+
+The module converts the selected demand forecast into a suggested replenishment quantity using the product's current stock and existing reorder level. It does not automatically create a purchase order or change stock.
+
+Be transparent about the current limitations: model fitting happens when a forecast is requested, not through a scheduled training pipeline; at least 25 consecutive weekly buckets with recorded sales are required; weeks without recorded sales are not filled with zero; stockout history, supplier lead times and incoming purchase orders are not yet included. Treat the output as a recommendation for review, not a guaranteed prediction.
+
 4. TECHNOLOGY STACK – WHAT EACH TECHNOLOGY DOES
 ------------------------------------------------
 
