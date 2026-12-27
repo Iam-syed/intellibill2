@@ -82,14 +82,19 @@ export default function CustomersPage() {
 
   useEffect(() => {
     const initialSearch = new URLSearchParams(window.location.search).get("search");
-    if (initialSearch) setSearch(initialSearch);
+    const initialSearchTimer = initialSearch
+      ? window.setTimeout(() => setSearch(initialSearch), 0)
+      : undefined;
 
     const handleGlobalSearch = (event: Event) => {
       const query = (event as CustomEvent<{ query?: string }>).detail?.query;
       if (query) setSearch(query);
     };
     window.addEventListener("intellibill:global-search", handleGlobalSearch);
-    return () => window.removeEventListener("intellibill:global-search", handleGlobalSearch);
+    return () => {
+      if (initialSearchTimer !== undefined) window.clearTimeout(initialSearchTimer);
+      window.removeEventListener("intellibill:global-search", handleGlobalSearch);
+    };
   }, []);
 
   const [showForm, setShowForm] = useState(false);
