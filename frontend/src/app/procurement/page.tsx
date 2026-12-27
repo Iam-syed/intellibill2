@@ -43,7 +43,6 @@ export default function ProcurementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [productCount, setProductCount] = useState(0);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const loadForecast = useCallback(async () => {
     setLoading(true);
@@ -86,7 +85,7 @@ export default function ProcurementPage() {
     } finally {
       setLoading(false);
     }
-  }, [horizon, refreshKey]);
+  }, [horizon]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -118,7 +117,7 @@ export default function ProcurementPage() {
               <option value={60}>Next 60 days</option>
             </select>
           </label>
-          <button type="button" className="procurement-refresh" onClick={() => setRefreshKey(value => value + 1)} disabled={loading}>
+          <button type="button" className="procurement-refresh" onClick={() => void loadForecast()} disabled={loading}>
             <RefreshCw size={15} className={loading ? "procurement-spin" : ""} /> Refresh
           </button>
         </div>
