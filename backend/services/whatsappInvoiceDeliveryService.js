@@ -6,6 +6,7 @@ const { normalizeIndianNumber } = require("../utils/whatsapp");
 const { WhatsAppError } = require("./whatsappService");
 const { renderSavedInvoicePdf } = require("./invoicePdfService");
 const { sendInvoiceDocument } = require("./whatsappInvoiceTransport");
+const baileys = require("./whatsappBaileysService");
 function invoiceEligibility(invoice, consent, { dryRun = false } = {}) {
     if (!invoice)
         return "NOT_FOUND";
@@ -29,6 +30,7 @@ function createInvoiceDeliveryService(deps = {}) {
     const db = { Invoice, Company, User, Consent, Delivery, ...deps };
     const getConfig = deps.getConfig || getInvoiceDeliveryConfig;
     const render = deps.render || renderSavedInvoicePdf, transport = deps.transport || sendInvoiceDocument;
+    const getConnection = deps.getConnection || baileys.status;
     async function snapshot(user, id) {
         const invoice = await db.Invoice.findOne({ _id: id, user }).populate("customer").lean();
         if (!invoice)
@@ -39,7 +41,9 @@ function createInvoiceDeliveryService(deps = {}) {
     async function enqueue(user, id, source = "manual") {
         const { invoice, consent } = await snapshot(user, id), config = getConfig();
         const dryRun = config.mode === "dry-run";
+        const connection = !dryRun ? await getConnection(String(user)) : null;
         const reason = invoiceEligibility(invoice, consent, { dryRun }) || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
+            || (config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const data = { user, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", mode: config.mode, source,
              };
