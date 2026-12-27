@@ -13,7 +13,6 @@ const Purchase = require("./models/Purchase");
 const SalesReturn = require("./models/SalesReturn");
 const PurchaseReturn = require("./models/PurchaseReturn");
 const Supplier = require("./models/Supplier");
-const User = require("./models/User");
 
 const marker = "[METROTECH-DEMO]";
 const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -91,21 +90,8 @@ const productRows = [
 
 async function main() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI not found in backend/.env");
-  const demoUserId = process.env.DEMO_USER_ID?.trim();
-  const demoUserEmail = process.env.DEMO_USER_EMAIL?.trim().toLowerCase();
-  if ((!demoUserId && !demoUserEmail) || (demoUserId && demoUserEmail)) {
-    throw new Error("Select exactly one active demo account using DEMO_USER_ID or DEMO_USER_EMAIL. The seed will not guess an account.");
-  }
   await mongoose.connect(process.env.MONGODB_URI);
   console.log("Connected to", mongoose.connection.name);
-  const userQuery = demoUserId
-    ? (mongoose.isValidObjectId(demoUserId) ? { _id: demoUserId, isActive: true } : null)
-    : { email: demoUserEmail, isActive: true };
-  if (!userQuery) throw new Error("DEMO_USER_ID must be a valid MongoDB ObjectId.");
-  const user = await User.findOne(userQuery).select("_id name email");
-  if (!user) throw new Error("The selected demo account was not found or is inactive. Check DEMO_USER_ID / DEMO_USER_EMAIL.");
-  const userId = user._id;
-  console.log("Assigning demo transactions to:", user.email || user.name || String(userId), `(${userId})`);
 
   // Additive and rerunnable: no collections are cleared by this script.
   await CompanySettings.findOneAndUpdate({}, { $set: {
@@ -134,7 +120,7 @@ async function main() {
     suppliers.push(await Supplier.findOneAndUpdate({name},{ $set:{
       name, phone:"0000000000", whatsappNumber:"", email:"supplier"+(i+1)+"@metrotech-demo.example.com",
       address:r[1]+" (fictional demo address)", gstNumber:r[2], creditDays:r[3],
-      isActive:true, notes:marker, ...(userId?{user:userId}:{})
+      isActive:true, notes:marker
     }},{upsert:true,new:true,runValidators:true}));
   }
 
@@ -187,7 +173,7 @@ async function main() {
       payments:paid?[{method:["bank","upi","bank","cash","upi","bank","card","upi"][i],amount:paid,reference:"DEMO-PUR-PAY-"+i,paidAt:when}]:[],
       paidAmount:paid,creditUsed:0,balanceAmount:round(total-paid),
       paymentStatus:paid>=total?"PAID":paid>0?"PARTIAL":"PENDING",dueDate:plusDays(when,30),
-      notes:marker+" Purchase "+(i+1),...(userId?{user:userId}:{})
+      notes:marker+" Purchase "+(i+1),
     }},{upsert:true,new:true,runValidators:true}));
   }
 
@@ -313,7 +299,7 @@ async function main() {
   console.log("MetroTech seed complete. Suppliers:",suppliers.length,"Customers:",customers.length,"Products:",products.length);
   console.log("Purchases:",purchases.length,"Sales invoices:",invoices.length,"Outstanding invoices:",outstandingInvoices.length,"Sales returns: 2, Purchase returns: 1, Expenses:",expenses.length);
   console.log("All demo customers received unique synthetic phone/WhatsApp placeholders. These are deliberately invalid and cannot receive WhatsApp messages.");
-  console.log("No collections were cleared. No WhatsApp contacts/consent were seeded.");
+  console.log("Demo records are shared across all authorized staff accounts. No WhatsApp contacts/consent were seeded.");
   console.log("Fictional GST details and indicative rates are not valid for tax filing.");
 }
 

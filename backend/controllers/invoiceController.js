@@ -4,6 +4,7 @@ const Customer = require("../models/Customer");
 const CompanySettings = require("../models/CompanySettings");
 const CustomerAdvance = require("../models/CustomerAdvance");
 const Ledger = require("../models/Ledger");
+const { SHOP_WORKSPACE_ID } = require("../config/workspace");
 
 const roundMoney = (value) =>
   Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -514,7 +515,6 @@ exports.createInvoice = async (req, res) => {
     // ------------------------------------------------
 
     const invoice = await Invoice.create({
-      user: req.user.id,
       invoiceNumber,
 
       customer: customer?._id,
@@ -608,7 +608,7 @@ exports.createInvoice = async (req, res) => {
     let invoiceDelivery;
     try {
       await require("../middleware/whatsappInvoiceDeliveryMiddleware").initializeInvoiceDelivery();
-      const result = await require("../services/whatsappInvoiceDeliveryService").enqueue(req.user.id, invoice._id, "automatic");
+      const result = await require("../services/whatsappInvoiceDeliveryService").enqueue(SHOP_WORKSPACE_ID, invoice._id, "automatic");
       invoiceDelivery = { queued: result.queued, code: result.code, deliveryId: result.delivery?._id };
     } catch {
       invoiceDelivery = { queued: false, code: "DELIVERY_QUEUE_UNAVAILABLE" };

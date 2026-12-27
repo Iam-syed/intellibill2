@@ -428,7 +428,6 @@ exports.createPurchase = async (req, res) => {
       notes: notes || "",
       billFileUrl: billFileUrl || "",
       billOriginalName: billOriginalName || "",
-      user: req.user?.id,
     });
 
     // --------------------------------------------------
@@ -511,13 +510,13 @@ exports.scanPurchaseBill = async (req, res) => {
       req.file.mimetype
     );
 
-    // 2. Match supplier against logged-in user's suppliers
+    // 2. Match supplier against shared shop suppliers
     const matchedSupplierResult = await matchingService.matchSupplier(
       normalized.supplier,
       req.user?.id
     );
 
-    // 3. Match items against logged-in user's products
+    // 3. Match items against shared shop products
     const matchedItems = await matchingService.matchProducts(
       normalized.items,
       req.user?.id
@@ -569,7 +568,6 @@ exports.confirmOcrPurchase = async (req, res) => {
       billOriginalName = "",
     } = req.body;
 
-    const userId = req.user?.id;
 
     // 1. Basic validation
     if (!billNumber || !billNumber.trim()) {
@@ -618,7 +616,7 @@ exports.confirmOcrPurchase = async (req, res) => {
         });
       }
 
-      // Check for existing supplier with same GSTIN or phone for this user
+      // Check for existing supplier with same GSTIN or phone in the shared shop catalogue
       const existingQuery = [];
       if (supplier.gstin) {
         existingQuery.push({ gstNumber: supplier.gstin.trim() });
@@ -631,7 +629,7 @@ exports.confirmOcrPurchase = async (req, res) => {
       if (existingQuery.length > 0) {
         existingSupplier = await Supplier.findOne({
           $and: [
-            matchingService.getUserFilter(userId),
+            matchingService.getUserFilter(),
             { $or: existingQuery },
           ],
         });
@@ -657,7 +655,6 @@ exports.confirmOcrPurchase = async (req, res) => {
           creditDays: Number(supplier.creditDays) || 0,
           notes: supplier.notes || "Created via OCR scan",
           isActive: true,
-          user: userId,
         });
         finalSupplierId = createdSupplier._id;
         finalSupplierName = createdSupplier.name;
@@ -697,10 +694,10 @@ exports.confirmOcrPurchase = async (req, res) => {
           });
         }
 
-        // Check if matching product already exists for this user
+        // Check if matching product already exists in the shared shop catalogue
         let existingProd = await Product.findOne({
           $and: [
-            matchingService.getUserFilter(userId),
+            matchingService.getUserFilter(),
             { name: new RegExp(`^${productName.trim()}$`, "i") },
           ],
         });
@@ -727,8 +724,7 @@ exports.confirmOcrPurchase = async (req, res) => {
             supplier: finalSupplierName,
             gstRate: Number(rawItem.gstRate) || 18,
             hsnCode: rawItem.hsnCode || "",
-            user: userId,
-          });
+                });
 
           productId = createdProduct._id;
           productName = createdProduct.name;

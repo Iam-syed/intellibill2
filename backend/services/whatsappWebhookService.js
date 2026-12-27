@@ -75,7 +75,7 @@ function createWebhookService(deps = {}) {
                     if (Number.isNaN(at.getTime()))
                         continue;
                     // A delayed old STOP must not override a newer recorded consent.
-                    await db.Contact.updateMany({ user: config.ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } });
+                    await db.Contact.updateMany({ workspaceId: config.ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } });
                 }
             }
         }

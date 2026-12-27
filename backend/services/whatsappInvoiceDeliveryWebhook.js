@@ -65,7 +65,7 @@ function createInvoiceWebhook(deps = {}) {
                     if (!recipient || !config.ownerId || !Number.isFinite(seconds) || seconds <= 0 || seconds > 8640000000000)
                         continue;
                     const at = new Date(seconds * 1000);
-                    await db.Consent.updateMany({ user: config.ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } });
+                    await db.Consent.updateMany({ workspaceId: config.ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } });
                 }
             }
         }
