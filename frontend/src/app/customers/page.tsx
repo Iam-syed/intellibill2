@@ -227,6 +227,7 @@ export default function CustomersPage() {
   function openAddForm() {
     setEditingCustomer(null);
     setForm(emptyForm);
+    setInvalidFields({});
     setError("");
     setSuccess("");
     setShowForm(true);
@@ -234,6 +235,7 @@ export default function CustomersPage() {
 
   function openEditForm(customer: Customer) {
     setEditingCustomer(customer);
+    setInvalidFields({});
 
     setForm({
       name: customer.name || "",
@@ -265,13 +267,13 @@ export default function CustomersPage() {
       { key: "name", value: form.name, message: "Customer name is required." },
       { key: "phone", value: form.phone, message: "Phone number is required." },
     ] as const;
-    const missingField = requiredFields.find((field) => !field.value.trim());
+    const missingFields = requiredFields.filter((field) => !field.value.trim());
 
-    if (missingField) {
-      setInvalidFields({ [missingField.key]: true });
-      setError(missingField.message);
+    if (missingFields.length) {
+      setInvalidFields(Object.fromEntries(missingFields.map((field) => [field.key, true])));
+      setError(missingFields[0].message);
       window.requestAnimationFrame(() => {
-        const input = document.getElementById(`customer-${missingField.key}`);
+        const input = document.getElementById(`customer-${missingFields[0].key}`);
         input?.scrollIntoView({ behavior: "smooth", block: "center" });
         input?.focus();
       });
@@ -625,6 +627,7 @@ export default function CustomersPage() {
                     id="customer-name"
                     type="text"
                     className={invalidFields.name ? "customers-input-invalid" : ""}
+                    style={invalidFields.name ? { borderColor: "#dc2626", boxShadow: "0 0 0 1px #dc2626" } : undefined}
                     aria-invalid={!!invalidFields.name}
                     value={form.name}
                     onChange={(event) => {
@@ -643,6 +646,7 @@ export default function CustomersPage() {
                     id="customer-phone"
                     type="tel"
                     className={invalidFields.phone ? "customers-input-invalid" : ""}
+                    style={invalidFields.phone ? { borderColor: "#dc2626", boxShadow: "0 0 0 1px #dc2626" } : undefined}
                     aria-invalid={!!invalidFields.phone}
                     value={form.phone}
                     onChange={(event) => {
