@@ -27,6 +27,8 @@ const customerSchema = new mongoose.Schema(
     gstNumber: {
       type: String,
     },
+
+    isActive: { type: Boolean, default: true },
   },
   {
     timestamps: true,
