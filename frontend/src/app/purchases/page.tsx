@@ -149,6 +149,11 @@ export default function PurchasesPage() {
 
   const [search, setSearch] = useState("");
 
+  useEffect(() => {
+    const initialSearch = searchParams.get("search");
+    if (initialSearch) setSearch(initialSearch);
+  }, [searchParams]);
+
   // =====================================================
   // PURCHASE DETAILS
   // =====================================================
