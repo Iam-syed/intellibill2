@@ -513,13 +513,11 @@ exports.scanPurchaseBill = async (req, res) => {
     // 2. Match supplier against shared shop suppliers
     const matchedSupplierResult = await matchingService.matchSupplier(
       normalized.supplier,
-      req.user?.id
     );
 
     // 3. Match items against shared shop products
     const matchedItems = await matchingService.matchProducts(
       normalized.items,
-      req.user?.id
     );
 
     return res.status(200).json({
@@ -916,7 +914,6 @@ exports.confirmOcrPurchase = async (req, res) => {
       notes: notes || "",
       billFileUrl: billFileUrl || "",
       billOriginalName: billOriginalName || "",
-      user: userId,
     });
 
     // 7. Ledger Entries

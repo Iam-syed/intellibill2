@@ -65,7 +65,7 @@ exports.invoices = safe(async (req, res) => {
     const page = pageNumber(req.query.page);
     if (!page)
         return res.status(400).json({ success: false, message: "Invalid page." });
-    const filter = { workspaceId: SHOP_WORKSPACE_ID, balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
+    const filter = { balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
     const invoices = await Invoice.find(filter).select("invoiceNumber customer customerName balanceAmount dueDate status cancelledAt paymentStatus").populate("customer", "name whatsappNumber").sort({ _id: -1 }).skip((page - 1) * 50).limit(50).lean();
     const contacts = await Contact.find({ workspaceId: SHOP_WORKSPACE_ID, customer: { $in: invoices.map((i) => i.customer?._id).filter(Boolean) } }).lean();
     const map = new Map(contacts.map((c) => [String(c.customer), c]));

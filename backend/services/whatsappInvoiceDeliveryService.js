@@ -87,7 +87,7 @@ function createInvoiceDeliveryService(deps = {}) {
             const invoiceVersion = String(invoice.updatedAt), customerSnapshot = JSON.stringify(invoice.customer);
             await db.Delivery.updateOne({ _id: job._id }, { $set: { pdf: generated.pdf, filename: generated.filename, pdfSha256: crypto.createHash("sha256").update(generated.pdf).digest("hex"), invoiceUpdatedAt: invoice.updatedAt, recipient } });
             const beforeSend = async () => {
-                const latest = await snapshot(job.user, job.invoice);
+                const latest = await snapshot(job.workspaceId, job.invoice);
                 const blocked = invoiceEligibility(latest.invoice, latest.consent, { dryRun: config.mode === "dry-run" });
                 if (blocked)
                     throw new WhatsAppError(blocked, blocked.replaceAll("_", " "));
