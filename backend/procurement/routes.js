@@ -5,10 +5,27 @@ const { createVerifyOwner } = require("./auth");
 const { parseHistoryQuery, ProcurementError, shiftDay, todayIST } = require("./validation");
 const { getHistory } = require("./demandHistoryService");
 const { forecastProducts } = require("./forecastService");
+const Product = require("../models/Product");
 
 function createProcurementRouter({ history = getHistory, forecast = forecastProducts, verifyOwner = createVerifyOwner(), now = () => new Date() } = {}) {
     const router = express.Router();
     router.use(protect, authorize(P.PRODUCTS_VIEW), verifyOwner);
+
+    router.get("/products", async (req, res) => {
+        res.set("Cache-Control", "no-store");
+        try {
+            const products = await Product.find({ user: req.procurementOwnerId })
+                .select("_id name")
+                .sort({ createdAt: -1 })
+                .limit(1000)
+                .maxTimeMS(3000)
+                .lean();
+            return res.json({ success: true, products });
+        }
+        catch {
+            return res.status(503).json({ success: false, code: "PRODUCT_LIST_UNAVAILABLE", message: "Account products are temporarily unavailable." });
+        }
+    });
 
     const retrieve = single => async (req, res) => {
         res.set("Cache-Control", "no-store");
