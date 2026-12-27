@@ -17,6 +17,7 @@ IntelliBill is a GST-enabled billing and ERP application for wholesalers, distri
 - Multiple payment methods, including cash, UPI, bank transfer, and card.
 - Customer advances and automatic advance adjustment.
 - Invoice editing, outstanding tracking, and sales-return backend support.
+- Sales history filters for All Time, This Month, and custom date ranges, combinable with the All Sales/Pending status filter.
 
 ### Purchases and suppliers
 - Purchase bills linked to suppliers and the shared product catalogue.
