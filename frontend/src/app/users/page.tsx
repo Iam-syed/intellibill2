@@ -21,6 +21,7 @@ export default function UsersPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<Role>("staff");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -293,7 +294,13 @@ export default function UsersPage() {
             <input style={field} type="email" name="new-user-email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} required />
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Temporary password
-            <input style={field} type="password" name="new-user-password" autoComplete="new-password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} required />
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <input style={{ ...field, flex: 1, minWidth: 0 }} type={showPassword ? "text" : "password"} name="new-user-password" autoComplete="new-password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} required />
+              <button type="button" onClick={() => setShowPassword(visible => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}
+                style={{ flexShrink: 0, padding: "10px 12px", border: "1px solid var(--border, #d1d5db)", borderRadius: 8, background: "var(--background, #fff)", color: "inherit", cursor: "pointer", fontSize: 13 }}>
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Role
             <select style={field} value={role} onChange={e => setRole(e.target.value as Role)}>
