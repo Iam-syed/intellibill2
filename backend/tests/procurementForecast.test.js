@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
     forecastProducts, fitRidge, metrics, MIN_TRAINING_WEEKS,
-    MIN_STATISTICAL_WEEKS, MIN_SIMPLE_WEEKS, buildWeeklySeries
+    MIN_STATISTICAL_WEEKS, MIN_FORECAST_WEEKS, buildWeeklySeries
 } = require("../procurement/forecastService");
 
 function productWithSeries(weekCount = 30) {
@@ -26,13 +26,13 @@ function productWithSeries(weekCount = 30) {
     };
 }
 
-test("25+ usable weeks run Ridge Regression and compare it with a chronological baseline", () => {
+test("25+ usable weeks use Ridge Regression with chronological holdout validation", () => {
     const result = forecastProducts([productWithSeries()], 30).products[0];
     assert.equal(result.status, "FORECAST_READY");
     assert.equal(result.model.trained, true);
-    assert.ok(["RIDGE_REGRESSION", "MOVING_AVERAGE"].includes(result.selectedMethod));
+    assert.equal(result.selectedMethod, "RIDGE_REGRESSION");
     assert.ok(result.accuracy.ridgeRegression.mae >= 0);
-    assert.ok(result.accuracy.movingAverage.mae >= 0);
+    assert.equal(result.accuracy.movingAverage, undefined);
     assert.equal(result.confidence, "VALIDATED");
     assert.ok(result.weeklyForecast.length >= 4);
     assert.ok(Number.isFinite(result.forecast));
@@ -48,20 +48,19 @@ test("8–24 usable weeks use weighted moving average without claiming ML accura
     assert.equal(result.accuracy, null);
     assert.equal(result.observedSalesWeeks, 16);
     assert.ok(Number.isFinite(result.forecast));
+    assert.equal(result.baseline, undefined);
 });
 
-test("3–7 usable weeks use a low-confidence recent average without ML accuracy", () => {
+test("3–7 usable weeks remain insufficient; no recent-average fallback is generated", () => {
     const result = forecastProducts([productWithSeries(5)], 7).products[0];
-    assert.equal(result.status, "FORECAST_READY");
-    assert.equal(result.selectedMethod, "RECENT_AVERAGE");
-    assert.equal(result.confidence, "LOW");
-    assert.equal(result.model.trained, false);
-    assert.equal(result.accuracy, null);
-    assert.ok(Number.isFinite(result.forecast));
+    assert.equal(result.status, "INSUFFICIENT_DATA");
+    assert.equal(result.selectedMethod, null);
+    assert.equal(result.forecast, null);
+    assert.equal(result.recommendation, null);
 });
 
-test("fewer than three usable weeks remain insufficient", () => {
-    const result = forecastProducts([productWithSeries(MIN_SIMPLE_WEEKS - 1)], 15).products[0];
+test("fewer than eight usable weeks remain insufficient", () => {
+    const result = forecastProducts([productWithSeries(MIN_FORECAST_WEEKS - 1)], 15).products[0];
     assert.equal(result.status, "INSUFFICIENT_DATA");
     assert.equal(result.forecast, null);
     assert.equal(result.recommendation, null);
@@ -118,8 +117,8 @@ test("unsupported forecast horizons are rejected", () => {
     assert.throws(() => forecastProducts([], 10), /horizon must be 7, 15, 30 or 60/);
 });
 
-test("tier thresholds remain explicit and ordered", () => {
+test("only the two approved forecasting tiers are enabled", () => {
     assert.equal(MIN_TRAINING_WEEKS, 25);
     assert.equal(MIN_STATISTICAL_WEEKS, 8);
-    assert.equal(MIN_SIMPLE_WEEKS, 3);
+    assert.equal(MIN_FORECAST_WEEKS, 8);
 });
