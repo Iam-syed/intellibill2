@@ -75,7 +75,7 @@ function createInvoiceDeliveryService(deps = {}) {
             const config = getConfig();
             if (config.mode !== job.mode)
                 throw new WhatsAppError("MODE_CHANGED", "Delivery mode changed. This job will not be sent.");
-                        const { invoice, consent } = await snapshot(job.workspaceId, job.invoice);
+            const { invoice, consent } = await snapshot(job.workspaceId, job.invoice);
             const normalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
             const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
             const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run", allowInvalidNumberSimulation: testSimulationOnly });
