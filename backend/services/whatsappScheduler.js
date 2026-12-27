@@ -6,6 +6,7 @@ const { getWhatsAppConfig } = require("../config/whatsapp");
 const { weeklySlot, weekKey } = require("../utils/whatsapp");
 const { attempt } = require("./whatsappReminderService");
 const { reconcile } = require("./whatsappWebhookService");
+const baileys = require("./whatsappBaileysService");
 function createScheduler(deps = {}) {
     const db = { Settings, Invoice, Reminder, User, ...deps };
     const send = deps.attempt || attempt;
@@ -25,6 +26,8 @@ function createScheduler(deps = {}) {
             let budget = 20;
             for (const setting of settings) {
                 if (!weeklySlot(setting, now))
+                    continue;
+                if (config.mode !== "dry-run" && !((await baileys.status(String(setting.user))).connected))
                     continue;
                 if (!await db.User.exists({ _id: setting.user }))
                     continue;
