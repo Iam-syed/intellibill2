@@ -1,7 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
-const uri = process.env.WHATSAPP_TEST_MONGODB_URI;\nconst { SHOP_WORKSPACE_ID } = require('../config/workspace');
+const uri = process.env.WHATSAPP_TEST_MONGODB_URI;
+const { SHOP_WORKSPACE_ID } = require('../config/workspace');
 // This suite never loads .env, never connects to the application database, and never calls Meta.
 // It runs only against the disposable, dedicated local test database below.
 test('isolated MongoDB: shared workspace visibility, unique dispatch claims, consent, webhook persistence and payment stop', { skip: !uri }, async () => {

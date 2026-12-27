@@ -1,7 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
-const uri = process.env.WHATSAPP_INVOICE_TEST_MONGODB_URI;\nconst { SHOP_WORKSPACE_ID } = require('../config/workspace');
+const uri = process.env.WHATSAPP_INVOICE_TEST_MONGODB_URI;
+const { SHOP_WORKSPACE_ID } = require('../config/workspace');
 test('isolated MongoDB/HTTP: automatic PDF queue, private attachment, manual dedupe and shared webhook compatibility', { skip: !uri }, async () => {
     assert.equal(uri, 'mongodb://127.0.0.1:27140/intellibill_invoice_delivery_test');
     const User = require('../models/User'), Customer = require('../models/Customer'), Invoice = require('../models/Invoice'), Product = require('../models/Product'), Company = require('../models/CompanySettings');
@@ -18,8 +19,6 @@ test('isolated MongoDB/HTTP: automatic PDF queue, private attachment, manual ded
         await mongoose.connection.dropDatabase();
         await Promise.all([User, Customer, Invoice, Product, Company, Consent, Delivery, Event, Reminder, ReminderEvent].map(async (m) => { await m.init(); await m.createIndexes(); }));
         const user = await User.create({ name: 'Invoice test owner', email: 'invoice@example.invalid', password: 'TEST_ONLY' }), other = await User.create({ name: 'Other', email: 'other@example.invalid', password: 'TEST_ONLY' });
-        envBefore.WHATSAPP_OWNER_ID = process.env.WHATSAPP_OWNER_ID;
-        process.env.WHATSAPP_OWNER_ID = String(user._id);
         const customer = await Customer.create({ name: 'PDF Buyer', phone: '9876543210', whatsappNumber: '9876543210', gstNumber: '29AAAAA0000A1Z5' });
         const product = await Product.create({ name: 'Soap', category: 'Test', price: 30, stock: 5, gstRate: 5, });
         await Company.create({ companyName: 'PDF Test Business', currentInvoiceNumber: 1, financialYear: '2026-27' });

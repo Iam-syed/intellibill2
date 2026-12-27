@@ -42,7 +42,7 @@ function publicConnection(config) {
         templateLanguage: config.templateLanguage,
         note: config.mode === "dry-run"
             ? "Dry run only. No WhatsApp messages leave IntelliBill."
-            : "Connect an owner's WhatsApp account by scanning the QR code. Live sending also requires the server sending flag.",
+            : "Connect the shop WhatsApp account by scanning the QR code. Live sending also requires the server sending flag.",
     };
 }
 module.exports = { getWhatsAppConfig, publicConnection };

@@ -17,7 +17,7 @@ const safe = (handler) => async (req, res) => {
     }
     catch (error) {
         if (error.code === "NOT_FOUND")
-            return res.status(404).json({ success: false, message: "Invoice not found in your account." });
+            return res.status(404).json({ success: false, message: "Invoice not found in this shop." });
         res.status(503).json({ success: false, message: "Reminder operation could not complete. Check history before retrying." });
     }
 };
@@ -87,7 +87,7 @@ exports.consent = safe(async (req, res) => {
     const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber) || existing?.recipient;
     if (!recipient)
         return res.status(400).json({ success: false, message: "Set a valid customer WhatsApp number in Customers first." });
-    const update = { recipient, optedIn: b.optedIn, consentSource: b.optedIn ? b.consentSource.trim() : "Owner recorded opt-out", ...(b.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) };
+    const update = { recipient, optedIn: b.optedIn, consentSource: b.optedIn ? b.consentSource.trim() : "Staff recorded opt-out", ...(b.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) };
     const contact = await Contact.findOneAndUpdate({ workspaceId: SHOP_WORKSPACE_ID, customer: req.params.customerId }, { $set: update, ...(b.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
     res.json({ success: true, contact });
 });

@@ -43,7 +43,7 @@ exports.consent = safe(async (req, res) => {
     const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber) || (!body.optedIn ? existing?.recipient : null);
     if (!recipient)
         return res.status(422).json({ success: false, message: "Set a valid customer WhatsApp number first." });
-    await Consent.findOneAndUpdate({ workspaceId: SHOP_WORKSPACE_ID, customer: invoice.customer._id }, { $set: { recipient, optedIn: body.optedIn, consentSource: body.optedIn ? body.consentSource.trim() : "Owner recorded opt-out", ...(body.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) }, ...(body.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
+    await Consent.findOneAndUpdate({ workspaceId: SHOP_WORKSPACE_ID, customer: invoice.customer._id }, { $set: { recipient, optedIn: body.optedIn, consentSource: body.optedIn ? body.consentSource.trim() : "Staff recorded opt-out", ...(body.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) }, ...(body.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
     res.json({ success: true });
 });
 exports.pdf = safe(async (req, res) => {
