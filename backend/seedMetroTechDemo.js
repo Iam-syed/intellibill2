@@ -128,8 +128,7 @@ async function main() {
     const supplier=suppliers[r[7]];
     products.push(await Product.findOneAndUpdate({name:r[0]},{ $set:{
       name:r[0],category:r[1],price:round(r[2]*(1+r[3]/100)),stock:r[5],
-      reorderLevel:r[6],supplier:supplier.name,gstRate:r[3],hsnCode:r[4],
-      ...(userId?{user:userId}:{})
+      reorderLevel:r[6],supplier:supplier.name,gstRate:r[3],hsnCode:r[4]
     }},{upsert:true,new:true,runValidators:true}));
   }
 
