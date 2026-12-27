@@ -8,6 +8,7 @@ const { getInvoiceDeliveryConfig } = require("../config/whatsappInvoiceDelivery"
 const { normalizeIndianNumber, signatureValid } = require("../utils/whatsapp");
 const { initializeInvoiceDelivery } = require("../middleware/whatsappInvoiceDeliveryMiddleware");
 const { initializeWhatsApp } = require("../middleware/whatsappMiddleware");
+const baileys = require("../services/whatsappBaileysService");
 const validId = value => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const safe = handler => async (req, res) => {
     try {
@@ -23,12 +24,12 @@ exports.details = safe(async (req, res) => {
     const { invoice, consent } = await service.snapshot(req.user.id, req.params.invoiceId);
     const config = getInvoiceDeliveryConfig();
     res.json({ success: true, invoice, settings: await Company.findOne().lean(), consent: consent ? { optedIn: consent.optedIn, optedOutAt: consent.optedOutAt, consentSource: consent.consentSource, numberMatches: consent.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null,
-        mode: config.mode, sendingEnabled: config.sendingEnabled, assignedToAccount: config.mode === "dry-run" || config.ownerId === String(req.user.id), ineligibleReason: service.invoiceEligibility(invoice, consent),
+        mode: config.mode, sendingEnabled: config.sendingEnabled, assignedToAccount: true, whatsapp: await baileys.status(String(req.user.id)), ineligibleReason: service.invoiceEligibility(invoice, consent),
         deliveries: await Delivery.find({ user: req.user.id, invoice: req.params.invoiceId }).select("-dedupeKey -phoneNumberId -businessAccountId").sort({ createdAt: -1 }).limit(20).lean() });
 });
 exports.send = safe(async (req, res) => {
     const result = await service.enqueue(req.user.id, req.params.invoiceId, "manual");
-    res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message: result.queued ? "Invoice PDF delivery queued. Dry runs do not contact Meta." : result.code });
+    res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message: result.queued ? "Invoice PDF delivery queued. Dry runs do not send a WhatsApp message." : result.code });
 });
 exports.consent = safe(async (req, res) => {
     const { invoice } = await service.snapshot(req.user.id, req.params.invoiceId);
