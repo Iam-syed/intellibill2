@@ -97,8 +97,8 @@ export default function SuppliersPage() {
       : undefined;
 
     const handleGlobalSearch = (event: Event) => {
-      const query = (event as CustomEvent<{ query?: string }>).detail?.query;
-      if (query) setSearch(query);
+      const query = (event as CustomEvent<{ query?: string }>).detail?.query || "";
+      setSearch(query);
     };
     window.addEventListener("intellibill:global-search", handleGlobalSearch);
     return () => {
@@ -443,15 +443,6 @@ export default function SuppliersPage() {
               </p>
             </div>
 
-            <div className="customers-search">
-              <span>⌕</span>
-              <input
-                type="search"
-                placeholder="Search suppliers..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
           </div>
 
           {loading ? (
