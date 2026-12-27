@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
     forecastProducts, fitRidge, metrics, MIN_TRAINING_WEEKS,
-    MIN_STATISTICAL_WEEKS, MIN_FORECAST_WEEKS, buildWeeklySeries
+    MIN_FORECAST_WEEKS, buildWeeklySeries
 } = require("../procurement/forecastService");
 
 function productWithSeries(weekCount = 30) {
@@ -27,7 +27,7 @@ function productWithSeries(weekCount = 30) {
 }
 
 test("25+ usable weeks use Ridge Regression with chronological holdout validation", () => {
-    const result = forecastProducts([productWithSeries()], 30).products[0];
+    const result = forecastProducts([productWithSeries(25)], 30).products[0];
     assert.equal(result.status, "FORECAST_READY");
     assert.equal(result.model.trained, true);
     assert.equal(result.selectedMethod, "RIDGE_REGRESSION");
@@ -49,14 +49,6 @@ test("8–24 usable weeks use weighted moving average without claiming ML accura
     assert.equal(result.observedSalesWeeks, 16);
     assert.ok(Number.isFinite(result.forecast));
     assert.equal(result.baseline, undefined);
-});
-
-test("3–7 usable weeks remain insufficient; no recent-average fallback is generated", () => {
-    const result = forecastProducts([productWithSeries(5)], 7).products[0];
-    assert.equal(result.status, "INSUFFICIENT_DATA");
-    assert.equal(result.selectedMethod, null);
-    assert.equal(result.forecast, null);
-    assert.equal(result.recommendation, null);
 });
 
 test("fewer than eight usable weeks remain insufficient", () => {
@@ -117,8 +109,16 @@ test("unsupported forecast horizons are rejected", () => {
     assert.throws(() => forecastProducts([], 10), /horizon must be 7, 15, 30 or 60/);
 });
 
-test("only the two approved forecasting tiers are enabled", () => {
+test("the exact 8-week and 24-week boundaries use Weighted Moving Average", () => {
+    for (const weeks of [8, 24]) {
+        const result = forecastProducts([productWithSeries(weeks)], 7).products[0];
+        assert.equal(result.status, "FORECAST_READY");
+        assert.equal(result.selectedMethod, "WEIGHTED_MOVING_AVERAGE");
+        assert.equal(result.observedSalesWeeks, weeks);
+    }
+});
+
+test("the only forecast thresholds are 25 weeks for Ridge and 8 weeks for WMA", () => {
     assert.equal(MIN_TRAINING_WEEKS, 25);
-    assert.equal(MIN_STATISTICAL_WEEKS, 8);
     assert.equal(MIN_FORECAST_WEEKS, 8);
 });
