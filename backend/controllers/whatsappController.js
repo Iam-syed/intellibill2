@@ -97,7 +97,7 @@ exports.sendReminder = safe(async (req, res) => {
     if (!validId(req.params.invoiceId))
         return res.status(400).json({ success: false, message: "Invalid invoice ID." });
     const result = await attempt(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
-    res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
+    res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? result.reminder?.mode === "test" ? "Test simulation recorded. No WhatsApp message was sent." : "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
 });
 exports.history = safe(async (req, res) => {
     const page = pageNumber(req.query.page);
