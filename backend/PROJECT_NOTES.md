@@ -1091,3 +1091,10 @@ PHASE 12  Testing & Production    🔴 Pending
 - Removed the secondary search input beside the Supplier Directory heading.
 - Supplier filtering now uses the contextual topbar search only; the existing list filter remains connected to that input, including clearing the query.
 - No API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
+
+
+## 2026-12-27 — Consolidate page search into the contextual topbar
+- Customers, Suppliers, Inventory and Purchases now use the shared topbar search as their only text-search input; removed the duplicate directory/table search fields from Customers, Inventory and Purchases (Supplier's duplicate was already removed).
+- Fixed Customers and Inventory event listeners so an empty topbar query clears the active filter and restores the complete list. Suppliers and Purchases already accept empty queries.
+- Existing page-specific filtering remains in place: customer contact/GST/address fields, supplier contact/GST fields, product fields combined with category/stock filters, and purchase bill/supplier/status fields.
+- No backend/API/database/migration/seed changes. Frontend lint/build and interactive browser verification are pending.
