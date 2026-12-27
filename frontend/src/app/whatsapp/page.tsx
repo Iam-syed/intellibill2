@@ -22,6 +22,7 @@ type Connection = {
     templateLanguage: string;
     provider?: string;
     connected?: boolean;
+    hasSession?: boolean;
     connectionStatus?: string;
     phoneNumber?: string | null;
     qrCode?: string | null;
@@ -186,9 +187,9 @@ export default function WhatsAppPage() {
           <div><span>Sending mode</span><strong>{dryRun ? "Dry run" : connection.sendingEnabled ? connection.mode : "Disabled"}</strong></div>
         </div>
         <div className={styles.formFooter}>
-          <button disabled={!!busy || connection.connected} onClick={() => void action("connect", async () => { const result = await api<{message:string}>("/connect", { method: "POST", body: "{}" }); setNotice(result.message); })}>Connect WhatsApp / Show QR</button>
-          <button className={styles.subtle} disabled={!!busy || !connection.connected} onClick={() => void action("disconnect", async () => { await api("/disconnect", { method: "POST", body: "{}" }); setNotice("WhatsApp disconnected. Saved session can be reconnected."); })}>Disconnect</button>
-          <button className={styles.subtle} disabled={!!busy || (!connection.connected && connection.connectionStatus === "disconnected")} onClick={() => { if (window.confirm("Log out this linked WhatsApp session and remove its saved credentials from this server?")) void action("logout", async () => { await api("/logout", { method: "POST", body: "{}" }); setNotice("WhatsApp session logged out."); }); }}>Logout</button>
+          <button disabled={!!busy || connection.connected || connection.connectionStatus === "connecting"} onClick={() => void action("connect", async () => { const result = await api<{message:string}>("/connect", { method: "POST", body: "{}" }); setNotice(result.message); })}>Connect WhatsApp / Show QR</button>
+          <button className={styles.subtle} disabled={!!busy || (!connection.connected && connection.connectionStatus !== "connecting")} onClick={() => void action("disconnect", async () => { await api("/disconnect", { method: "POST", body: "{}" }); setNotice("WhatsApp disconnected. Saved session can be reconnected."); })}>Disconnect</button>
+          <button className={styles.subtle} disabled={!!busy || !connection.hasSession} onClick={() => { if (window.confirm("Log out this linked WhatsApp session and remove its saved credentials from this server?")) void action("logout", async () => { await api("/logout", { method: "POST", body: "{}" }); setNotice("WhatsApp session logged out."); }); }}>Logout</button>
         </div>
         {connection.qrCode && <div className={styles.consent} style={{textAlign:"center"}}>
           <p><strong>Scan this QR code using WhatsApp → Linked devices → Link a device.</strong></p>
@@ -225,7 +226,7 @@ export default function WhatsAppPage() {
             <label className={styles.checkbox}><input type="checkbox" checked={!!consentConfirmed[customerId]} onChange={e => setConsentConfirmed({ ...consentConfirmed, [customerId]: e.target.checked })}/> Customer explicitly agreed to payment reminders</label>
             <input aria-label={`Consent source for ${invoice.customer?.name}`} maxLength={300} placeholder="Consent source and date" value={consentSources[customerId] || ""} onChange={e => setConsentSources({ ...consentSources, [customerId]: e.target.value })}/>
             <button className={styles.subtle} disabled={!!busy || !invoice.customer?.whatsappNumber} onClick={() => void consent(invoice, true)}>Record consent</button></div>)}</td>
-          <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && (!connection?.sendingEnabled || !connection.assignedToAccount))} onClick={() => {
+          <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && (!connection?.connected || !connection?.sendingEnabled || !connection.assignedToAccount))} onClick={() => {
                         if (!dryRun && !window.confirm(`Send a real ${connection?.mode} WhatsApp reminder to ${invoice.customer?.whatsappNumber}?`))
                             return;
                         void action(invoice._id, async () => { const response = await api<{
@@ -237,7 +238,7 @@ export default function WhatsAppPage() {
     </section>
     <section className={styles.card}>
       <div className={styles.sectionTitle}><h2>Reminder history</h2><span className={styles.muted}>{historyTotal} attempts</span></div>
-      <p className={styles.muted}>A dry run never means sent. “Accepted” means Meta accepted a request; sent, delivered, and read require signed webhook events. Uncertain attempts are not automatically retried.</p>
+      <p className={styles.muted}>A dry run never means sent. “Accepted” means the linked WhatsApp session accepted the message; sent, delivered, and read are updated from Baileys message events when available. Uncertain attempts are not automatically retried.</p>
       {!reminders.length ? <div className={styles.empty}>No reminder attempts recorded.</div> : <div className={styles.tableWrap}><table><thead><tr><th>Invoice / recipient</th><th>Amount / mode</th><th>Outcome / delivery</th><th>Recorded</th></tr></thead><tbody>{reminders.map(reminder => <tr key={reminder._id}>
         <td><strong>{reminder.invoiceNumber}</strong><span>{reminder.recipient || "No valid recipient"}</span></td><td><strong>{currency(reminder.outstandingAmount)}</strong><span>{reminder.mode} · {reminder.source}</span></td>
         <td><span className={styles.badge}>{reminder.outcome === "simulated" ? "Dry run — not sent" : reminder.outcome === "uncertain" ? "Uncertain — reconcile" : `${reminder.outcome} / ${reminder.status}`}</span>{reminder.messageId && <small className={styles.messageId}>{reminder.messageId}</small>}{reminder.error && <small className={styles.reason}>{reminder.error.code}: {reminder.error.message}</small>}</td><td>{date(reminder.createdAt)}</td></tr>)}</tbody></table></div>}
