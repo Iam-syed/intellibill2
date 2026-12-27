@@ -88,6 +88,18 @@ test('valid days preserve quantities and source counts, with gaps and threshold 
     assert.equal(result.dataQuality.forecastReadiness, 'NOT_EVALUATED');
     assert.ok(result.dataQuality.flags.includes('MISSING_DATES_NOT_ZERO_FILLED'));
 });
+test('isolated procurement demo fixtures contribute to forecasts without becoming invoice counts', () => {
+    const result = formatProductHistory(product, null, range(), [
+        { dateKey: '2026-11-01', quantitySold: 7 },
+        { dateKey: '2026-11-03', quantitySold: 4 }
+    ]);
+    assert.deepEqual(result.daily.map(d => d.quantitySold), [7, null, 4]);
+    assert.deepEqual(result.daily.map(d => d.observation), ['observed', 'missing', 'observed']);
+    assert.equal(result.summary.demoFixtureCount, 2);
+    assert.equal(result.summary.sourceInvoiceCount, 0);
+    assert.ok(result.dataQuality.flags.includes('DEMO_FORECAST_FIXTURES_INCLUDED'));
+    assert.equal(result.dataQuality.demoFixturesIncluded, true);
+});
 test('invalid and mixed lines are distinguished instead of claiming complete daily quantities', () => {
     const result = formatProductHistory(product, { daily: [daily('2026-11-01', { quantitySold: 0, validItemCount: 0, invalidItemCount: 1 }), daily('2026-11-02', { quantitySold: 4, validItemCount: 1, invalidItemCount: 1 })] }, range());
     assert.equal(result.daily[0].quantitySold, null);
