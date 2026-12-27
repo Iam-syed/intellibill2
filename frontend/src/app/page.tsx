@@ -905,9 +905,7 @@ export default function DashboardPage() {
 
             <button
               className="ib-link"
-              onClick={() =>
-                router.push("/inventory?add=1")
-              }
+              onClick={() => router.push("/inventory")}
             >
               Inventory →
             </button>
