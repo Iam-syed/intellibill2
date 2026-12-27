@@ -1,9 +1,7 @@
 const { getWhatsAppConfig } = require("../config/whatsapp");
 const { normalizeIndianNumber } = require("../utils/whatsapp");
 const baileys = require("./whatsappBaileysService");
-class WhatsAppError extends Error {
-    constructor(code, message, uncertain = false) { super(message); this.code = String(code); this.uncertain = uncertain; }
-}
+const { WhatsAppError } = require("./whatsappError");
 function buildReminderText(values) {
     const [customer, business, invoice, outstanding, dueDate] = values.map(value => String(value || "").replace(/[\r\n\t]+/g, " ").slice(0, 300));
     return [
