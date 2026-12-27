@@ -29,7 +29,7 @@ function matches(row, q) {
     });
 }
 function harness(options = {}) {
-    let current = invoice(), currentContact = contact(), currentSettings = settings(), reads = 0, sends = 0;
+    let current = invoice(), currentContact = contact(), currentSettings = settings(), reads = 0, sends = 0, lastPayload = null;
     const records = [];
     const Invoice = { findOne(q) { assert.deepEqual(Object.keys(q).sort(), ['_id', 'user']); reads++; if (options.payBeforeDispatch && reads > 1)
             current.balanceAmount = 0; return query(q.user === current.user && q._id === current._id ? current : null); } };
@@ -38,10 +38,10 @@ function harness(options = {}) {
     const Reminder = { async create(data) { if (data.dedupeKey && records.some(r => r.dedupeKey === data.dedupeKey))
             throw Object.assign(new Error('duplicate'), { code: 11000 }); const record = { ...data, _id: String(records.length + 1).padStart(24, '0'), save: async () => { } }; records.push(record); return record; }, async updateOne(q, update) { const row = records.find(r => matches(r, q)); if (row)
             Object.assign(row, update.$set); }, findOne(q) { return query(records.find(r => matches(r, q)) || null); } };
-    const service = createReminderService({ Invoice, Contact, Settings, Reminder, getConfig: () => options.config || config, now: () => NOW, sendTemplate: async (payload) => { sends++; if (options.onSend)
+    const service = createReminderService({ Invoice, Contact, Settings, Reminder, getConfig: () => options.config || config, now: () => NOW, sendTemplate: async (payload) => { sends++; lastPayload = payload; if (options.onSend)
             await options.onSend(records[0], payload); if (options.sendError)
             throw options.sendError; return options.config?.mode === 'dry-run' ? { simulated: true } : { simulated: false, messageId: 'wamid.MOCK_ONLY' }; } });
-    return { service, records, get sends() { return sends; }, current, currentContact, currentSettings };
+    return { service, records, get sends() { return sends; }, get lastPayload() { return lastPayload; }, current, currentContact, currentSettings };
 }
 test('Indian mobile normalization accepts local, +91 and leading zero formats', () => {
     for (const number of ['9876543210', '+91 98765-43210', '09876543210', '919876543210'])
@@ -87,36 +87,41 @@ test('test mode requires all configuration and a recipient allowlist', () => {
     assert.equal(getWhatsAppConfig({ ...env, WHATSAPP_TEST_RECIPIENTS: '+919876543210' }).sendingEnabled, true);
     assert.equal(getWhatsAppConfig({ ...env, WHATSAPP_TEST_RECIPIENTS: '919876543210', WHATSAPP_API_VERSION: '../../x' }).sendingEnabled, false);
 });
-test('dry-run never calls HTTP and never invents a message ID', async () => {
+test('dry-run never calls the linked WhatsApp sender or invents a message ID', async () => {
     let calls = 0;
-    const result = await sendTemplate({ recipient: '919876543210', values: [], callbackId: ID }, { config: { ...config, mode: 'dry-run' }, fetchImpl: async () => { calls++; throw Error('Unexpected network'); } });
+    const result = await sendTemplate({ ownerId: USER, recipient: '919876543210', values: [] }, {
+        config: { ...config, mode: 'dry-run' },
+        sendText: async () => { calls++; throw Error('Unexpected send'); },
+    });
     assert.equal(calls, 0);
     assert.deepEqual(result, { simulated: true });
 });
-test('successful API response is tested with an explicit mock transport and exact template payload', async () => {
-    let request;
-    const result = await sendTemplate({ recipient: '919876543210', values: ['A', 'B', 'C', 'INR 500.00', 'Tomorrow'], callbackId: ID }, { config, fetchImpl: async (url, options) => { request = { url, options }; return { ok: true, json: async () => ({ messages: [{ id: 'wamid.MOCK_ONLY' }] }) }; } });
-    assert.equal(result.messageId, 'wamid.MOCK_ONLY');
-    assert.equal(request.url, 'https://graph.facebook.com/v27.0/123/messages');
-    const payload = JSON.parse(request.options.body);
-    assert.equal(payload.type, 'template');
-    assert.equal(payload.biz_opaque_callback_data, ID);
-    assert.equal(payload.template.components[0].parameters.length, 5);
+test('live reminder uses the authenticated owner session and readable message text', async () => {
+    let call;
+    const result = await sendTemplate({ ownerId: USER, recipient: '919876543210', values: ['A', 'B', 'C', 'INR 500.00', 'Tomorrow'] }, {
+        config,
+        sendText: async (...args) => { call = args; return { simulated: false, messageId: 'BAILEYS-MOCK-ID' }; },
+    });
+    assert.equal(result.messageId, 'BAILEYS-MOCK-ID');
+    assert.equal(call[0], USER);
+    assert.equal(call[1], '919876543210');
+    assert.match(call[2], /Outstanding amount: INR 500.00/);
+    assert.match(call[2], /Reply STOP/);
 });
-test('locked account error 131031 is sanitized and never retried', async () => {
+test('uncertain Baileys send result is propagated without retry', async () => {
     let calls = 0;
-    await assert.rejects(() => sendTemplate({ recipient: '919876543210', values: [], callbackId: ID }, { config, fetchImpl: async () => { calls++; return { ok: false, status: 400, json: async () => ({ error: { code: 131031, message: 'TEST_ONLY_NOT_A_REAL_TOKEN' } }) }; } }), error => error.code === '131031' && !error.message.includes('TOKEN'));
+    await assert.rejects(() => sendTemplate({ ownerId: USER, recipient: '919876543210', values: [] }, {
+        config,
+        sendText: async () => { calls++; throw new WhatsAppError('DELIVERY_UNCERTAIN', 'Uncertain', true); },
+    }), error => error.code === 'DELIVERY_UNCERTAIN' && error.uncertain);
     assert.equal(calls, 1);
 });
-test('network timeout remains uncertain rather than falsely failed or resent', async () => {
-    await assert.rejects(() => sendTemplate({ recipient: '919876543210', values: [], callbackId: ID }, { config, fetchImpl: async () => { throw Error('timeout'); } }), e => e.uncertain && e.code === 'DELIVERY_UNCERTAIN');
+test('disabled transport and non-allowlisted test recipients do not call Baileys', async () => {
+    const unexpected = async () => assert.fail('Sender must not run');
+    await assert.rejects(() => sendTemplate({ ownerId: USER, recipient: '919876543210', values: [] }, { config: { ...config, sendingEnabled: false }, sendText: unexpected }), e => e.code === 'SENDING_DISABLED');
+    await assert.rejects(() => sendTemplate({ ownerId: USER, recipient: '919999999999', values: [] }, { config, sendText: unexpected }), e => e.code === 'TEST_RECIPIENT_NOT_ALLOWED');
 });
-test('disabled transport and non-allowlisted test recipients do not call HTTP', async () => {
-    const unexpected = async () => { throw Error('Network must not run'); };
-    await assert.rejects(() => sendTemplate({ recipient: '919876543210', values: [] }, { config: { ...config, sendingEnabled: false }, fetchImpl: unexpected }), e => e.code === 'SENDING_DISABLED');
-    await assert.rejects(() => sendTemplate({ recipient: '919999999999', values: [] }, { config, fetchImpl: unexpected }), e => e.code === 'TEST_RECIPIENT_NOT_ALLOWED');
-});
-test('successful reminder stores snapshot and awaits delivery webhook', async () => {
+test('successful reminder stores the Baileys message ID and acceptance snapshot', async () => {
     const h = harness();
     const r = await h.service.attempt(USER, ID);
     assert.equal(r.ok, true);
@@ -156,10 +161,11 @@ test('ownership isolation rejects another user before creating history or sendin
     assert.equal(h.sends, 0);
     assert.equal(h.records.length, 0);
 });
-test('global Meta account credentials cannot be used by another configured owner', async () => {
+test('dispatch selects the authenticated owner session rather than a global Meta account', async () => {
     const h = harness({ config: { ...config, ownerId: OTHER } });
-    assert.equal((await h.service.attempt(USER, ID)).code, 'ACCOUNT_NOT_ASSIGNED');
-    assert.equal(h.sends, 0);
+    const result = await h.service.attempt(USER, ID);
+    assert.equal(result.ok, true);
+    assert.equal(h.lastPayload.ownerId, USER);
 });
 test('concurrent manual/weekly attempts reserve one unique weekly dispatch', async () => {
     const h = harness();
