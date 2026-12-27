@@ -7,6 +7,7 @@ const { sendTemplate, WhatsAppError } = require('../services/whatsappService');
 const { createReminderService, DEFAULT_SETTINGS } = require('../services/whatsappReminderService');
 const { createWebhookService } = require('../services/whatsappWebhookService');
 const { createScheduler } = require('../services/whatsappScheduler');
+const { SHOP_WORKSPACE_ID } = require('../config/workspace');
 const USER = '507f1f77bcf86cd799439011', OTHER = '507f1f77bcf86cd799439012', ID = '507f1f77bcf86cd799439013', CUSTOMER = '507f1f77bcf86cd799439014';
 const NOW = new Date('2026-11-28T04:30:00Z'); // Saturday 10:00 IST
 const config = { mode: 'test', sendingEnabled: true, ownerId: USER, phoneNumberId: '123', businessAccountId: '456', apiVersion: 'v27.0', accessToken: 'TEST_ONLY_NOT_A_REAL_TOKEN', templateName: 'payment_reminder', templateLanguage: 'en', testRecipients: ['919876543210'] };
@@ -337,9 +338,9 @@ test('schema defines database-enforced unique claims and consent ownership', () 
 });
 test('scheduler respects global disable and enabled weekly slot', async () => {
     let sends = 0, scans = 0;
-    const setting = { ...settings(), workspaceId: USER };
+    const setting = { ...settings(), workspaceId: SHOP_WORKSPACE_ID };
     const inv = invoice();
-    const deps = { Settings: { find: async () => { scans++; return [setting]; } }, Invoice: { find: () => ({ sort() { return this; }, cursor() { return { async *[Symbol.asyncIterator]() { yield inv; }, close: async () => { } }; } }) }, Reminder: { exists: async () => false }, reconcile: async () => { }, attempt: async (user, id, source) => { assert.equal(user, USER); assert.equal(id, ID); assert.equal(source, 'weekly'); sends++; return { reminder: {} }; }, getConfig: () => ({ ...config, schedulerEnabled: false }) };
+    const deps = { Settings: { find: async () => { scans++; return [setting]; } }, Invoice: { find: () => ({ sort() { return this; }, cursor() { return { async *[Symbol.asyncIterator]() { yield inv; }, close: async () => { } }; } }) }, Reminder: { exists: async () => false }, reconcile: async () => { }, attempt: async (user, id, source) => { assert.equal(user, SHOP_WORKSPACE_ID); assert.equal(id, ID); assert.equal(source, 'weekly'); sends++; return { reminder: {} }; }, getConfig: () => ({ ...config, schedulerEnabled: false }) };
     await createScheduler(deps).tick(NOW);
     assert.equal(scans, 0);
     deps.getConfig = () => ({ ...config, schedulerEnabled: true });
