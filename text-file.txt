@@ -21,6 +21,8 @@ The main idea behind this project is to bring important day-to-day business acti
 
 The system supports sales invoice creation, purchase management, inventory tracking, customer and supplier records, payment tracking, accounting-related records, GST reports and WhatsApp communication workflows.
 
+IntelliBill is designed as a single-shop, multi-user system. Admin, Manager and Staff accounts work with one shared business dataset. An authorized staff member can view the same business records created by another staff member; role permissions control which actions each person can perform. A staff login does not own or hide invoices, purchases, customers, suppliers or products.
+
 Our goal is to make routine billing and stock-related work more organised, reduce manual record keeping, and make business information easier to access.
 
 2. THE PROBLEM WE ARE ADDRESSING
@@ -94,7 +96,7 @@ In our application, these screens help organise and review the relevant business
 
 H. WhatsApp workflows
 
-The project includes a WhatsApp integration using the Baileys library. It uses QR-based device linking and provides workflows for payment reminders and invoice PDF delivery.
+The project includes a WhatsApp integration using the Baileys library. It uses one shop-level QR-linked WhatsApp session shared by authorized staff accounts and provides workflows for payment reminders and invoice PDF delivery.
 
 Consent and opt-out handling are important parts of this module. A customer should receive the relevant messages only after giving the required consent. Consent for payment reminders and consent for invoice PDF delivery are treated separately.
 
@@ -144,7 +146,7 @@ BACKEND
 DATABASE
 
 9. MongoDB
-   MongoDB is the database used to store application data. It is a NoSQL document database. It stores records such as users, products, customers, suppliers, invoices, purchases and payments.
+   MongoDB is the database used to store application data. It is a NoSQL document database. It stores records such as users, products, customers, suppliers, invoices, purchases and payments. Business records are shared across authorized staff; they are not partitioned by the staff member who created them. User accounts are used for authentication and role permissions.
 
 10. Mongoose 9
     Mongoose is an Object Data Modeling (ODM) library for MongoDB. It defines schemas and models, helps validate data and provides methods to read and update database documents.
@@ -188,7 +190,7 @@ Step 2: The user signs in. The backend verifies the credentials using the stored
 
 Step 3: When the user performs an action, such as viewing products or creating an invoice, the frontend sends an HTTP request to the Express API.
 
-Step 4: The backend receives the request, applies the required middleware and validation, and checks authentication for protected operations.
+Step 4: The backend receives the request, applies the required middleware and validation, checks authentication, and enforces the current user's role permissions for protected operations. The user's ID does not act as an ownership filter on shared shop records.
 
 Step 5: The relevant route and controller/service process the business logic. Mongoose is used to read or update the corresponding MongoDB documents.
 
@@ -273,7 +275,7 @@ IntelliBill is a GST-enabled billing and business management application develop
 
 The problem we identified is that many businesses maintain sales, purchases, inventory, customer details, supplier details and payment records separately. This makes it difficult to keep information consistent and to get a clear view of the business.
 
-To address this, we developed IntelliBill as a centralised application where these workflows are connected.
+To address this, we developed IntelliBill as a centralised application where these workflows are connected. It supports multiple staff logins over one shared shop dataset, with role-based permissions controlling who can perform each action.
 
 The frontend is developed using Next.js and React. We use TypeScript to improve type safety and Tailwind CSS for the user interface. The backend is developed using Node.js and Express. MongoDB is used as the database, and Mongoose is used to define and manage the database models.
 

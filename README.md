@@ -35,6 +35,7 @@ IntelliBill is a GST-enabled billing and ERP application for wholesalers, distri
 - Customer and supplier records, contact information, and transaction summaries.
 - Outstanding balances and payment tracking.
 - Admin-managed team accounts with Admin, Manager, and Staff roles.
+- One shared business dataset for the shop: authorized staff see the same customers, suppliers, products, invoices, purchases, stock, payments, and reports; role permissions control actions rather than record ownership.
 - Configurable Manager and Staff module/action permissions; Admin retains full access.
 - User account deactivation and reactivation.
 
@@ -57,7 +58,7 @@ IntelliBill is a GST-enabled billing and ERP application for wholesalers, distri
 - OCR output must be checked against the source bill; it is not guaranteed to be correct.
 
 ### WhatsApp
-- QR-based WhatsApp Web device linking through Baileys.
+- QR-based WhatsApp Web device linking through Baileys, using one shop-level connection shared by authorized staff.
 - Payment reminder settings, manual reminders, reminder history, and optional weekly scheduling.
 - Separate customer consent handling for payment reminders and invoice-PDF delivery.
 - Invoice-PDF delivery workflow and delivery history support.
@@ -190,9 +191,10 @@ Run commands from the relevant package directory.
 | `npm run seed` | Run the demo seed script |
 | `npm run seed:reset` | Run the demo seed script |
 | `npm run migrate:products-company-wide` | Remove legacy per-user ownership fields from Product documents |
+| `npm run migrate:shared-shop-workspace` | Remove legacy business ownership and consolidate WhatsApp data into the shared shop workspace |
 | `npm run seed:procurement-forecast-demo` | Seed isolated Predictive Procurement demo history |
 
-The product ownership script changes existing Product documents. Review its purpose and back up important data before running it. The procurement demo seed manages its own fixture collection and is separate from invoice/payment records.
+The product ownership script changes existing Product documents. Review its purpose and back up important data before running it. The shared-shop migration updates legacy business records and WhatsApp data; back up MongoDB before running it. The MetroTech demo seed creates shared records and does not require a staff account ID. The procurement demo seed manages its own fixture collection and is separate from invoice/payment records.
 
 ### Frontend
 
