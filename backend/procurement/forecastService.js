@@ -1,5 +1,4 @@
 const MIN_TRAINING_WEEKS = 25;
-const MIN_STATISTICAL_WEEKS = 8;
 const MIN_FORECAST_WEEKS = 8;
 const FEATURE_WINDOW = 8;
 const HOLDOUT_FRACTION = 0.2;
@@ -238,4 +237,4 @@ function forecastProducts(products, horizon = 30) {
         products: products.map(product => forecastOneProduct(product, horizon))
     };
 }
-module.exports = { forecastProducts, forecastOneProduct, fitRidge, metrics, buildWeeklySeries, weightedMovingAverage, MIN_TRAINING_WEEKS, MIN_STATISTICAL_WEEKS, MIN_FORECAST_WEEKS };
+module.exports = { forecastProducts, forecastOneProduct, fitRidge, metrics, buildWeeklySeries, weightedMovingAverage, MIN_TRAINING_WEEKS, MIN_FORECAST_WEEKS };
