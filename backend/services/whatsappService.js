@@ -13,7 +13,7 @@ function buildReminderText(values) {
         "Reply STOP to opt out of future payment reminders.",
     ].join("\n");
 }
-async function sendTemplate({ ownerId, recipient, values }, { config = getWhatsAppConfig() } = {}) {
+async function sendTemplate({ ownerId, recipient, values }, { config = getWhatsAppConfig(), sendText = baileys.sendText } = {}) {
     if (!normalizeIndianNumber(recipient))
         throw new WhatsAppError("INVALID_WHATSAPP_NUMBER", "A valid Indian WhatsApp mobile number is required.");
     if (config.mode === "dry-run") return { simulated: true };
@@ -21,6 +21,6 @@ async function sendTemplate({ ownerId, recipient, values }, { config = getWhatsA
         throw new WhatsAppError("SENDING_DISABLED", "Live WhatsApp sending is disabled or configuration is incomplete.");
     if (config.mode === "test" && !config.testRecipients.includes(recipient))
         throw new WhatsAppError("TEST_RECIPIENT_NOT_ALLOWED", "Recipient is not in the server test allowlist.");
-    return baileys.sendText(String(ownerId), recipient, buildReminderText(values));
+    return sendText(String(ownerId), recipient, buildReminderText(values));
 }
 module.exports = { sendTemplate, buildReminderText, WhatsAppError };
