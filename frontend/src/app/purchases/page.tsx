@@ -1372,7 +1372,11 @@ export default function PurchasesPage() {
         setViewPurchase(
           data.purchase
         );
-        setAdditionalPaymentAmount("");
+        setAdditionalPaymentAmount(
+          Number(data.purchase.balanceAmount || 0) > 0
+            ? Number(data.purchase.balanceAmount).toFixed(2)
+            : ""
+        );
         setAdditionalPaymentMethod("cash");
         setAdditionalPaymentReference("");
         setPaymentError("");
@@ -1438,8 +1442,8 @@ export default function PurchasesPage() {
       setAdditionalPaymentAmount("");
       setAdditionalPaymentMethod("cash");
       setAdditionalPaymentReference("");
-      setPaymentNotice("Payment recorded successfully.");
       await fetchData();
+      setViewPurchase(null);
     } catch (err) {
       setPaymentError(err instanceof Error ? err.message : "Unable to record purchase payment.");
     } finally {
