@@ -34,6 +34,7 @@ async function main() {
 
     const yesterday = shiftDay(todayIST(), -1);
     const from = shiftDay(yesterday, -179);
+    const totalWeeklyBuckets = Math.floor(180 / 7);
     const fixtures = [];
     const summary = [];
 
@@ -49,7 +50,7 @@ async function main() {
                 fixtures.push({
                     seedKey: SEED_KEY,
                     product: product._id,
-                    dateKey: shiftDay(from, week * 7 + 2),
+                    dateKey: shiftDay(from, (totalWeeklyBuckets - tier.weeks + week) * 7 + 2),
                     quantitySold
                 });
             }
