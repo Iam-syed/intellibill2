@@ -1049,3 +1049,8 @@ PHASE 12  Testing & Production    🔴 Pending
 - Changed the Inventory link in the dashboard Stock alerts card to navigate to `/inventory` without the `add=1` query parameter.
 - Clicking Inventory now opens the inventory list; the separate Add product quick action continues to open the Add Product flow.
 - Frontend-only change. No API, backend, database, or migration changes.
+
+## 2026-12-27 — Create User password visibility toggle
+- Added a Show/Hide control beside the Temporary password field in the Add User dialog.
+- The control switches the password input between masked and visible text without changing the entered value or submission behavior.
+- Frontend-only change. No API, backend, database, or migration changes.
