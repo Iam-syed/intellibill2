@@ -996,3 +996,13 @@ PHASE 12  Testing & Production    🔴 Pending
 - Updated demo seed output, backend tests and procurement documentation. Existing 5-week demo fixtures now intentionally demonstrate the insufficient-data state.
 - No database migration or reseeding is required; existing isolated demo observations remain valid and untouched.
 - Local backend tests, frontend lint and production build must be run after pulling.
+
+
+## 2026-12-27 — Create Sale product category filter
+
+- Added a category selector to the product-search dropdown in Create Sale.
+- Category options are derived from the loaded products; products without a category appear under Uncategorized.
+- Product name, SKU and barcode search now combines with the selected category. The default remains All categories.
+- Product selection, keyboard navigation and invoice calculations are unchanged.
+- No backend, API or database changes.
+- Frontend lint and production build should be run after pulling.
