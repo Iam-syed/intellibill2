@@ -23,6 +23,7 @@ const safe = (handler) => async (req, res) => {
 const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value) && mongoose.isValidObjectId(value);
 function pageNumber(value) { const n = Number(value || 1); return Number.isInteger(n) && n >= 1 && n <= 10000 ? n : null; }
 exports.status = safe(async (req, res) => {
+    res.set("Cache-Control", "no-store");
     const config = getWhatsAppConfig();
     const settings = await Settings.findOne({ user: req.user.id }).lean();
     const connection = await baileys.status(String(req.user.id));
@@ -32,6 +33,7 @@ exports.status = safe(async (req, res) => {
         assignedToAccount: true, lastConnectionCheck: settings?.connectionCheck || null });
 });
 exports.connect = safe(async (req, res) => {
+    res.set("Cache-Control", "no-store");
     const connection = await baileys.start(String(req.user.id));
     res.json({ success: true, ...connection, message: connection.connected ? "WhatsApp is connected." : "Scan the QR code using WhatsApp > Linked devices." });
 });
