@@ -48,13 +48,12 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
         MENU_MAX_HEIGHT,
         Math.max(44, items.length * 38 + 10),
       );
-      const roomBelow = window.innerHeight - rect.bottom - VIEWPORT_GAP;
-      const roomAbove = rect.top - VIEWPORT_GAP;
-      const openAbove = roomBelow < estimatedHeight && roomAbove > roomBelow;
-      const maxHeight = Math.max(
-        100,
-        Math.min(MENU_MAX_HEIGHT, openAbove ? roomAbove : roomBelow),
+      // Keep action menus opening downward for consistent placement.
+      const roomBelow = Math.max(
+        80,
+        window.innerHeight - rect.bottom - VIEWPORT_GAP * 2,
       );
+      const maxHeight = Math.min(MENU_MAX_HEIGHT, roomBelow);
       const actualHeight = Math.min(estimatedHeight, maxHeight);
       const left = Math.max(
         VIEWPORT_GAP,
@@ -65,9 +64,7 @@ export function ActionMenu({ label, items, disabled = false }: ActionMenuProps) 
       );
 
       const nextPosition = {
-        top: openAbove
-          ? Math.max(VIEWPORT_GAP, rect.top - actualHeight - 6)
-          : rect.bottom + 6,
+        top: rect.bottom + 6,
         left,
         maxHeight,
       };
