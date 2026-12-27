@@ -97,6 +97,30 @@ exports.sendReminder = safe(async (req, res) => {
     const result = await attempt(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
     res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
 });
+exports.sendAllReminders = safe(async (req, res) => {
+    const filter = { balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
+    const cursor = Invoice.find(filter).select("_id").sort({ _id: 1 }).cursor();
+    const summary = { total: 0, accepted: 0, dryRun: 0, skipped: 0, failed: 0, uncertain: 0 };
+    for await (const invoice of cursor) {
+        summary.total++;
+        try {
+            const result = await attempt(SHOP_WORKSPACE_ID, String(invoice._id), "manual");
+            if (result.ok) {
+                if (result.simulated) summary.dryRun++;
+                else summary.accepted++;
+            } else if (result.reminder?.outcome === "uncertain" || result.code === "DELIVERY_UNCERTAIN") {
+                summary.uncertain++;
+            } else if (result.reminder?.outcome === "skipped" || result.code === "DUPLICATE_REMINDER") {
+                summary.skipped++;
+            } else {
+                summary.failed++;
+            }
+        } catch {
+            summary.failed++;
+        }
+    }
+    res.json({ success: true, summary, message: "Bulk reminder run completed. Only customers with recorded, current WhatsApp consent and otherwise eligible invoices can receive messages." });
+});
 exports.history = safe(async (req, res) => {
     const page = pageNumber(req.query.page);
     if (!page)
