@@ -112,13 +112,13 @@ function forecastOneProduct(product, horizon) {
     }
 
     const values = weeks.map(week => week.quantitySold);
-    const scale = Math.max(mean(values), 1);
     const holdoutSize = Math.max(5, Math.floor(values.length * HOLDOUT_FRACTION));
     const split = values.length - holdoutSize;
-    const trainSamples = makeSamples(values, split, scale);
+    const trainingScale = Math.max(mean(values.slice(0, split)), 1);
+    const trainSamples = makeSamples(values, split, trainingScale);
     const validationSamples = [];
     for (let index = Math.max(FEATURE_WINDOW, split); index < values.length; index++) {
-        validationSamples.push({ actual: values[index], features: featuresAt(values, index, scale) });
+        validationSamples.push({ actual: values[index], features: featuresAt(values, index, trainingScale) });
     }
     const model = fitRidge(trainSamples);
     if (!model || validationSamples.length < 5) {
@@ -133,20 +133,21 @@ function forecastOneProduct(product, horizon) {
     }
 
     const actual = validationSamples.map(item => item.actual);
-    const mlPredictions = validationSamples.map(item => predict(model, item.features, scale));
+    const mlPredictions = validationSamples.map(item => predict(model, item.features, trainingScale));
     const baselinePredictions = [];
     for (let index = split; index < values.length; index++) baselinePredictions.push(movingAverage(values.slice(0, index), 4));
     const mlMetrics = metrics(actual, mlPredictions);
     const baselineMetrics = metrics(actual, baselinePredictions);
     const useML = mlMetrics.wape !== null && baselineMetrics.wape !== null && mlMetrics.wape < baselineMetrics.wape;
     const selectedMethod = useML ? "RIDGE_REGRESSION" : "MOVING_AVERAGE";
-    const selectedModel = useML ? model : null;
+    const selectedModel = useML ? fitRidge(makeSamples(values, values.length, Math.max(mean(values), 1))) : null;
+    const forecastScale = Math.max(mean(values), 1);
     const forecastWeeks = Math.ceil(horizon / 7);
     const rolling = values.slice();
     const weeklyForecasts = [];
     for (let step = 0; step < forecastWeeks; step++) {
         const next = selectedModel
-            ? predict(selectedModel, featuresAt(rolling, rolling.length, scale, values.length), scale)
+            ? predict(selectedModel, featuresAt(rolling, rolling.length, forecastScale, values.length), forecastScale)
             : movingAverage(rolling, 4);
         const safeNext = Number(Math.max(0, next).toFixed(2));
         weeklyForecasts.push(safeNext);
