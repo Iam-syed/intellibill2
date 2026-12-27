@@ -24,7 +24,7 @@ type Connection = {
     provider?: string;
     connected?: boolean;
     hasSession?: boolean;
-    connectionStatus?: string;
+    //connectionStatus?: string;
     phoneNumber?: string | null;
     qrCode?: string | null;
     lastError?: string | null;
