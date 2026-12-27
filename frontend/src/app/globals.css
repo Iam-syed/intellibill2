@@ -1522,6 +1522,25 @@
   font-size: 12px;
 }
 
+.purchases-payment-message {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.purchases-payment-message-error {
+  border: 1px solid rgba(179, 64, 46, 0.22);
+  background: rgba(179, 64, 46, 0.08);
+  color: #a43a2a;
+}
+
+.purchases-payment-message-success {
+  border: 1px solid rgba(47, 107, 79, 0.22);
+  background: rgba(47, 107, 79, 0.08);
+  color: #2f6b4f;
+}
+
 .purchases-payment-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
