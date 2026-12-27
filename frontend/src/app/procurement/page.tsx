@@ -50,7 +50,7 @@ export default function ProcurementPage() {
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Your session has expired. Please sign in again.");
-      const productResponse = await fetch(`${API_URL}/products`, {
+      const productResponse = await fetch(`${API_URL}/procurement/products`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store"
       });
