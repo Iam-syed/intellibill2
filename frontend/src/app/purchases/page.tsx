@@ -93,7 +93,7 @@ type Purchase = {
   }[];
 };
 
-type PaymentMethod = "cash" | "upi" | "bank" | "card";
+type PaymentMethod = "cash" | "upi" | "bank" | "card" | "credit";
 
 function generatePurchaseBillNumber() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -417,36 +417,36 @@ export default function PurchasesPage() {
   // KPI
   // =====================================================
 
-  const totalPurchases = purchases.length;
+  const totalPurchases = filteredPurchases.length;
 
   const purchaseValue = useMemo(
     () =>
-      purchases.reduce(
+      filteredPurchases.reduce(
         (total, purchase) =>
           total + Number(purchase.grandTotal || 0),
         0
       ),
-    [purchases]
+    [filteredPurchases]
   );
 
   const totalPaid = useMemo(
     () =>
-      purchases.reduce(
+      filteredPurchases.reduce(
         (total, purchase) =>
           total + Number(purchase.paidAmount || 0),
         0
       ),
-    [purchases]
+    [filteredPurchases]
   );
 
   const totalOutstanding = useMemo(
     () =>
-      purchases.reduce(
+      filteredPurchases.reduce(
         (total, purchase) =>
           total + Number(purchase.balanceAmount || 0),
         0
       ),
-    [purchases]
+    [filteredPurchases]
   );
 
   // =====================================================
@@ -1215,17 +1215,12 @@ export default function PurchasesPage() {
         }
 
         const payments =
-          paid > 0
+          paid > 0 && paymentMethod !== "credit"
             ? [
                 {
-                  amount:
-                    paid,
-
-                  method:
-                    paymentMethod,
-
-                  reference:
-                    paymentReference.trim(),
+                  amount: paid,
+                  method: paymentMethod,
+                  reference: paymentReference.trim(),
                 },
               ]
             : [];
@@ -2603,6 +2598,9 @@ export default function PurchasesPage() {
                         onChange={(event) => {
                           setPaidAmount(event.target.value);
                           setPaymentAmountEdited(true);
+                          if (Number(event.target.value) > 0 && paymentMethod === "credit") {
+                            setPaymentMethod("cash");
+                          }
                         }}
                         placeholder="0.00"
                       />
@@ -2622,11 +2620,14 @@ export default function PurchasesPage() {
                         onChange={(event) => {
                           const nextMethod = event.target.value as PaymentMethod;
                           setPaymentMethod(nextMethod);
-                          if (nextMethod === "cash") setPaymentAmountEdited(false);
+                          if (nextMethod === "credit") {
+                            setPaidAmount("0");
+                            setPaymentAmountEdited(true);
+                            setPaymentReference("");
+                          } else if (nextMethod === "cash") {
+                            setPaymentAmountEdited(false);
+                          }
                         }}
-                        disabled={
-                          paid <= 0
-                        }
                       >
 
                         <option value="cash">
@@ -2643,6 +2644,10 @@ export default function PurchasesPage() {
 
                         <option value="card">
                           Card
+                        </option>
+
+                        <option value="credit">
+                          Credit
                         </option>
 
                       </select>
