@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const SEARCH_PAGES: Record<string, { placeholder: string; label: string }> = {
@@ -10,14 +10,30 @@ const SEARCH_PAGES: Record<string, { placeholder: string; label: string }> = {
   "/purchases": { placeholder: "Search purchases by bill, supplier or status...", label: "Search purchases" },
 };
 
+function publishSearch(query: string) {
+  window.dispatchEvent(new CustomEvent("intellibill:global-search", {
+    detail: { query },
+  }));
+}
+
 export default function GlobalSearch() {
   const pathname = usePathname();
   const inputRef = useRef<HTMLInputElement>(null);
+  const resetTimerRef = useRef<number | null>(null);
   const [query, setQuery] = useState("");
   const config = SEARCH_PAGES[pathname];
 
   useEffect(() => {
     setQuery("");
+
+    // Let the destination page attach its listener before clearing its filter.
+    resetTimerRef.current = window.setTimeout(() => publishSearch(""), 0);
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = null;
+      }
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -34,10 +50,23 @@ export default function GlobalSearch() {
   if (!config) return null;
 
   const handleChange = (value: string) => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
     setQuery(value);
-    window.dispatchEvent(new CustomEvent("intellibill:global-search", {
-      detail: { query: value },
-    }));
+    // Keep typing responsive while React schedules the potentially larger list update.
+    startTransition(() => publishSearch(value));
+  };
+
+  const clearSearch = () => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+    setQuery("");
+    publishSearch("");
+    inputRef.current?.focus();
   };
 
   return (
@@ -55,7 +84,13 @@ export default function GlobalSearch() {
         aria-label={config.label}
         autoComplete="off"
       />
-      <kbd>Ctrl K</kbd>
+      {query ? (
+        <button type="button" className="ib-search-clear" onClick={clearSearch} aria-label="Clear search">
+          ×
+        </button>
+      ) : (
+        <kbd>Ctrl K</kbd>
+      )}
     </div>
   );
 }
