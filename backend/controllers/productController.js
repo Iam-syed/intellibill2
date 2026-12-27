@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 
-const EDITABLE_FIELDS = ["name", "category", "price", "stock", "reorderLevel", "supplier", "gstRate", "hsnCode"];
+const EDITABLE_FIELDS = ["name", "category", "price", "stock", "reorderLevel", "supplier", "gstRate", "hsnCode", "isActive"];
 
 function pickEditableFields(body = {}) {
   return Object.fromEntries(EDITABLE_FIELDS.filter(field => Object.prototype.hasOwnProperty.call(body, field)).map(field => [field, body[field]]));
@@ -83,9 +83,9 @@ exports.updateProduct = async (req, res) => {
 exports.deleteProduct = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product ID" });
   try {
-    const product = await Product.findByIdAndDelete(req.params.id);
+    const product = await Product.findByIdAndUpdate(req.params.id, { $set: { isActive: false } }, { new: true });
     if (!product) return res.status(404).json({ success: false, message: "Product not found" });
-    return res.json({ success: true, message: "Product deleted successfully" });
+    return res.json({ success: true, product, message: "Product deactivated. Existing transaction history has been preserved." });
   } catch {
     return res.status(500).json({ success: false, message: "Could not delete product" });
   }
