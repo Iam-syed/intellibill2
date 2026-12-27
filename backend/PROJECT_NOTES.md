@@ -85,6 +85,8 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 - Partial and full payments, payment methods, payment history, and outstanding balance tracking.
 - Customer advance collection and automatic adjustment.
 - Sales reporting and dashboard invoice activity.
+- Sales History date filters: All Time (default), This Month, and Custom start/end dates. The date filter combines with the existing All Sales/Pending payment-status filter and uses the invoice date, falling back to creation date when needed.
+- Custom ranges require both dates and prevent an end date earlier than the start date; filtering is applied to the full invoice collection loaded by the page.
 
 **Still requires verification**
 - Run end-to-end scenarios for invoice creation, editing, partial payment, full payment, customer advance use, and return adjustments.
@@ -361,6 +363,7 @@ Entries below summarize material changes recorded on the current development bra
 
 ### 2026-12-27 — Sales history and invoice navigation
 - Added All sales and Pending filters; Pending includes partially paid invoices with an outstanding balance.
+- Added date filtering for All Time, This Month, and Custom start/end dates; date and payment-status filters combine.
 - Kept the Sales sidebar item active on invoice detail routes and added a sticky Back to sales action.
 
 ### 2026-12-27 — Predictive Procurement
