@@ -1098,3 +1098,11 @@ PHASE 12  Testing & Production    🔴 Pending
 - Fixed Customers and Inventory event listeners so an empty topbar query clears the active filter and restores the complete list. Suppliers and Purchases already accept empty queries.
 - Existing page-specific filtering remains in place: customer contact/GST/address fields, supplier contact/GST fields, product fields combined with category/stock filters, and purchase bill/supplier/status fields.
 - No backend/API/database/migration/seed changes. Frontend lint/build and interactive browser verification are pending.
+
+
+## 2026-12-27 — Stabilize contextual topbar search clearing and typing
+- The topbar now clears the active page filter when the route changes, after the destination page has mounted and registered its search listener; typing before that reset cancels the pending reset to avoid dropping the first keystroke.
+- Added an explicit clear control that immediately clears both the input and the page filter, then returns focus to the search field.
+- Page-list filtering updates are scheduled as React transitions so the input remains responsive while larger result lists update.
+- Added a small hover/focus-friendly visual treatment for the clear control. Search matching remains case-insensitive and uses the complete current query, including the first typed character.
+- No backend/API/database/migration/seed changes. Frontend lint/build and live browser verification are pending.
