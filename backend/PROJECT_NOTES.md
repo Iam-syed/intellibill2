@@ -1028,3 +1028,9 @@ PHASE 12  Testing & Production    🔴 Pending
 - Pending includes invoices with an outstanding balance, including partially paid invoices; fully paid invoices are excluded.
 - Filtering is client-side over the already loaded invoice list. No API, backend, database, or migration changes.
 - Frontend lint and production build verification are pending.
+
+## 2026-12-27 — Invoice detail navigation and sticky back action
+- Kept the Sales sidebar item active when viewing an invoice detail route (`/invoices/:id`).
+- Moved the Back to sales action into its own sticky top row on invoice details, with an opaque theme-aware background and solid primary button styling so content does not show through while scrolling.
+- No API, backend, database, or migration changes.
+- Frontend lint/build verification is pending.
