@@ -14,6 +14,7 @@ router.put("/settings", authorize(P.WHATSAPP_SETTINGS), rateLimit(), c.saveSetti
 router.get("/invoices", c.invoices);
 router.get("/history", c.history);
 router.put("/customers/:customerId/consent", rateLimit(), c.consent);
+router.post("/reminders/send-all", rateLimit(1), c.sendAllReminders);
 router.post("/invoices/:invoiceId/remind", rateLimit(5), c.sendReminder);
 const webhookRouter = express.Router();
 webhookRouter.get("/", c.verifyWebhook);
