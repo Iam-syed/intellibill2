@@ -157,10 +157,20 @@ export default function PurchasesPage() {
 
   useEffect(() => {
     const initialSearch = searchParams.get("search");
-    if (!initialSearch) return;
-    const timer = window.setTimeout(() => setSearch(initialSearch), 0);
-    return () => window.clearTimeout(timer);
+    if (initialSearch) {
+      const timer = window.setTimeout(() => setSearch(initialSearch), 0);
+      return () => window.clearTimeout(timer);
+    }
   }, [searchParams]);
+
+  useEffect(() => {
+    const handleGlobalSearch = (event: Event) => {
+      const query = (event as CustomEvent<{ query?: string }>).detail?.query || "";
+      setSearch(query);
+    };
+    window.addEventListener("intellibill:global-search", handleGlobalSearch);
+    return () => window.removeEventListener("intellibill:global-search", handleGlobalSearch);
+  }, []);
 
   // =====================================================
   // PURCHASE DETAILS
