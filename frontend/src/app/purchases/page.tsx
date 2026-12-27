@@ -2290,7 +2290,11 @@ export default function PurchasesPage() {
                     inputRef={productInputRef}
                     onQueryChange={setProductQuery}
                     onHighlight={setHighlightedProduct}
-                    onAddProduct={(product) => handleProductChange(product._id)}
+                    onAddProduct={(product) => {
+                      setProductQuery("");
+                      setHighlightedProduct(0);
+                      handleProductChange(product._id);
+                    }}
                     onNewProduct={() => setShowNewProduct(true)}
                     placeholder="Search a product"
                   />
