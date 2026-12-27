@@ -54,49 +54,61 @@ test('paid invoices are eligible; cancelled, walk-in, invalid number, opt-out an
     assert.equal(invoiceEligibility({ ...h.invoice, customer: { name: 'A', whatsappNumber: 'bad' } }, null, { dryRun: true }), null);
 });
 test('reminder consent alone never grants invoice PDF consent', () => { const h = harness(); assert.equal(invoiceEligibility(h.invoice, null), 'INVOICE_CONSENT_REQUIRED'); });
-test('actual PDF bytes are uploaded and used as a document header attachment (mock HTTP only)', async () => {
-    const calls = [];
-    const result = await sendInvoiceDocument({ recipient: '919876543210', pdf: PDF, filename: 'Invoice.pdf', values: ['Customer', 'Business', 'INV-1', 'INR 118.00'], callbackId: ID }, { config: CONFIG, fetchImpl: async (url, options) => { calls.push({ url, options }); return { ok: true, json: async () => calls.length === 1 ? { id: '789' } : { messages: [{ id: 'wamid.INVOICE_MOCK' }] } }; } });
-    assert.equal(calls.length, 2);
-    assert.ok(calls[0].url.endsWith('/123/media'));
-    assert.equal(calls[0].options.headers['Content-Type'], undefined);
-    const file = calls[0].options.body.get('file');
-    assert.equal(file.type, 'application/pdf');
-    assert.deepEqual(Buffer.from(await file.arrayBuffer()), PDF);
-    const payload = JSON.parse(calls[1].options.body);
-    assert.equal(payload.type, 'template');
-    assert.equal(payload.template.components[0].parameters[0].type, 'document');
-    assert.equal(payload.template.components[0].parameters[0].document.id, '789');
-    assert.equal(payload.biz_opaque_callback_data, `invoice:${ID}`);
-    assert.equal(result.messageId, 'wamid.INVOICE_MOCK');
+test('live invoice PDF is sent as an attachment through the owner's Baileys session', async () => {
+    let call, beforeSend = 0;
+    const result = await sendInvoiceDocument({
+        ownerId: USER, recipient: '919876543210', pdf: PDF, filename: 'Invoice.pdf',
+        values: ['Customer', 'Business', 'INV-1', 'INR 118.00'],
+        beforeSend: async () => { beforeSend++; },
+    }, {
+        config: CONFIG,
+        sendDocument: async (...args) => { call = args; return { simulated: false, messageId: 'BAILEYS-INVOICE-MOCK' }; },
+    });
+    assert.equal(beforeSend, 1);
+    assert.equal(call[0], USER);
+    assert.equal(call[1], '919876543210');
+    assert.deepEqual(call[2], PDF);
+    assert.equal(call[3], 'Invoice.pdf');
+    assert.match(call[4], /GST invoice INV-1/);
+    assert.equal(result.messageId, 'BAILEYS-INVOICE-MOCK');
 });
-test('dry-run generates no media upload/message call or fake Meta IDs, even without a recipient', async () => {
-    let calls = 0;
-    const result = await sendInvoiceDocument({ recipient: '', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID }, { config: { ...CONFIG, mode: 'dry-run' }, fetchImpl: async () => { calls++; throw Error('No network allowed'); } });
+test('dry-run generates no WhatsApp document send and no fake message ID', async () => {
+    let calls = 0, checked = 0;
+    const result = await sendInvoiceDocument({
+        ownerId: USER, recipient: '', pdf: PDF, filename: 'I.pdf', values: [],
+        beforeSend: async () => { checked++; },
+    }, { config: { ...CONFIG, mode: 'dry-run' }, sendDocument: async () => { calls++; } });
     assert.deepEqual(result, { simulated: true });
     assert.equal(calls, 0);
+    assert.equal(checked, 1);
 });
-test('invalid PDF, disabled sending and non-allowlisted test recipients never contact Meta', async () => {
-    const data = { recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID }, network = async () => assert.fail('Unexpected network');
-    await assert.rejects(() => sendInvoiceDocument({ ...data, pdf: Buffer.from('not PDF') }, { config: CONFIG, fetchImpl: network }), e => e.code === 'INVALID_PDF');
-    await assert.rejects(() => sendInvoiceDocument(data, { config: { ...CONFIG, sendingEnabled: false }, fetchImpl: network }), e => e.code === 'SENDING_DISABLED');
-    await assert.rejects(() => sendInvoiceDocument({ ...data, recipient: '919999999999' }, { config: CONFIG, fetchImpl: network }), e => e.code === 'TEST_RECIPIENT_NOT_ALLOWED');
+test('invalid PDF, disabled sending and non-allowlisted test recipients never call Baileys', async () => {
+    const data = { ownerId: USER, recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [] };
+    const sender = async () => assert.fail('Unexpected WhatsApp send');
+    await assert.rejects(() => sendInvoiceDocument({ ...data, pdf: Buffer.from('not PDF') }, { config: CONFIG, sendDocument: sender }), e => e.code === 'INVALID_PDF');
+    await assert.rejects(() => sendInvoiceDocument(data, { config: { ...CONFIG, sendingEnabled: false }, sendDocument: sender }), e => e.code === 'SENDING_DISABLED');
+    await assert.rejects(() => sendInvoiceDocument({ ...data, recipient: '919999999999' }, { config: CONFIG, sendDocument: sender }), e => e.code === 'TEST_RECIPIENT_NOT_ALLOWED');
 });
-test('Meta upload rejection stops before any message request and redacts provider text', async () => {
+test('uncertain Baileys document send remains uncertain and is not retried', async () => {
     let calls = 0;
-    await assert.rejects(() => sendInvoiceDocument({ recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID }, { config: CONFIG, fetchImpl: async () => { calls++; return { ok: false, status: 400, json: async () => ({ error: { code: 131031, message: CONFIG.accessToken } }) }; } }), e => e.code === '131031' && !e.message.includes(CONFIG.accessToken));
+    await assert.rejects(() => sendInvoiceDocument({
+        ownerId: USER, recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [],
+    }, {
+        config: CONFIG,
+        sendDocument: async () => { calls++; throw new WhatsAppError('DELIVERY_UNCERTAIN', 'Uncertain', true); },
+    }), e => e.code === 'DELIVERY_UNCERTAIN' && e.uncertain);
     assert.equal(calls, 1);
 });
-test('message timeout remains uncertain and is never automatically retried', async () => {
+test('consent recheck failure prevents the Baileys document send', async () => {
     let calls = 0;
-    await assert.rejects(() => sendInvoiceDocument({ recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID }, { config: CONFIG, fetchImpl: async () => { if (++calls === 1)
-            return { ok: true, json: async () => ({ id: '789' }) }; throw Error('Timeout'); } }), e => e.code === 'DELIVERY_UNCERTAIN' && e.uncertain);
-    assert.equal(calls, 2);
-});
-test('opt-out after media upload prevents the message POST', async () => {
-    let calls = 0;
-    await assert.rejects(() => sendInvoiceDocument({ recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [], callbackId: ID, beforeSend: async () => { throw new WhatsAppError('OPTED_OUT', 'Stopped'); } }, { config: CONFIG, fetchImpl: async () => { calls++; return { ok: true, json: async () => ({ id: '789' }) }; } }), e => e.code === 'OPTED_OUT');
-    assert.equal(calls, 1);
+    await assert.rejects(() => sendInvoiceDocument({
+        ownerId: USER, recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [],
+        beforeSend: async () => { throw new WhatsAppError('OPTED_OUT', 'Stopped'); },
+    }, {
+        config: CONFIG,
+        sendDocument: async () => { calls++; return { messageId: 'SHOULD_NOT_SEND' }; },
+    }), e => e.code === 'OPTED_OUT');
+    assert.equal(calls, 0);
 });
 test('automatic/manual queue race reserves one delivery for an invoice and mode', async () => {
     const h = harness();
