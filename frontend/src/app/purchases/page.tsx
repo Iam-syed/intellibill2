@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   FileText,
@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import OcrPurchaseModal, { getBillFileUrl } from "@/components/purchases/OcrPurchaseModal";
 import { DatePicker } from "@/components/ui/calendar";
+import ItemSearch from "@/components/invoice/ItemSearch";
+import { InvoiceProduct } from "@/hooks/useInvoice";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
@@ -216,6 +218,9 @@ export default function PurchasesPage() {
   // =====================================================
 
   const [selectedProduct, setSelectedProduct] = useState("");
+  const [productQuery, setProductQuery] = useState("");
+  const [highlightedProduct, setHighlightedProduct] = useState(0);
+  const productInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<PurchaseItem[]>([]);
 
   // =====================================================
@@ -553,6 +558,8 @@ export default function PurchasesPage() {
     setNotes("");
 
     setSelectedProduct("");
+    setProductQuery("");
+    setHighlightedProduct(0);
     setItems([]);
 
     setRoundOff("");
@@ -2267,19 +2274,26 @@ export default function PurchasesPage() {
                 {/* EXISTING PRODUCT */}
 
                 <div className="purchases-item-form">
-
-                  <label className="purchases-product-field" style={{ width: "100%" }}>
-                    <span>Choose Product</span>
-                    <select value={selectedProduct} onChange={(event) => handleProductChange(event.target.value)}>
-                      <option value="">Select a product — it will be added automatically</option>
-                      {products.map((product) => (
-                        <option key={product._id} value={product._id}>
-                          {product.name} · Stock: {product.stock}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
+                  <ItemSearch
+                    products={products.map((product): InvoiceProduct => ({
+                      _id: product._id,
+                      name: product.name,
+                      category: product.category,
+                      price: product.price,
+                      stock: product.stock,
+                      gstRate: Number(product.gstRate || 0),
+                      hsnCode: product.hsnCode,
+                    }))}
+                    quickProducts={[]}
+                    query={productQuery}
+                    highlightedIndex={highlightedProduct}
+                    inputRef={productInputRef}
+                    onQueryChange={setProductQuery}
+                    onHighlight={setHighlightedProduct}
+                    onAddProduct={(product) => handleProductChange(product._id)}
+                    onNewProduct={() => setShowNewProduct(true)}
+                    placeholder="Search a product"
+                  />
                 </div>
 
                 {/* ITEMS TABLE */}
