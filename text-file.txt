@@ -441,7 +441,7 @@ Q42. What are the current limitations?
 Answer: OCR can require manual correction; WhatsApp live connectivity needs environment-specific testing; GST reports need verification before statutory filing; and production deployment requires additional monitoring, security review and integration testing.
 
 Q43. What improvements can be added in future?
-Answer: Possible improvements include deeper analytics, more export formats, stronger audit trails, more automated reconciliation, additional integrations, improved OCR validation and production-grade monitoring.
+Answer: Possible improvements include deeper analytics, more export formats, stronger audit trails, more automated reconciliation, additional integrations, further OCR validation, improved forecasting inputs such as supplier lead times and incoming purchase orders, and production-grade monitoring. Configurable permissions for Manager and Staff roles are already implemented, so do not present basic role-permission configuration as a future feature.
 
 Q44. Why did you choose a web application?
 Answer: A web application can be accessed through a browser on supported devices without requiring a separate native installation for each platform. It also allows the frontend and backend to be updated centrally.
