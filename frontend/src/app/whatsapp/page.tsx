@@ -20,6 +20,12 @@ type Connection = {
     note: string;
     templateName: string;
     templateLanguage: string;
+    provider?: string;
+    connected?: boolean;
+    connectionStatus?: string;
+    phoneNumber?: string | null;
+    qrCode?: string | null;
+    lastError?: string | null;
 };
 type Settings = {
     businessName: string;
@@ -124,6 +130,12 @@ export default function WhatsAppPage() {
             setLoading(false); });
         return () => controller.abort();
     }, [invoicePage, historyPage, applySnapshot]);
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            api<Connection>("/status").then(setConnection).catch(() => { });
+        }, 2500);
+        return () => window.clearInterval(timer);
+    }, []);
     async function action(key: string, work: () => Promise<void>) {
         if (busy)
             return;
@@ -164,20 +176,29 @@ export default function WhatsAppPage() {
     {error && <div className={styles.error} role="alert">{error}</div>}
     {notice && <div className={styles.notice} role="status">{notice}</div>}
     <section className={styles.card} aria-label="WhatsApp connection">
-      <div className={styles.sectionTitle}><h2><ShieldCheck size={19}/> WhatsApp connection</h2><span className={styles.badge}>{connection?.mode || "Loading"}</span></div>
-      <p>{connection?.note || "Checking local configuration…"}</p>
-      {connection && <><div className={styles.metrics}>
-        <div><span>Configuration</span><strong>{connection.configured ? "Present" : "Incomplete"}</strong></div>
-        <div><span>Last Meta configuration check</span><strong>{connection.lastConnectionCheck?.status || "Not verified"}</strong></div>
-        <div><span>Sending</span><strong>{dryRun ? "Simulation only" : connection.sendingEnabled && connection.assignedToAccount ? "Enabled by server" : "Disabled"}</strong></div>
-        <div><span>Scheduler</span><strong>{connection.schedulerEnabled ? "Server enabled" : "Server disabled"}</strong></div>
-      </div><p className={styles.muted}>Delivery remains unverified until a signed webhook arrives. {connection.lastConnectionCheck && `Last check: ${date(connection.lastConnectionCheck.checkedAt)} — ${connection.lastConnectionCheck.message}`}</p>
-      <button disabled={!!busy || dryRun || !connection.assignedToAccount || !connection.configured} onClick={() => void action("connection", async () => { const result = await api<{
-            message: string;
-        }>("/connection-check", { method: "POST", body: "{}" }); setNotice(result.message); })}>Check Meta configuration (no message)</button>
-      <p className={styles.muted}>Template: {connection.templateName} · {connection.templateLanguage}. No credentials are shown here.</p>
-      {!connection.assignedToAccount && <p className={styles.error}>This login is not assigned to the configured Meta business account.</p>}
-      {!!connection.missing.length && <details><summary>Missing server configuration</summary><p className={styles.muted}>{connection.missing.join(", ")}</p></details>}</>}
+      <div className={styles.sectionTitle}><h2><ShieldCheck size={19}/> WhatsApp connection</h2><span className={styles.badge}>{connection?.connectionStatus || "Loading"}</span></div>
+      <p>{connection?.note || "Checking linked WhatsApp session…"}</p>
+      {connection && <>
+        <div className={styles.metrics}>
+          <div><span>Provider</span><strong>WhatsApp Web (QR)</strong></div>
+          <div><span>Connection</span><strong>{connection.connected ? "Connected" : connection.connectionStatus || "Disconnected"}</strong></div>
+          <div><span>Linked number</span><strong>{connection.phoneNumber || "Not linked"}</strong></div>
+          <div><span>Sending mode</span><strong>{dryRun ? "Dry run" : connection.sendingEnabled ? connection.mode : "Disabled"}</strong></div>
+        </div>
+        <div className={styles.formFooter}>
+          <button disabled={!!busy || connection.connected} onClick={() => void action("connect", async () => { const result = await api<{message:string}>("/connect", { method: "POST", body: "{}" }); setNotice(result.message); })}>Connect WhatsApp / Show QR</button>
+          <button className={styles.subtle} disabled={!!busy || !connection.connected} onClick={() => void action("disconnect", async () => { await api("/disconnect", { method: "POST", body: "{}" }); setNotice("WhatsApp disconnected. Saved session can be reconnected."); })}>Disconnect</button>
+          <button className={styles.subtle} disabled={!!busy || (!connection.connected && connection.connectionStatus === "disconnected")} onClick={() => { if (window.confirm("Log out this linked WhatsApp session and remove its saved credentials from this server?")) void action("logout", async () => { await api("/logout", { method: "POST", body: "{}" }); setNotice("WhatsApp session logged out."); }); }}>Logout</button>
+        </div>
+        {connection.qrCode && <div className={styles.consent} style={{textAlign:"center"}}>
+          <p><strong>Scan this QR code using WhatsApp → Linked devices → Link a device.</strong></p>
+          <img src={connection.qrCode} alt="WhatsApp linking QR code" width={280} height={280} style={{maxWidth:"100%",height:"auto",background:"#fff",padding:8,borderRadius:8}} />
+          <p className={styles.muted}>The QR code refreshes automatically. Do not share it with anyone.</p>
+        </div>}
+        {connection.lastError && <p className={styles.error}>{connection.lastError}</p>}
+        <p className={styles.muted}>Messages are sent from this linked WhatsApp account. Keep customer consent recorded separately for reminders and invoice PDFs. A dry run never sends a message.</p>
+        {!!connection.missing.length && <details><summary>Server configuration</summary><p className={styles.muted}>{connection.missing.join(", ")}</p></details>}
+      </>}
     </section>
     <section className={styles.card}>
       <h2>Weekly reminder settings</h2><p className={styles.muted}>All times use India Standard Time. Manual reminders also respect these business hours. One attempt per invoice, Monday–Sunday, in each mode.</p>
