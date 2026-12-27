@@ -15,7 +15,4 @@ router.get("/invoices", c.invoices);
 router.get("/history", c.history);
 router.put("/customers/:customerId/consent", rateLimit(), c.consent);
 router.post("/invoices/:invoiceId/remind", rateLimit(5), c.sendReminder);
-const webhookRouter = express.Router();
-webhookRouter.get("/", c.verifyWebhook);
-webhookRouter.post("/", express.raw({ type: "application/json", limit: "256kb" }), c.receiveWebhook);
-module.exports = { router, webhookRouter };
+module.exports = { router };
