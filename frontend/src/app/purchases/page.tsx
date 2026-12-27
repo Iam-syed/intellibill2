@@ -95,6 +95,13 @@ type Purchase = {
 
 type PaymentMethod = "cash" | "upi" | "bank" | "card";
 
+function generatePurchaseBillNumber() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `PUR-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  }
+  return `PUR-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+}
+
 function formatCurrency(value: number | undefined) {
   return `₹${Number(value || 0).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
@@ -176,7 +183,7 @@ export default function PurchasesPage() {
   // =====================================================
 
   const [supplierId, setSupplierId] = useState("");
-  const [billNumber, setBillNumber] = useState("");
+  const [billNumber, setBillNumber] = useState(() => generatePurchaseBillNumber());
   const [purchaseDate, setPurchaseDate] = useState(getToday());
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -486,7 +493,7 @@ export default function PurchasesPage() {
 
   const resetForm = () => {
     setSupplierId("");
-    setBillNumber("");
+    setBillNumber(generatePurchaseBillNumber());
     setPurchaseDate(getToday());
     setDueDate("");
     setNotes("");
@@ -2078,28 +2085,24 @@ export default function PurchasesPage() {
 
                   </div>
 
-                  {/* BILL NUMBER */}
+                  {/* AUTO-GENERATED PURCHASE BILL NUMBER */}
 
                   <label>
 
                     <span>
-                      Bill Number *
+                      Purchase Bill Number
                     </span>
 
                     <input
                       type="text"
-                      placeholder="e.g. 792/23-24"
-                      value={
-                        billNumber
-                      }
-                      onChange={(
-                        event
-                      ) =>
-                        setBillNumber(
-                          event.target.value
-                        )
-                      }
+                      value={billNumber}
+                      readOnly
+                      aria-readonly="true"
                     />
+
+                    <small className="text-muted">
+                      Generated automatically by IntelliBill.
+                    </small>
 
                   </label>
 
