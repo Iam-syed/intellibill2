@@ -64,9 +64,9 @@ async function main() {
 
     console.log("Procurement demo demand seeded:", fixtures.length, "weekly observations.");
     console.table(summary);
-    console.log("25 weeks: Ridge Regression validation path (ML may still lose to baseline).");
-    console.log("16 weeks: weighted moving-average path.");
-    console.log("5 weeks: low-confidence recent-average path.");
+    console.log("25 weeks: Ridge Regression path with chronological holdout validation.");
+    console.log("16 weeks: Weighted Moving Average path.");
+    console.log("5 weeks: insufficient-data path (fewer than 8 usable weeks).");
     console.log("No Invoice, GST, payment, stock, purchase, customer or ledger records were changed.");
 }
 main()
