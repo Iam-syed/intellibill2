@@ -157,7 +157,7 @@ async function main() {
     const total=round(taxable+tax),ratio=[1,.6,1,.5,1,1,.75,1][i],paid=round(total*ratio);
     const bill="MTS-PUR-"+String(i+1).padStart(3,"0");
     purchases.push(await Purchase.findOneAndUpdate({billNumber:bill},{ $set:{
-      supplier:suppliers[s[0]]._id,billNumber:bill,purchaseDate:when,items,
+      supplier:suppliers[s[0]]._id,billNumber:bill,purchaseDate:when,createdAt:when,updatedAt:when,items,
       taxableAmount:taxable,cgst:round(tax/2),sgst:round(tax-round(tax/2)),igst:0,totalTax:tax,
       roundOff:0,grandTotal:total,
       payments:paid?[{method:["bank","upi","bank","cash","upi","bank","card","upi"][i],amount:paid,reference:"DEMO-PUR-PAY-"+i,paidAt:when}]:[],
@@ -212,7 +212,7 @@ async function main() {
     const number=String(i+1).padStart(4,"0")+"/2026-27";
     const payments=paid?[{method:s[5],amount:paid,reference:"DEMO-INV-"+(i+1),paidAt:when}]:[];
     const inv=await Invoice.findOneAndUpdate({invoiceNumber:number},{ $set:{
-      invoiceNumber:number,invoiceDate:when,customer:customer._id,isWalkIn:false,
+      invoiceNumber:number,invoiceDate:when,createdAt:when,updatedAt:when,customer:customer._id,isWalkIn:false,
       customerName:customer.name,customerPhone:customer.phone,items,taxableAmount:taxable,
       cgst:round(tax/2),sgst:round(tax-round(tax/2)),igst:0,totalTax:tax,grandTotal:grand,
       paidAmount:paid,advanceUsed:0,payments,balanceAmount:round(grand-paid),
