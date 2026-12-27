@@ -1,0 +1,205 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, BrainCircuit, Package, RefreshCw, TrendingUp } from "lucide-react";
+import "./procurement.css";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
+
+type Product = { _id: string; name: string };
+type ForecastProduct = {
+  productId: string;
+  productName: string;
+  status: "FORECAST_READY" | "INSUFFICIENT_DATA";
+  forecast: number | null;
+  model: { name: string; trained: boolean; selected?: boolean; trainingSamples?: number; selectionReason?: string; reason?: string };
+  accuracy: {
+    ridgeRegression: { mae: number; wape: number | null; observations: number };
+    movingAverage: { mae: number; wape: number | null; observations: number };
+    selectedMethod: string;
+  } | null;
+  inventory: { currentStock: number | null; reorderLevel: number; incomingStockKnown: boolean };
+  recommendation: { suggestedPurchaseQuantity: number; targetStock: number; explanation: string } | null;
+};
+
+type ForecastResponse = {
+  products: ForecastProduct[];
+  horizonDays: number;
+  limitations: string[];
+};
+
+function formatNumber(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value);
+}
+
+function formatWape(value: number | null | undefined) {
+  return value === null || value === undefined ? "—" : `${formatNumber(value)}%`;
+}
+
+export default function ProcurementPage() {
+  const [horizon, setHorizon] = useState(30);
+  const [products, setProducts] = useState<ForecastProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [productCount, setProductCount] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const loadForecast = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Your session has expired. Please sign in again.");
+      const productResponse = await fetch(`${API_URL}/products`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      const productData = await productResponse.json();
+      if (!productResponse.ok) throw new Error(productData.message || "Could not load products.");
+      const available: Product[] = Array.isArray(productData)
+        ? productData
+        : Array.isArray(productData.products) ? productData.products
+        : Array.isArray(productData.data) ? productData.data : [];
+      setProductCount(available.length);
+      if (!available.length) {
+        setProducts([]);
+        return;
+      }
+      const selected = available.slice(0, 20);
+      const ids = selected.map(product => product._id).filter(Boolean);
+      if (!ids.length) {
+        setProducts([]);
+        return;
+      }
+      const query = new URLSearchParams({ productIds: ids.join(","), horizon: String(horizon) });
+      const response = await fetch(`${API_URL}/procurement/forecast?${query.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "Unable to generate demand forecasts.");
+      const result = data as ForecastResponse;
+      setProducts(result.products || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load predictive procurement.");
+    } finally {
+      setLoading(false);
+    }
+  }, [horizon, refreshKey]);
+
+  useEffect(() => {
+    void loadForecast();
+  }, [loadForecast]);
+
+  const ready = products.filter(product => product.status === "FORECAST_READY");
+  const mlSelected = ready.filter(product => product.accuracy?.selectedMethod === "RIDGE_REGRESSION").length;
+  const suggestedUnits = ready.reduce((sum, product) => sum + (product.recommendation?.suggestedPurchaseQuantity || 0), 0);
+  const needsReview = ready.filter(product => (product.recommendation?.suggestedPurchaseQuantity || 0) > 0).length;
+
+  return (
+    <main className="procurement-page">
+      <header className="procurement-header">
+        <div>
+          <div className="procurement-eyebrow"><BrainCircuit size={15} /> INVENTORY INTELLIGENCE</div>
+          <h1>Predictive Procurement</h1>
+          <p>Forecast product demand from your recorded sales and identify stock that may need replenishment.</p>
+        </div>
+        <div className="procurement-header-actions">
+          <label className="procurement-horizon">
+            <span>Forecast period</span>
+            <select value={horizon} onChange={event => setHorizon(Number(event.target.value))}>
+              <option value={7}>Next 7 days</option>
+              <option value={15}>Next 15 days</option>
+              <option value={30}>Next 30 days</option>
+              <option value={60}>Next 60 days</option>
+            </select>
+          </label>
+          <button type="button" className="procurement-refresh" onClick={() => setRefreshKey(value => value + 1)} disabled={loading}>
+            <RefreshCw size={15} className={loading ? "procurement-spin" : ""} /> Refresh
+          </button>
+        </div>
+      </header>
+
+      {error && <div className="procurement-error"><AlertTriangle size={17} /> {error}</div>}
+
+      <section className="procurement-kpis">
+        <article className="procurement-kpi">
+          <span><Package size={16} /> Products analysed</span>
+          <strong>{loading ? "…" : products.length}</strong>
+          <small>{productCount > 20 ? `First 20 of ${productCount} products` : "Your available products"}</small>
+        </article>
+        <article className="procurement-kpi">
+          <span><TrendingUp size={16} /> Forecasts ready</span>
+          <strong>{loading ? "…" : ready.length}</strong>
+          <small>Products with complete sales history</small>
+        </article>
+        <article className="procurement-kpi">
+          <span><BrainCircuit size={16} /> ML selected</span>
+          <strong>{loading ? "…" : mlSelected}</strong>
+          <small>Ridge regression beat the baseline</small>
+        </article>
+        <article className="procurement-kpi">
+          <span><Package size={16} /> Suggested units</span>
+          <strong>{loading ? "…" : formatNumber(suggestedUnits)}</strong>
+          <small>{needsReview} products need replenishment review</small>
+        </article>
+      </section>
+
+      <section className="procurement-panel">
+        <div className="procurement-panel-heading">
+          <div>
+            <h2>Demand forecast and purchase recommendations</h2>
+            <p>Forecasts are evaluated against a moving-average baseline using a chronological holdout.</p>
+          </div>
+          <span className="procurement-count">{products.length} products</span>
+        </div>
+
+        {loading ? (
+          <div className="procurement-empty"><RefreshCw size={20} className="procurement-spin" /> Analysing historical sales…</div>
+        ) : products.length === 0 ? (
+          <div className="procurement-empty"><Package size={24} /> Add products and record sales invoices to begin forecasting.</div>
+        ) : (
+          <div className="procurement-table-wrap">
+            <table className="procurement-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Forecast demand</th>
+                  <th>Current stock</th>
+                  <th>ML validation WAPE</th>
+                  <th>Selected method</th>
+                  <th>Suggested purchase</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map(product => (
+                  <tr key={product.productId}>
+                    <td><strong>{product.productName}</strong><small>{product.productId.slice(-6).toUpperCase()}</small></td>
+                    <td>{product.forecast === null ? "—" : `${formatNumber(product.forecast)} units`}</td>
+                    <td>{formatNumber(product.inventory.currentStock)}</td>
+                    <td>{formatWape(product.accuracy?.ridgeRegression.wape)}</td>
+                    <td>{product.accuracy?.selectedMethod === "RIDGE_REGRESSION" ? "Ridge regression" : product.accuracy ? "Moving average" : "Not trained"}</td>
+                    <td><strong>{product.recommendation ? formatNumber(product.recommendation.suggestedPurchaseQuantity) : "—"}</strong></td>
+                    <td><span className={product.status === "FORECAST_READY" ? "procurement-status-ready" : "procurement-status-warn"}>{product.status === "FORECAST_READY" ? "Ready" : "Insufficient data"}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="procurement-notes">
+        <div className="procurement-note-title"><AlertTriangle size={17} /> Forecasting limitations</div>
+        <ul>
+          <li>ML training requires at least 45 consecutive complete days with recorded sales. Missing dates are not assumed to mean zero sales.</li>
+          <li>The model is trained per product and selected only when it beats the 7-day moving-average baseline on held-out historical data.</li>
+          <li>Stockout history, supplier lead times and incoming purchase orders are not yet tracked, so recommendations are estimates.</li>
+          <li>Recommendations do not create purchase orders or modify inventory. Review quantities before placing an order.</li>
+        </ul>
+      </section>
+    </main>
+  );
+}
