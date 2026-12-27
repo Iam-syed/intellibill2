@@ -235,6 +235,8 @@ export default function PurchasesPage() {
   const [viewPurchase, setViewPurchase] =
     useState<Purchase | null>(null);
   const [paymentSaving, setPaymentSaving] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentNotice, setPaymentNotice] = useState("");
   const [additionalPaymentAmount, setAdditionalPaymentAmount] = useState("");
   const [additionalPaymentMethod, setAdditionalPaymentMethod] =
     useState<PaymentMethod>("cash");
@@ -1373,6 +1375,8 @@ export default function PurchasesPage() {
         setAdditionalPaymentAmount("");
         setAdditionalPaymentMethod("cash");
         setAdditionalPaymentReference("");
+        setPaymentError("");
+        setPaymentNotice("");
       } catch (err) {
         setError(
           err instanceof Error
@@ -1389,19 +1393,19 @@ export default function PurchasesPage() {
     const outstanding = Number(viewPurchase.balanceAmount || 0);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      setError("Enter a valid payment amount greater than zero.");
+      setPaymentError("Enter a valid payment amount greater than zero.");
       return;
     }
 
     if (amount > outstanding) {
-      setError(`Payment cannot exceed the outstanding balance of ${formatCurrency(outstanding)}.`);
+      setPaymentError(`Payment cannot exceed the outstanding balance of ${formatCurrency(outstanding)}.`);
       return;
     }
 
     try {
       setPaymentSaving(true);
-      setError("");
-      setSuccess("");
+      setPaymentError("");
+      setPaymentNotice("");
 
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Authentication token not found.");
@@ -1434,10 +1438,10 @@ export default function PurchasesPage() {
       setAdditionalPaymentAmount("");
       setAdditionalPaymentMethod("cash");
       setAdditionalPaymentReference("");
-      setSuccess("Purchase payment recorded successfully.");
+      setPaymentNotice("Payment recorded successfully.");
       await fetchData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to record purchase payment.");
+      setPaymentError(err instanceof Error ? err.message : "Unable to record purchase payment.");
     } finally {
       setPaymentSaving(false);
     }
@@ -4151,6 +4155,8 @@ export default function PurchasesPage() {
                   <p className="purchases-payment-outstanding">
                     Outstanding balance: <strong>{formatCurrency(viewPurchase.balanceAmount)}</strong>
                   </p>
+                  {paymentError && <p className="purchases-payment-message purchases-payment-message-error" role="alert">{paymentError}</p>}
+                  {paymentNotice && <p className="purchases-payment-message purchases-payment-message-success" role="status">{paymentNotice}</p>}
                   <div className="purchases-payment-form">
                     <label>
                       <span>Payment Amount *</span>
