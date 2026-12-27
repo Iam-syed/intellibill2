@@ -104,9 +104,10 @@ export default function InvoiceDetailsPage() {
         } finally { setBusy(false); }
     }
     if (!data)
-        return <main className={styles.page}><h1>Invoice details</h1>{error ? <p role="alert">{error}</p> : <p>Loading saved invoice…</p>}<Link href="/sales">Back to sales</Link></main>;
+        return <main className={styles.page}><div className={styles.stickyBack}><Link className={styles.backLink} href="/sales">← Back to sales</Link></div><h1>Invoice details</h1>{error ? <p role="alert">{error}</p> : <p>Loading saved invoice…</p>}</main>;
     return <main className={styles.page}>
-  <header className={styles.header}><div><div className={styles.eyebrow}>SAVED GST INVOICE</div><h1>{data.invoice.invoiceNumber}</h1><p>{data.invoice.customer?.name || data.invoice.customerName || "Walk-in customer"}</p></div><Link href="/sales">Back to sales</Link></header>
+  <div className={styles.stickyBack}><Link className={styles.backLink} href="/sales">← Back to sales</Link></div>
+  <header className={styles.header}><div><div className={styles.eyebrow}>SAVED GST INVOICE</div><h1>{data.invoice.invoiceNumber}</h1><p>{data.invoice.customer?.name || data.invoice.customerName || "Walk-in customer"}</p></div></header>
   {error && <div className={styles.error} role="alert">{error}</div>}{notice && <div className={styles.notice} role="status">{notice}</div>}
   <section className={styles.card}><h2>Invoice details</h2><div className={styles.metrics}><div><span>Grand total</span><strong>{money(data.invoice.grandTotal)}</strong></div><div><span>Paid</span><strong>{money(data.invoice.paidAmount)}</strong></div><div><span>Balance</span><strong>{money(data.invoice.balanceAmount)}</strong></div><div><span>Payment status</span><strong>{data.invoice.paymentStatus}</strong></div></div>
    <div className={styles.tableWrap}><table><thead><tr><th>Item</th><th>HSN</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{data.invoice.items?.map((item, index) => <tr key={index}><td>{item.productName}</td><td>{item.hsnCode}</td><td>{item.quantity}</td><td>{money(item.rate)}</td><td>{money(item.amount)}</td></tr>)}</tbody></table></div>
