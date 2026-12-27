@@ -11,6 +11,7 @@ type Customer = {
   email?: string;
   address?: string;
   gstNumber?: string;
+  whatsappRemindersOptIn?: boolean;
   createdAt?: string;
 };
 
@@ -29,6 +30,7 @@ type CustomerForm = {
   email: string;
   gstNumber: string;
   address: string;
+  whatsappRemindersOptIn: boolean;
 };
 
 const API_URL =
@@ -41,6 +43,7 @@ const emptyForm: CustomerForm = {
   email: "",
   gstNumber: "",
   address: "",
+  whatsappRemindersOptIn: false,
 };
 
 function getToken() {
@@ -220,6 +223,7 @@ export default function CustomersPage() {
       email: customer.email || "",
       gstNumber: customer.gstNumber || "",
       address: customer.address || "",
+      whatsappRemindersOptIn: customer.whatsappRemindersOptIn === true,
     });
 
     setError("");
@@ -260,6 +264,7 @@ export default function CustomersPage() {
         email: form.email.trim(),
         gstNumber: form.gstNumber.trim(),
         address: form.address.trim(),
+        whatsappRemindersOptIn: form.whatsappRemindersOptIn,
       };
 
       const url = editingCustomer
@@ -659,6 +664,21 @@ export default function CustomersPage() {
                     }
                     placeholder="WhatsApp number"
                   />
+                </label>
+
+                <label className="customers-form-full" style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                  <input
+                    type="checkbox"
+                    checked={form.whatsappRemindersOptIn}
+                    onChange={(event) => setForm({ ...form, whatsappRemindersOptIn: event.target.checked })}
+                    style={{ width: 16, height: 16, marginTop: 3 }}
+                  />
+                  <span>
+                    <strong>Customer has agreed to receive WhatsApp reminders</strong>
+                    <small style={{ display: "block", fontWeight: 400, marginTop: 4 }}>
+                      Enable only after the customer has explicitly agreed. STOP replies will disable messages.
+                    </small>
+                  </span>
                 </label>
 
                 <label>
