@@ -18,7 +18,7 @@ async function sendInvoiceDocument({ ownerId, recipient, pdf, filename, values, 
         throw new WhatsAppError("TEST_RECIPIENT_NOT_ALLOWED", "Recipient is not in the server test allowlist.");
     await beforeSend();
     const [customer, business, invoice, total] = values.map(value => String(value || "").replace(/[\r\n\t]+/g, " ").slice(0, 300));
-    const caption = "GST invoice " + invoice + " from " + business + ". Total: " + total + ". Thank you.";
+    const caption = "GST invoice " + invoice + " from " + business + ". Total: " + total + ". Thank you. Reply STOP to opt out of WhatsApp invoice messages.";
     return sendDocument(String(ownerId), recipient, pdf, filename, caption);
 }
 module.exports = { sendInvoiceDocument };
