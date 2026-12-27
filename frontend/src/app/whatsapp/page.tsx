@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { Bell, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import styles from "./whatsapp.module.css";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
@@ -193,7 +194,7 @@ export default function WhatsAppPage() {
         </div>
         {connection.qrCode && <div className={styles.consent} style={{textAlign:"center"}}>
           <p><strong>Scan this QR code using WhatsApp → Linked devices → Link a device.</strong></p>
-          <img src={connection.qrCode} alt="WhatsApp linking QR code" width={280} height={280} style={{maxWidth:"100%",height:"auto",background:"#fff",padding:8,borderRadius:8}} />
+          <Image src={connection.qrCode} alt="WhatsApp linking QR code" width={280} height={280} unoptimized style={{maxWidth:"100%",height:"auto",background:"#fff",padding:8,borderRadius:8}} />
           <p className={styles.muted}>The QR code refreshes automatically. Do not share it with anyone.</p>
         </div>}
         {connection.lastError && <p className={styles.error}>{connection.lastError}</p>}
