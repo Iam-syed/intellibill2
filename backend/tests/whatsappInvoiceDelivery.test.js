@@ -33,7 +33,7 @@ function harness(options = {}) {
         render: async (saved, settings) => { renders++; assert.equal(saved.invoiceNumber, 'INV-TEST'); assert.equal(settings.companyName, 'Test business'); if (options.renderError)
             throw Error('Render failed'); return { pdf: PDF, filename: 'Invoice-INV-TEST.pdf' }; }, transport: async (payload) => { sends++; if (options.onTransport)
             await options.onTransport(payload); await payload.beforeSend(); if (options.error)
-            throw options.error; return options.config?.mode === 'dry-run' || (options.config?.mode === 'test' && !require('../utils/whatsapp').normalizeIndianNumber(payload.recipient)) ? { simulated: true } : { simulated: false, messageId: 'wamid.INVOICE_MOCK', mediaId: '789' }; } });
+            throw options.error; const normalized = require('../utils/whatsapp').normalizeIndianNumber(payload.recipient); return options.config?.mode === 'dry-run' || (options.config?.mode === 'test' && (!normalized || !options.config.testRecipients.includes(normalized))) ? { simulated: true } : { simulated: false, messageId: 'wamid.INVOICE_MOCK', mediaId: '789' }; } });
     return { service, records, invoice, consent, get sends() { return sends; }, get renders() { return renders; } };
 }
 test('invoice delivery defaults to dry-run independently of reminder production settings', () => {
@@ -52,8 +52,8 @@ test('paid invoices are eligible; cancelled, walk-in, invalid number, opt-out an
     assert.equal(invoiceEligibility(h.invoice, { ...h.consent, optedOutAt: new Date() }), 'INVOICE_CONSENT_REQUIRED');
     assert.equal(invoiceEligibility(h.invoice, null, { dryRun: true }), null);
     assert.equal(invoiceEligibility({ ...h.invoice, customer: { name: 'A', whatsappNumber: 'bad' } }, null, { dryRun: true }), null);
-    assert.equal(invoiceEligibility({ ...h.invoice, customer: { name: 'A', whatsappNumber: 'DEMO-NUMBER' } }, null, { allowInvalidNumberSimulation: true }), null);
-    assert.equal(invoiceEligibility({ ...h.invoice, status: 'CANCELLED', customer: { name: 'A', whatsappNumber: 'DEMO-NUMBER' } }, null, { allowInvalidNumberSimulation: true }), 'INVOICE_CANCELLED');
+    assert.equal(invoiceEligibility({ ...h.invoice, customer: { name: 'A', whatsappNumber: 'DEMO-NUMBER' } }, null, { allowTestSimulation: true }), null);
+    assert.equal(invoiceEligibility({ ...h.invoice, status: 'CANCELLED', customer: { name: 'A', whatsappNumber: 'DEMO-NUMBER' } }, null, { allowTestSimulation: true }), 'INVOICE_CANCELLED');
 });
 test('reminder consent alone never grants invoice PDF consent', () => { const h = harness(); assert.equal(invoiceEligibility(h.invoice, null), 'INVOICE_CONSENT_REQUIRED'); });
 test("live invoice PDF is sent as an attachment through the owner's Baileys session", async () => {
@@ -98,12 +98,14 @@ test('invalid demo invoice recipients in test mode are simulated and never reach
     assert.equal(checks, 1);
     assert.equal(calls, 0);
 });
-test('invalid PDF, disabled sending and non-allowlisted test recipients never call Baileys', async () => {
+test('invalid PDF and disabled sending are blocked while non-allowlisted test recipients are simulated', async () => {
     const data = { ownerId: USER, recipient: '919876543210', pdf: PDF, filename: 'I.pdf', values: [] };
     const sender = async () => assert.fail('Unexpected WhatsApp send');
     await assert.rejects(() => sendInvoiceDocument({ ...data, pdf: Buffer.from('not PDF') }, { config: CONFIG, sendDocument: sender }), e => e.code === 'INVALID_PDF');
     await assert.rejects(() => sendInvoiceDocument(data, { config: { ...CONFIG, sendingEnabled: false }, sendDocument: sender }), e => e.code === 'SENDING_DISABLED');
-    await assert.rejects(() => sendInvoiceDocument({ ...data, recipient: '919999999999' }, { config: CONFIG, sendDocument: sender }), e => e.code === 'TEST_RECIPIENT_NOT_ALLOWED');
+    const demo = await sendInvoiceDocument({ ...data, recipient: '919999999999' }, { config: CONFIG, sendDocument: sender });
+    assert.equal(demo.simulated, true);
+    assert.equal(demo.simulationReason, 'NOT_ALLOWLISTED_TEST_RECIPIENT');
 });
 test('uncertain Baileys document send remains uncertain and is not retried', async () => {
     let calls = 0;
@@ -164,6 +166,17 @@ test('worker stores PDF bytes/hash and acceptance without claiming delivery', as
 test('invalid demo invoice numbers pass test workflow but PDF delivery is simulated', async () => {
     const h = harness({ config: { ...CONFIG, sendingEnabled: false, testRecipients: [] } });
     h.invoice.customer.whatsappNumber = 'DEMO-NOT-A-REAL-NUMBER';
+    h.consent.optedIn = false;
+    const queued = await h.service.enqueue(USER, ID);
+    assert.equal(queued.queued, true);
+    const result = await h.service.dispatch(queued.delivery._id);
+    assert.equal(result.outcome, 'simulated');
+    assert.equal(result.messageId, undefined);
+    assert.equal(result.mediaId, undefined);
+});
+test('valid-format unapproved invoice recipient is simulated without WhatsApp consent', async () => {
+    const h = harness({ config: { ...CONFIG, sendingEnabled: false, testRecipients: ['919876543210'] } });
+    h.invoice.customer.whatsappNumber = '9333333333';
     h.consent.optedIn = false;
     const queued = await h.service.enqueue(USER, ID);
     assert.equal(queued.queued, true);
