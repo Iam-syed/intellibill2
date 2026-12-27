@@ -163,3 +163,14 @@ The fixture window aligns with the procurement endpoint's default 180-day histor
 - `npm test`
 
 Tests and frontend lint/build must be run locally after pulling the branch. No production database seed has been executed by the code change itself.
+
+
+## 2026-12-27 — Simplified two-method forecast policy (current)
+
+This policy supersedes the earlier forecast-tier description above:
+
+- **25+ consecutive usable weekly buckets:** Ridge Regression only. It is evaluated on a chronological holdout, then refitted on the complete usable series for forecasting. The API returns Ridge Regression validation metrics; it does not compare against or select a moving-average baseline.
+- **8–24 consecutive usable weekly buckets:** Weighted Moving Average.
+- **0–7 consecutive usable weekly buckets:** `INSUFFICIENT_DATA`; no forecast or purchase recommendation is returned.
+- Simple Moving Average and Recent Average are not forecast methods or validation baselines.
+- Missing, partial or invalid weeks continue to reset the latest uninterrupted run. Missing sales are never filled with zero.
