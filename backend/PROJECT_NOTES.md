@@ -1,1108 +1,391 @@
-# IntelliBill ERP - Master Roadmap
-
-## Project Vision
-
-IntelliBill is a GST-enabled ERP system for wholesalers, distributors, retailers, supermarkets, medical stores, and trading businesses.
-
-The goal is to provide billing, inventory, accounting, purchase management, customer management, supplier management, reporting, PDF generation, OCR automation, communication, and business analytics in a single system.
-
----
-
-# STATUS LEGEND
-
-- ✅ Completed
-- 🟡 In Progress
-- ⏳ Pending
-- 🔮 Future / Planned
-
----
-
-# PHASE 1 - FOUNDATION
-
-## Authentication & Authorization
-
-- User Registration
-- Login
-- JWT Authentication
-- Password Security
-
-Status: ✅ Completed
-
-> Note: Full Admin/Staff role permissions are part of Phase 6.
-
----
-
-## Company Settings
-
-- Company Information
-- GST Details
-- Bank Details
-- UPI Details
-- Invoice Settings
-- Business Preferences
-
-Status: 🟡 Frontend verification pending
-
----
-
-## Product Management
-
-- Add Product
-- Update Product
-- Delete Product
-- Product Categories
-- GST Rate
-- HSN Code
-- Reorder Level
-- Stock Quantity
-- Supplier Information
-
-Status: ✅ Completed
-
----
-
-## Customer Management
-
-- Customer Details
-- GST Number
-- Customer Search
-- Customer CRUD
-- Customer Summary
-- Customer Outstanding
-
-Status: ✅ Core Management Completed
-
----
-
-# PHASE 2 - SALES MANAGEMENT
-
-## Invoice Management
-
-- GST Invoice Creation
-- Multiple Items
-- Product Selection
-- Manual Item Support
-- MRP Including GST
-- GST Calculation
-- Partial Payments
-- Multiple Payment Methods
-- Outstanding Tracking
-- Grand Total Override
-- Invoice Editing
-
-Status: ✅ Completed
-
----
-
-## Invoice Payment Management
-
-- Invoice Payment API
-- Multiple Payments
-- Outstanding Adjustment
-- Payment Status Tracking
-- Payment Method Tracking
-- Ledger Integration
-
-Status: ✅ Completed
-
----
-
-## Customer Outstanding
-
-- Customer Due Amount
-- Customer Statement
-- Payment History
-- Outstanding Tracking
-
-Status: 🟡 Customer summary completed; dedicated statement/history UI pending
-
----
-
-## Customer Advances
-
-- Advance Collection
-- Advance Adjustment
-- Advance History
-- Remaining Advance Balance
-- Auto Advance Consumption
-
-Status: ✅ Completed
-
----
-
-## Sales Returns
-
-- Return Against Invoice
-- Partial Item Returns
-- Stock Restoration
-- Outstanding Adjustment
-- Return Validation
-- Ledger Adjustment
-
-Status: 🟡 Backend Completed; Frontend Pending
-
----
-
-## Quotations
-
-- Create Quotation
-- Unlimited Items
-- Manual Item Entry
-- Convert To Invoice
-- Validity Date
-- PDF Export
-
-Status: ⏳ Pending
-
----
-
-# PHASE 3 - PURCHASE MANAGEMENT
-
-## Supplier Management
-
-- Supplier Details
-- GST Number
-- Credit Days
-- Contact Details
-- Supplier CRUD
-- Supplier Summary
-
-Status: ✅ Completed
-
----
-
-## Purchase Management
-
-- Purchase Bills
-- Supplier Selection
-- Product Selection
-- Multiple Items
-- Purchase Rate
-- GST Calculation
-- Supplier Payments
-- Partial Payments
-- Multiple Payment Methods
-- Outstanding Balance
-- Due Date Tracking
-- Purchase History
-- Purchase Details
-
-Status: 🟡 Frontend Styling & Full Testing In Progress
-
----
-
-## Purchase Payment Management
-
-- Multiple Purchase Payments
-- Outstanding Adjustment
-- Payment Status Tracking
-- Payment Method Tracking
-- Ledger Integration
-
-Status: ✅ Backend Completed
-
----
-
-## Supplier Outstanding Report
-
-- Total Purchases
-- Total Paid
-- Outstanding Balance
-- Supplier Summary
-- Supplier Purchase Account
-
-Status: ✅ Completed
-
----
-
-## Supplier Credits
-
-- Credit Creation From Purchase Returns
-- Remaining Credit Tracking
-- Auto Credit Consumption
-- Supplier Credit History
-
-Status: ✅ Completed
-
----
-
-## Purchase Returns
-
-- Return To Supplier
-- Partial Purchase Returns
-- Stock Deduction
-- Outstanding Adjustment
-- Credit Creation
-- Ledger Adjustment
-
-Status: 🟡 Backend Completed; Frontend Pending
-
----
-
-## Supplier Advances
-
-- Advance Payment To Supplier
-- Advance Adjustment
-- Advance History
-- Remaining Advance Balance
-
-Status: ⏳ Pending
-
----
-
-# PHASE 4 - INVENTORY MANAGEMENT
-
-## Stock Management
-
-- Stock Increase On Purchase
-- Stock Decrease On Sale
-- Stock Restoration On Sales Return
-- Stock Reduction On Purchase Return
-- Opening Stock
-
-Status: 🟡 Core Stock Management Completed; Opening Stock UI Verification Pending
-
----
-
-## Inventory Features
-
-- Low Stock Alert
-- Reorder Alert
-- Stock Alerts
-- Reorder Level
-- Inventory Search
-- Inventory CRUD
-
-Status: ✅ Core Features Completed
-
----
-
-## Advanced Inventory
-
-- Expiry Tracking
-- Batch Tracking
-- Batch-wise Stock
-- Expiry Alerts
-
-Status: 🔮 Future
-
----
-
-# PHASE 5 - ACCOUNTING
-
-## Ledger System
-
-- Ledger Schema
-- Ledger APIs
-- Sales Entries
-- Purchase Entries
-- Expense Entries
-- Payment Tracking
-- Customer Advance Entries
-- Supplier Payment Entries
-- Return Entries
-
-Status: ✅ Core Ledger Completed
-
----
-
-## Opening Balance
-
-- Opening Cash
-- Opening UPI
-- Opening Bank
-- Opening Stock
-- Opening Customer Due
-- Opening Supplier Due
-
-Status: 🟡 Core Opening Balance Completed; Additional opening-balance flows need verification
-
----
-
-## Cash Ledger
-
-- Cash In
-- Cash Out
-- Cash Balance
-- Payment Tracking
-
-Status: ✅ Completed
-
----
-
-## UPI Ledger
-
-- UPI In
-- UPI Out
-- UPI Balance
-- Payment Tracking
-
-Status: ✅ Completed
-
----
-
-## Bank Ledger
-
-- Bank In
-- Bank Out
-- Bank Balance
-- Payment Tracking
-
-Status: ✅ Completed
-
----
-
-## Owner Transactions
-
-- Owner Withdrawal
-- Owner Deposit
-- Net Owner Balance
-
-Status: ⏳ Pending
-
----
-
-# PHASE 6 - STAFF MANAGEMENT
-
-## Roles & Permissions
-
-- Admin
-- Staff
-- Role Based Access
-- Module Permissions
-- Action Permissions
-
-Status: ⏳ Pending
-
----
-
-## Activity Logs
-
-- Invoice Created By
-- Purchase Created By
-- Expense Added By
-- Payment Recorded By
-- Return Created By
-- Login History
-
-Status: ⏳ Pending
-
----
-
-## Employee Signatures
-
-- Digital Signature Upload
-- Auto Signature On Invoice
-- Employee-wise Signature
-
-Status: ⏳ Pending
-
----
-
-# PHASE 7 - EXPENSE MANAGEMENT
-
-## Business Expenses
-
-- Delivery Charges
-- Fuel
-- Salary
-- Rent
-- Electricity
-- Internet
-- Maintenance
-- Purchase Expense
-- Miscellaneous Expenses
-- Expense Categories
-- Expense Ledger Integration
-
-Status: ✅ Completed
-
----
-
-## Personal Transactions
-
-- Owner Withdrawals
-- Owner Deposits
-- Personal Transaction Tracking
-
-Status: ⏳ Pending Upgrade
-
----
-
-# PHASE 8 - OCR & AUTOMATION
-
-## Purchase OCR
-
-- Scan GST Bills
-- Scan Non-GST Bills
-- Handwritten Bills
-- OCR Verification Screen
-- Extract Supplier Details
-- Extract Invoice/Bill Number
-- Extract Product Details
-- Extract Quantity
-- Extract Rate
-- Extract GST
-- Auto Product Creation
-
-Status: ⏳ Pending
-
----
-
-## Inventory OCR
-
-- Add Stock From OCR
-- Add Stock Manually
-- OCR Verification
-- Automatic Stock Update
-
-Status: ⏳ Pending
-
----
-
-## Predictive Procurement
-
-- Sales-based demand analysis
-- Inventory-based recommendations
-- Reorder suggestions
-- Purchase recommendations
-
-Status: ⏳ Pending
-
----
-
-# PHASE 9 - REPORTS & DASHBOARD
-
-## Dashboard
-
-- Today's Sales
-- Today's Purchases
-- Cash Balance
-- UPI Balance
-- Bank Balance
-- Outstanding Customers
-- Outstanding Suppliers
-- Low Stock Products
-- Stock Alerts
-- Recent Invoices
-- Sales Overview
-
-Status: ✅ Completed
-
----
-
-## Reports
-
-### Sales Report
-
-- Sales Summary
-- Invoice Count
-- Taxable Amount
-- GST
-- Grand Total
-- Paid Amount
-- Outstanding
-- Payment Status
-
-Status: ✅ Completed
-
----
-
-### Purchase Report
-
-- Purchase Summary
-- Purchase Count
-- Taxable Amount
-- GST
-- Grand Total
-- Paid Amount
-- Outstanding
-- Payment Status
-
-Status: ✅ Completed
-
----
-
-### GST Report
-
-- Sales GST
-- Purchase GST
-- CGST
-- SGST
-- IGST
-- Total Tax
-- Net GST
-
-Status: ✅ Completed
-
----
-
-### Expense Report
-
-- Expense Summary
-- Expense Categories
-- Payment Methods
-- Total Expenses
-
-Status: ⏳ Pending
-
----
-
-### Profit Report
-
-- Sales
-- Purchases
-- Expenses
-- Gross Profit
-- Net Profit
-
-Status: ⏳ Pending
-
----
-
-### Customer Report
-
-- Customer Sales
-- Customer Payments
-- Customer Outstanding
-- Customer Statement
-
-Status: ⏳ Pending
-
----
-
-### Supplier Report
-
-- Supplier Purchases
-- Supplier Payments
-- Supplier Outstanding
-- Supplier Ledger
-
-Status: 🟡 Supplier Summary Completed; Dedicated Report Pending
-
----
-
-# PHASE 10 - COMMUNICATION & DOCUMENTS
-
-## PDF Generation
-
-### Invoice PDF
-
-- GST Invoice
-- Business Information
-- Customer Information
-- Invoice Number
-- Invoice Date
-- Item Details
-- HSN
-- Quantity
-- MRP
-- Taxable Amount
-- CGST
-- SGST
-- IGST
-- Grand Total
-- Paid Amount
-- Balance
-- Payment Method
-- Amount In Words
-
-Status: ⏳ Pending
-
----
-
-### Purchase PDF
-
-- Purchase Bill
-- Supplier Information
-- Bill Number
-- Purchase Date
-- Item Details
-- HSN
-- Quantity
-- Purchase Rate
-- GST
-- Grand Total
-- Paid Amount
-- Outstanding
-
-Status: ⏳ Pending
-
----
-
-### Reports PDF
-
-- Sales Report PDF
-- Purchase Report PDF
-- GST Report PDF
-- Expense Report PDF
-- Profit Report PDF
-- Customer Report PDF
-- Supplier Report PDF
-
-Status: ⏳ Pending
-
----
-
-### Quotation PDF
-
-- Quotation Details
-- Customer Details
-- Items
-- Validity Date
-- Terms & Conditions
-- PDF Export
-
-Status: ⏳ Pending
-
----
-
-## WhatsApp Integration
-
-- Send Invoice
-- Send Quotation
-- Outstanding Reminders
-- Credit Follow-up
-- Payment Confirmation
-
-Status: ⏳ Pending
-
----
-
-# PHASE 11 - USER EXPERIENCE & POLISH
-
-## UI/UX
-
-- Warm Ledger-inspired Design
-- Responsive Layout
-- Sidebar Navigation
-- Top Navigation
-- Dashboard UI
-- Light Mode
-- Dark Mode
-- KPI Cards
-- Tables
-- Modals
-- Forms
-- Search
-- Empty States
-- Loading States
-- Error States
-
-Status: 🟡 Core UI Completed; Continuous Module Polish
-
----
-
-## Mobile Responsiveness
-
-- Desktop Layout
-- Tablet Layout
-- Mobile Layout
-- Responsive Tables
-- Responsive Forms
-- Responsive Modals
-
-Status: 🟡 Core Responsive Support Completed; Final Testing Pending
-
----
-
-# PHASE 12 - FINAL TESTING & PRODUCTION
-
-## Integration Testing
-
-- Sales → Inventory
-- Purchase → Inventory
-- Sales → Customer Outstanding
-- Purchase → Supplier Outstanding
-- Sales Payment → Ledger
-- Purchase Payment → Ledger
-- Customer Advance → Invoice
-- Supplier Credit → Purchase
-- Sales Return → Inventory
-- Purchase Return → Inventory
-- Expense → Ledger
-- Opening Balance → Ledger
-- Reports → Transaction Data
-
-Status: ⏳ Pending
-
----
-
-## Security Testing
-
-- JWT Authentication
-- Protected Routes
-- Authorization
-- Input Validation
-- API Error Handling
-- Payment Validation
-- Stock Validation
-- Overpayment Prevention
-
-Status: 🟡 Core Authentication & Protected APIs Completed; Final Security Review Pending
-
----
-
-## Production Readiness
-
-- Environment Variables
-- Database Configuration
-- API Configuration
-- Error Logging
-- Database Backup Strategy
-- Deployment
-- Production Build
-- Final Testing
-
-Status: ⏳ Pending
-
----
-
-# CURRENT BACKEND STATUS
-
-## Completed Backend Modules
-
-- ✅ Authentication
-- ✅ Products
-- ✅ Customers
-- ✅ Suppliers
-- ✅ Purchases
-- ✅ Purchase Payments
-- ✅ Sales Invoices
-- ✅ Invoice Payments
-- ✅ Customer Advances
-- ✅ Supplier Credits
-- ✅ Sales Returns
-- ✅ Purchase Returns
-- ✅ Invoice Editing
-- ✅ Expenses
-- ✅ Ledger
-- ✅ Dashboard
-- ✅ Opening Balances
-- ✅ Sales Reports
-- ✅ Purchase Reports
-- ✅ GST Reports
-
-### Backend Completion
-
-**~90%+ Core ERP Backend**
-
-Remaining backend work is mainly:
-
-- Supplier Advances
-- Owner Transactions
-- Staff Roles & Permissions
-- Activity Logs
-- Employee Signatures
-- Additional Reports
-- OCR
-- WhatsApp
-- Quotations
-- Final security/integration work
-
----
-
-# CURRENT FRONTEND STATUS
-
-## Completed
-
-- ✅ Dashboard
-- ✅ Sales / Billing
-- ✅ Inventory
-- ✅ Customers
-- ✅ Suppliers
-- ✅ Accounting
-- ✅ Reports
-- ✅ Shared App Layout
-- ✅ Sidebar Navigation
-- ✅ Dark Mode
-- ✅ Responsive Core UI
-
-## In Progress
-
-- 🟡 Purchases
-
-## Pending
-
-- ⏳ Returns UI
-- ⏳ Customer Statement UI
-- ⏳ Supplier Ledger/Report UI
-- ⏳ Settings UI Verification
-- ⏳ PDF Generation
-- ⏳ Quotations
-- ⏳ Staff Management UI
-- ⏳ Remaining Reports UI
-- ⏳ OCR UI
-- ⏳ WhatsApp UI
-
----
-
-# CURRENT DEVELOPMENT PRIORITY
-
-## Priority 1 — Finish Purchases
-
-- Complete Purchases UI styling
-- Test purchase creation
-- Test stock increase
-- Test supplier credit
-- Test purchase payment
-- Test ledger entry
-- Test outstanding balance
-- Test purchase details
-
-Status: 🟡 CURRENT
-
----
-
-## Priority 2 — PDF Generation
-
-Build reusable document generation system:
-
-1. Invoice PDF
-2. Purchase PDF
-3. Reports PDF
-4. Quotation PDF
-
-Status: ⏳ NEXT
-
----
-
-## Priority 3 — Returns Frontend
-
-- Sales Return UI
-- Purchase Return UI
-- Return history
-- Return details
-- Stock verification
-- Ledger verification
-
-Status: ⏳ NEXT
-
----
-
-## Priority 4 — Statements & Reports
-
-- Customer Statement
-- Supplier Ledger
-- Expense Report
-- Profit Report
-- Customer Report
-- Supplier Report
-
-Status: ⏳
-
----
-
-## Priority 5 — Settings
-
-- Company Information
-- GST Details
-- Bank Details
-- UPI Details
-- Invoice Settings
-- Business Preferences
-
-Status: 🟡 Verification / Frontend Completion
-
----
-
-## Priority 6 — Staff Management
-
-- Admin / Staff
-- Roles
-- Permissions
-- Activity Logs
-- Employee Signatures
-
-Status: ⏳
-
----
-
-## Priority 7 — Automation
-
-- Purchase OCR
-- Inventory OCR
-- Predictive Procurement
-
-Status: ⏳
-
----
-
-## Priority 8 — Communication
-
-- WhatsApp Invoice
-- WhatsApp Quotation
-- Outstanding Reminders
-- Credit Follow-up
-
-Status: ⏳
-
----
-
-# INTELLIBILL CURRENT ROADMAP
-
-```text
-PHASE 1   Foundation              🟢 Mostly Completed
-PHASE 2   Sales                   🟢 Core Completed
-PHASE 3   Purchases               🟡 In Progress
-PHASE 4   Inventory               🟢 Core Completed
-PHASE 5   Accounting              🟢 Core Completed
-PHASE 6   Staff Management        🔴 Pending
-PHASE 7   Expenses                🟢 Core Completed
-PHASE 8   OCR & Automation        🔴 Pending
-PHASE 9   Reports & Dashboard     🟢 Core Completed
-PHASE 10  PDF & Communication     🔴 Pending
-PHASE 11  UI/UX Polish            🟡 In Progress
-PHASE 12  Testing & Production    🔴 Pending
-
----
-
-## 2026-12-27 — Single-company product and procurement ownership correction
-
-- Products are shared company catalogue records; `Product.user` has been removed from the Mongoose schema and product creation no longer assigns an employee as owner.
-- Procurement product listing and demand history now use the shared product catalogue and all company invoices, regardless of which employee created an invoice.
-- Authentication and `PRODUCTS_VIEW` authorization remain required; employee roles and permissions are unchanged.
-- MetroTech demo seeding no longer assigns product ownership to the oldest active user.
-- Added `npm run migrate:products-company-wide` to unset legacy `user` fields from existing Product documents. This migration is idempotent and does not modify invoices, stock, or other collections.
-- Added/updated unit and optional MongoDB integration coverage for company-wide product visibility and invoice history. Tests have not yet been executed in the live application environment.
-
-## 2026-12-27 — Predictive Procurement processes the full product catalogue
-
-- Updated the Predictive Procurement frontend to request forecasts for every product returned by the company-wide catalogue endpoint.
-- Product IDs are sent in sequential batches of up to 20, preserving the backend's existing per-request safety limit and avoiding concurrent forecast aggregation load.
-- Forecast results from each batch are combined before rendering; a failed batch surfaces an error instead of silently showing partial results.
-- Updated the Products Analysed KPI caption to report the full company catalogue count rather than saying only the first 20 are analysed.
-- Frontend lint/build and live UI verification are pending.
-
-
-## 2026-12-27 — Hybrid Predictive Procurement and safe demo dataset
-
-- Added per-product forecasting tiers: 25+ consecutive usable weekly buckets use Ridge Regression compared with a moving-average baseline on a chronological holdout; 8–24 weeks use weighted moving average; 3–7 weeks use a low-confidence recent average; fewer than 3 weeks remain `INSUFFICIENT_DATA`.
-- Statistical fallback paths do not claim ML validation accuracy. The UI shows the selected method, usable-week count, confidence and whether synthetic demo history contributed.
-- Weekly series use only the latest uninterrupted run of observed weeks. Empty, partial or invalid weeks reset the run; older runs are discarded rather than bridged. The latest full bucket must contain recorded sales or the product remains insufficient. Missing demand is never zero-filled.
-- Added `ProcurementDemoDemand`, an isolated collection used only by Predictive Procurement. The history service combines these explicitly labelled fixtures with genuine invoice quantities while preserving invoice counts and financial records.
-- Added `npm run seed:procurement-forecast-demo`. It creates 25 weeks for 5 products, 16 weeks for 8 products and 5 weeks for 5 products, aligned to the default 180-day forecast range. It replaces only its own fixture records and does not alter invoices, GST, payments, stock, purchases, customers or ledger entries.
-- Added unit coverage for each forecast tier, missing-week handling, pre-sales gaps and isolated demo fixture handling.
-- Code and docs committed; local backend tests, frontend lint/build and execution of the dedicated demo seed remain pending.
-
-
-## 2026-12-27 — Predictive Procurement simplified to two methods
-
-- Replaced the former three-tier/fallback logic with exactly two forecasting methods: Ridge Regression for 25+ usable consecutive weeks and Weighted Moving Average for 8–24 weeks.
-- Products with fewer than 8 usable consecutive weeks now return `INSUFFICIENT_DATA`; no recent-average estimate or purchase recommendation is generated.
-- Removed Simple Moving Average as a competing validation baseline. Ridge Regression is independently evaluated on a chronological holdout, then refitted on all usable weeks for its forecast.
-- Kept Weighted Moving Average as the sole statistical forecasting method.
-- Updated Procurement UI method labels and KPI counts. Ridge Regression is displayed in green; Weighted Moving Average is displayed in blue.
-- Updated demo seed output, backend tests and procurement documentation. Existing 5-week demo fixtures now intentionally demonstrate the insufficient-data state.
-- No database migration or reseeding is required; existing isolated demo observations remain valid and untouched.
-- Local backend tests, frontend lint and production build must be run after pulling.
-
-
-## 2026-12-27 — Create Sale product category filter
-
-- Added a category selector to the product-search dropdown in Create Sale.
-- Category options are derived from the loaded products; products without a category appear under Uncategorized.
-- Product name, SKU and barcode search now combines with the selected category. The default remains All categories.
-- Product selection, keyboard navigation and invoice calculations are unchanged.
-- No backend, API or database changes.
-- Frontend lint and production build should be run after pulling.
-
-
-## 2026-12-27 — Functional global search
-- Replaced the decorative topbar search placeholder with a working global search dialog in the shared AppShell.
-- Search loads permission-protected invoice, customer, product, supplier, and purchase collections using the existing authenticated list APIs; inaccessible collections are skipped.
-- Added Ctrl/Cmd+K to open, Escape/outside click to close, live client-side matching, and up to 12 results.
-- Invoice results open invoice details; customer, product, supplier, and purchase results navigate to their respective list pages with the search term prefilled.
-- Added query-string initialization to Customers, Inventory, Suppliers, and Purchases list search fields.
-- Frontend-only change. No database schema, migration, or seed changes.
-- Verification pending: run frontend lint and production build locally; no automated test/build was run through the GitHub edit workflow.
-
-
-## 2026-12-27 — Global search dropdown
-- Replaced the full-screen global search modal with a compact, always-visible typable search field in the topbar and an anchored dropdown for matching invoices, customers, products, suppliers, and purchases.
-- Preserved Ctrl/Cmd+K focus shortcut, outside-click/Escape dismissal, result navigation, and list-page search handoff.
-- Frontend-only change; no database or migration changes.
-
-## 2026-12-27 — Sales history payment filter
-- Added a Sales History filter with All sales as the default and Pending as the alternative.
-- Pending includes invoices with an outstanding balance, including partially paid invoices; fully paid invoices are excluded.
-- Filtering is client-side over the already loaded invoice list. No API, backend, database, or migration changes.
-- Frontend lint and production build verification are pending.
-
-## 2026-12-27 — Invoice detail navigation and sticky back action
-- Kept the Sales sidebar item active when viewing an invoice detail route (`/invoices/:id`).
-- Moved the Back to sales action into its own sticky top row on invoice details, with an opaque theme-aware background and solid primary button styling so content does not show through while scrolling.
-- No API, backend, database, or migration changes.
-- Frontend lint/build verification is pending.
-
-
-## 2026-12-27 — Editable Manager and Staff role permissions
-- Added an admin-only Edit Permissions control in User Management with separate Manager and Staff permission tabs and grouped module/action checkboxes.
-- Permission selections are stored in MongoDB and apply to every user with the selected role; changes take effect on subsequent API requests.
-- Admin always receives the full permission set. The API rejects attempts to edit Admin permissions and only administrators can read or update role permissions.
-- Existing Manager and Staff permission lists remain the defaults until an administrator saves custom role settings.
-- No frontend build or database migration is required; the new MongoDB settings document is created on first save.
-- Backend tests and frontend lint/build verification are pending.
-
-
-## 2026-12-27 — Dashboard stock alert navigation
-- Changed the Inventory link in the dashboard Stock alerts card to navigate to `/inventory` without the `add=1` query parameter.
-- Clicking Inventory now opens the inventory list; the separate Add product quick action continues to open the Add Product flow.
-- Frontend-only change. No API, backend, database, or migration changes.
-
-## 2026-12-27 — Create User password visibility toggle
-- Added a Show/Hide control beside the Temporary password field in the Add User dialog.
-- The control switches the password input between masked and visible text without changing the entered value or submission behavior.
-- Frontend-only change. No API, backend, database, or migration changes.
-
-## 2026-12-27 — Record additional payments on purchases
-- Added a Record Payment form to Purchase Details for purchases with an outstanding balance.
-- The form validates a positive amount against the current outstanding balance and supports Cash, UPI, Bank transfer and Card, plus an optional payment reference.
-- Added payment history showing payment date, method, reference and amount. Fully paid purchases no longer show the payment form.
-- Uses the existing authenticated `POST /api/purchases/:id/payment` endpoint; the backend continues to update the purchase balance/status and create the corresponding ledger debit.
-- No backend, database schema, migration or seed changes. Frontend lint/build and live payment verification are pending.
-
-
-## 2026-12-27 — Scroll to invalid required form fields
-- Added shared native form-validation handling in the authenticated app shell.
-- When a form submission is blocked by required/invalid browser-validated fields, the first invalid field receives focus, is smoothly scrolled into view, and is briefly highlighted.
-- Scrolling is confined to the nearest scrollable modal/panel when present, avoiding unnecessary background-page movement; regular page forms scroll the page.
-- Applies across pages and modal forms using native HTML constraint validation. Forms that use only custom JavaScript validation without marking/focusing invalid fields may need field-specific validation wiring.
-- Frontend-only change; no API, backend, database, migration, or seed changes. Frontend lint/build verification is pending.
-
-
-## 2026-12-27 — Purchase payment default and modal close
-- When Purchase Details opens, the additional payment amount is prefilled with the full current outstanding balance (formatted to two decimal places); users can still edit it to make a partial payment.
-- After the payment API confirms success and the purchase list refresh completes, the Purchase Details modal closes automatically.
-- Failed payments keep the modal open and display the existing error message.
-- Frontend-only behavior change; no API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
-
-
-## 2026-12-27 — Context-aware topbar search
-- The shared topbar search is now shown only on list pages with supported searchable collections: Customers, Suppliers, Inventory and Purchases.
-- Its placeholder and accessible label now match the active page, and typing filters only that page's corresponding list instead of searching unrelated ERP modules.
-- Removed the all-module record preloading and global result dropdown; this avoids fetching unrelated collections and keeps search behavior scoped to the current module.
-- The Ctrl/Cmd+K shortcut focuses the contextual search when it is available. The topbar search is hidden on pages where it is not useful, including Dashboard, Sales, Reports, Accounting, Settings and detail/other pages.
-- Added the topbar search event listener to Purchases; Customers, Suppliers and Inventory already support it. Existing in-page filters remain available.
-- Frontend-only change; no API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
-
-
-## 2026-12-27 — Remove duplicate supplier directory search
-- Removed the secondary search input beside the Supplier Directory heading.
-- Supplier filtering now uses the contextual topbar search only; the existing list filter remains connected to that input, including clearing the query.
-- No API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
-
-
-## 2026-12-27 — Consolidate page search into the contextual topbar
-- Customers, Suppliers, Inventory and Purchases now use the shared topbar search as their only text-search input; removed the duplicate directory/table search fields from Customers, Inventory and Purchases (Supplier's duplicate was already removed).
-- Fixed Customers and Inventory event listeners so an empty topbar query clears the active filter and restores the complete list. Suppliers and Purchases already accept empty queries.
-- Existing page-specific filtering remains in place: customer contact/GST/address fields, supplier contact/GST fields, product fields combined with category/stock filters, and purchase bill/supplier/status fields.
-- No backend/API/database/migration/seed changes. Frontend lint/build and interactive browser verification are pending.
-
-
-## 2026-12-27 — Stabilize contextual topbar search clearing and typing
-- The topbar now clears the active page filter when the route changes, after the destination page has mounted and registered its search listener; typing before that reset cancels the pending reset to avoid dropping the first keystroke.
-- Added an explicit clear control that immediately clears both the input and the page filter, then returns focus to the search field.
-- Page-list filtering updates are scheduled as React transitions so the input remains responsive while larger result lists update.
-- Added a small hover/focus-friendly visual treatment for the clear control. Search matching remains case-insensitive and uses the complete current query, including the first typed character.
-- No backend/API/database/migration/seed changes. Frontend lint/build and live browser verification are pending.
+# IntelliBill — Project Status and Development Notes
+
+This file is the working implementation record for the current IntelliBill codebase. It describes what is present in the repository, what still needs verification, and the operational details that matter when changing the project.
+
+**Status rule:** “Implemented” means the feature exists in the codebase; it does not mean every workflow has passed end-to-end testing or is production-ready. Do not report a feature as verified unless the relevant tests or live workflow were actually run.
+
+## 1. Product overview
+
+IntelliBill is a GST-enabled billing and ERP application for wholesalers, distributors, retailers, supermarkets, medical stores, and other trading businesses.
+
+The system combines:
+- Sales invoices, payments, customer advances, and returns.
+- Purchases, supplier payments, supplier credits, and OCR-assisted bill entry.
+- A shared company product catalogue and inventory movement.
+- Customers, suppliers, users, and role-based permissions.
+- Expenses, ledgers, opening balances, dashboards, and reports.
+- GST return preparation views.
+- Demand forecasting and purchase recommendations.
+- WhatsApp payment reminders and invoice-PDF delivery.
+
+The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js App Router, React, and TypeScript.
+
+## 2. Current implementation inventory
+
+### Authentication, users, and permissions
+
+**Implemented**
+- JWT authentication and password hashing.
+- Admin, Manager, and Staff roles.
+- Admin-only user management.
+- Create team accounts and update user roles.
+- Deactivate and reactivate user accounts.
+- Configurable permission sets for Manager and Staff, grouped by module/action in User Management.
+- Custom Manager/Staff permissions are stored in the MongoDB `RolePermissions` collection and are loaded by the authorization layer.
+- Admin always receives the complete permission set; Admin permissions cannot be edited through the role-permission screen.
+- New role-permission settings are created when the administrator first saves custom permissions; no schema migration is required.
+
+**Still requires verification**
+- Test permissions against every protected API and corresponding navigation/page.
+- Verify behavior when a user is deactivated while they still have an active session.
+- Complete a security review of account creation, role changes, and permission changes.
+
+### Company settings
+
+**Implemented**
+- Company settings API and Mongoose model are present.
+- GST return preparation reads the configured filing frequency.
+
+**Still requires verification**
+- Complete the settings-page walkthrough for company, GST, bank, UPI, invoice, and business-preference fields.
+- Confirm all settings are reflected consistently in invoice, PDF, and report output.
+
+### Product catalogue and inventory
+
+**Implemented**
+- Product CRUD and category support.
+- Product pricing, MRP, GST rate, HSN, stock quantity, and reorder-level fields.
+- Product catalogue is company-wide rather than owned by an individual employee.
+- The product ownership maintenance script removes legacy `user` fields from existing Product documents.
+- Purchase creation increases stock; sales reduce stock; return workflows have backend stock-adjustment logic.
+- Low-stock and out-of-stock indicators and inventory search.
+- Predictive Procurement reads the company product catalogue.
+
+**Operational note**
+- Run `npm run migrate:products-company-wide` from `backend/` only when upgrading a database that may contain legacy Product documents with a `user` field. The script is intended to be idempotent. Back up important data before running maintenance scripts.
+
+### Customers and suppliers
+
+**Implemented**
+- Customer and supplier CRUD and contact/GST details.
+- Customer/supplier summaries and outstanding-balance information.
+- Customer advances and supplier credits are supported by backend workflows.
+- Supplier payment history and purchase-linked balances are represented in purchase data.
+
+**Still requires verification**
+- Confirm customer statement and supplier ledger/report screens meet the intended detail level.
+- Test advance/credit application against partial payments, returns, and edge cases.
+
+### Sales and invoicing
+
+**Implemented**
+- GST invoice creation with multiple items.
+- Saved customers and walk-in sales.
+- Invoice editing.
+- Partial and full payments, payment methods, payment history, and outstanding balance tracking.
+- Customer advance collection and automatic adjustment.
+- Sales reporting and dashboard invoice activity.
+
+**Still requires verification**
+- Run end-to-end scenarios for invoice creation, editing, partial payment, full payment, customer advance use, and return adjustments.
+- Confirm PDF output and GST calculations against representative test invoices.
+
+### Purchases and supplier payments
+
+**Implemented**
+- Purchase creation and purchase history/details.
+- Supplier and product selection, multiple items, purchase rates, discounts, GST/HSN fields, additional charges, and due dates.
+- Initial and additional supplier payments.
+- Partial-payment tracking, payment history, payment methods, and outstanding balance.
+- Supplier credit application.
+- Purchase payment UI prefills the current outstanding amount when opened; the amount remains editable for partial payment.
+- After a successful additional payment and list refresh, the Purchase Details modal closes. On failure, it remains open and displays the error.
+- Purchase creation updates product stock and records payment ledger entries.
+
+**Still requires verification**
+- Test full and partial payments, overpayment rejection, supplier-credit application, stock increase, and ledger entries together.
+- Confirm purchase detail totals and payment history after refreshing the page.
+
+### Returns
+
+**Implemented in backend**
+- Sales return creation endpoint at `POST /api/sales-returns`.
+- Purchase return creation endpoint at `POST /api/purchase-returns`.
+- Return controllers and models are present; GST return preparation includes return records.
+
+**Still requires verification**
+- Confirm the current frontend entry points and full user journey for sales and purchase returns.
+- Test partial returns, stock restoration/deduction, outstanding adjustments, supplier-credit creation, and ledger effects.
+- Do not mark the returns UI complete based only on the existence of backend routes.
+
+### Accounting, expenses, and opening balances
+
+**Implemented**
+- Expense creation and expense ledger integration.
+- Ledger APIs and transaction entries for supported sales, purchases, payments, and advances/credits.
+- Opening-balance functionality for supported account/stock balances.
+- Cash, UPI, and bank ledger views are part of the accounting module.
+
+**Still requires verification**
+- Reconcile ledger totals against source transactions for each payment method.
+- Verify opening balances and subsequent transactions together.
+- Owner withdrawals/deposits and a dedicated owner transaction workflow remain future work unless separately implemented.
+
+### Reports and GST
+
+**Implemented**
+- Dashboard sales/purchase/inventory metrics and recent activity.
+- Sales and purchase report APIs and frontend report views.
+- GST summary/reporting.
+- GSTR-1 and GSTR-3B preparation APIs and views.
+- GSTR-1 preparation includes sales invoices and sales returns in the selected period.
+- GSTR-3B preparation includes sales, purchases, sales returns, and purchase returns in the selected period.
+
+**Still requires verification**
+- Compare report totals with source invoices, purchases, returns, payments, and ledger entries.
+- Validate GST treatment and statutory classification with representative cases.
+- Expense, profit, customer, and supplier reports should be treated as pending unless their complete page/API workflow is confirmed in the current branch.
+- These screens are preparation/review tools; they do not certify that a return is ready to file.
+
+### Purchase OCR
+
+**Implemented**
+- Purchase API exposes bill scan and OCR confirmation endpoints.
+- OCR service extracts document text and attempts to normalize supplier, bill number/date, item, tax, and total fields.
+- Extracted supplier/product matches and confidence/review information are returned to the frontend.
+- OCR confirmation validates reviewed line items and totals before creating the purchase.
+- Multiple CGST, SGST, and IGST amount rows are accumulated rather than allowing later rows to overwrite earlier amounts.
+- OCR review is not automatic approval: extracted fields must be checked against the original bill.
+
+**Still requires verification**
+- Test clear scans, low-quality scans, PDF documents, multiple tax rates, discounts, additional charges, and mismatched totals.
+- Verify temporary upload cleanup and file-access controls.
+- OCR extraction is heuristic and can be wrong; never describe it as guaranteed or fully automated accounting.
+
+### Predictive Procurement
+
+**Implemented current rules**
+- The frontend requests forecasts for the complete company product catalogue in sequential batches of up to 20 products, matching the backend request limit.
+- **25 or more usable consecutive weekly buckets:** Ridge Regression. It is evaluated on a chronological holdout, then refitted using all usable weeks for the forecast.
+- **8–24 usable consecutive weekly buckets:** Weighted Moving Average. This is an estimate; it does not claim ML validation accuracy.
+- **Fewer than 8 usable consecutive weeks:** `INSUFFICIENT_DATA`; no forecast or purchase recommendation is generated.
+- Only the latest uninterrupted run of usable weekly observations is used. Missing, partial, or invalid weeks reset the run. Missing demand is not filled with zero.
+- The latest full weekly bucket must contain recorded sales; otherwise the product remains insufficient.
+- The UI can show only forecast-ready products or the full catalogue.
+- Validation WAPE is shown for Ridge Regression validation; Weighted Moving Average does not fabricate a validation score.
+- Forecast horizons supported by the API are 7, 15, 30, and 60 days.
+- Forecast recommendations are informational. They do not create purchase orders or modify stock.
+
+**Demo history**
+- `ProcurementDemoDemand` stores explicitly labelled demonstration observations separately from invoices and financial records.
+- Run `npm run seed:procurement-forecast-demo` from `backend/` to create/replace the isolated forecast demo fixtures.
+- The demo seed must not alter invoices, GST, payments, purchases, inventory, customers, or ledger entries.
+- Demo-history contribution is surfaced in forecast results so it is not mistaken for genuine invoice history.
+
+**Known forecasting limitations**
+- Stockout days, supplier lead times, and incoming purchase orders are not included in the current calculation.
+- Forecasts and suggested quantities require human review before ordering.
+
+### WhatsApp
+
+**Implemented**
+- Baileys-based WhatsApp Web connection and QR linking.
+- Connection status, connect/disconnect/logout operations, and owner/account-specific session handling.
+- Payment reminder settings, manual reminders, reminder history, and optional weekly scheduling.
+- Consent and opt-out handling for payment reminders.
+- Separate invoice-PDF delivery routes, worker, and consent workflow.
+- Backend initializes WhatsApp reminder and invoice-delivery services after the database connection is ready.
+- Dry-run mode is distinguishable from a real message attempt.
+
+**Deployment and safety checks**
+- Live pairing and message delivery have to be tested on the actual deployment host.
+- Verify session persistence, reconnect behavior, scheduler behavior, worker behavior, and logs.
+- Keep reminder consent and invoice-PDF consent separate. Do not send to customers without the relevant explicit consent.
+- A provider accepting a message is not proof that the recipient received or read it. Use the recorded delivery status appropriately.
+- Do not enable live sending until the target environment has been tested.
+
+### User experience and shared components
+
+**Implemented**
+- Shared application shell and sidebar navigation.
+- Responsive core pages and light/dark themes.
+- Reusable action menus.
+- Contextual topbar search on Customers, Suppliers, Inventory, and Purchases only.
+- Search filters the active page's collection; clearing the query restores the unfiltered list.
+- Search is hidden on pages without a supported contextual list.
+- Ctrl/Cmd+K focuses the contextual search when it is available.
+- Native browser form validation focuses and smoothly scrolls to the first invalid required field, including within scrollable modal/panel containers.
+- Create Sale product search supports category filtering.
+- User Management password visibility toggle.
+- Dashboard stock-alert Inventory action opens the inventory list rather than the Add Product form.
+- Purchase Details payment amount defaults to the outstanding balance and the modal closes after successful payment.
+
+**Still requires verification**
+- Check keyboard navigation, screen-reader labels, mobile layouts, and modal behavior across the main workflows.
+- Search uses a custom event between the shared topbar and supported pages; verify route changes, first-character typing, clear behavior, and page filtering in a live browser.
+
+## 3. API route groups
+
+The backend mounts these main route groups under `/api`:
+
+| Route group | Purpose |
+|---|---|
+| `/auth` | Authentication |
+| `/users` | Team users, account status, and role permissions |
+| `/settings` | Company settings |
+| `/products`, `/customers`, `/suppliers` | Master data |
+| `/invoices`, `/invoice-edit` | Sales invoices and editing |
+| `/purchases` | Purchase bills, payments, OCR scan, and OCR confirmation |
+| `/sales-returns`, `/purchase-returns` | Return creation |
+| `/customer-advances`, `/supplier-credits` | Customer advances and supplier credits |
+| `/expenses`, `/ledger`, `/opening-balance` | Accounting |
+| `/dashboard`, `/reports` | Dashboard and reports |
+| `/gst-returns` | GSTR-1 and GSTR-3B preparation |
+| `/procurement` | Demand history and forecasting |
+| `/whatsapp` | WhatsApp payment reminders |
+| `/whatsapp-invoice-delivery` | Invoice PDF delivery |
+| `/whatsapp-diagnostic` | WhatsApp diagnostics |
+
+Protected endpoints require a bearer token. See the route and middleware files for the exact permission requirements and payload contracts.
+
+## 4. Local setup and commands
+
+### Backend environment
+
+Create `backend/.env`:
+
+```env
+PORT=5001
+MONGODB_URI=mongodb://127.0.0.1:27017/intellibill
+JWT_SECRET=replace-with-a-random-secret-at-least-32-bytes-long
+```
+
+The server requires `MONGODB_URI` and a `JWT_SECRET` of at least 32 bytes.
+
+### Frontend environment
+
+Create `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5001/api
+```
+
+### Commands
+
+Run backend commands from `backend/`:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start backend with nodemon |
+| `npm start` | Start backend |
+| `npm test` | Run backend Node test suite |
+| `npm run seed` | Seed demo data |
+| `npm run seed:reset` | Run the demo seed script |
+| `npm run migrate:products-company-wide` | Remove legacy Product user ownership |
+| `npm run seed:procurement-forecast-demo` | Seed isolated procurement demo history |
+
+Run frontend commands from `frontend/`:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start Next.js development server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run frontend utility tests |
+| `npm run build` | Create production build |
+
+Do not run a production build after every small UI change. Use browser refresh for ordinary visual changes; run lint/tests/build when the scope of a change warrants them, especially for routing, TypeScript, dependency, or cross-page changes.
+
+## 5. Data and maintenance notes
+
+- MongoDB is used; there is no Prisma-style schema migration workflow.
+- The product ownership script updates legacy Product documents and should be treated as a data migration.
+- The procurement demo seed writes only its dedicated fixture collection.
+- Do not use demo data to claim real forecasting performance.
+- Do not commit local environment files, database exports, customer documents, uploaded bills, or WhatsApp credentials.
+- Back up important databases before running scripts that modify existing records.
+
+## 6. Current verification checklist
+
+These are verification tasks, not claims that tests have passed:
+
+1. Run backend tests after backend/controller/model/service changes.
+2. Run frontend lint and relevant frontend tests after UI/logic changes.
+3. Run a frontend production build when TypeScript, routing, dependencies, or broad frontend integration changes warrant it.
+4. Test sales and purchase creation with stock, payment, outstanding, and ledger effects.
+5. Test partial/full invoice and purchase payments, including rejection of invalid/over-limit amounts.
+6. Test customer advances and supplier credits with partial payments and returns.
+7. Verify return UI entry points and the complete stock/ledger/balance lifecycle.
+8. Reconcile sales, purchase, GST, and dashboard totals against source records.
+9. Test OCR against representative PDFs/scans and manually compare extracted fields with the source.
+10. Test procurement with Ridge Regression, Weighted Moving Average, insufficient history, missing weeks, and demo fixtures.
+11. Test WhatsApp dry-run, consent/opt-out, QR pairing, real delivery, session recovery, scheduler, and invoice-PDF delivery in a controlled environment.
+12. Complete deployment security, backup, logging, and recovery checks.
+
+Never update a checklist item to “passed” unless it has actually been run and its result recorded.
+
+## 7. Recent development history
+
+Entries below summarize material changes recorded on the current development branch. “Verification pending” means the change was committed but the corresponding local/live verification was not recorded at the time.
+
+### 2026-12-27 — Contextual search stability
+- Search is limited to Customers, Suppliers, Inventory, and Purchases.
+- Removed duplicate in-page text search fields; retained each page's own filter logic.
+- Clearing the topbar query clears the active page filter.
+- Route changes reset the search after the destination page can register its listener; typing cancels a pending reset to protect the first character.
+- Added an explicit clear control and scheduled list filtering as a React transition.
+- Frontend lint/build and live browser verification were not recorded as completed.
+
+### 2026-12-27 — Purchase payment flow
+- Purchase Details prefills the payment amount with the current outstanding balance while allowing partial payment edits.
+- Successful payment closes the details modal after the refreshed list is loaded; failure leaves the modal open.
+- Uses the existing purchase payment API. No database schema change.
+
+### 2026-12-27 — Form validation navigation
+- Shared app-shell handling scrolls and focuses the first invalid native required field.
+- Scrolling stays within the nearest scrollable modal/panel when applicable.
+- Custom JavaScript-only validation still needs its own invalid-field handling.
+
+### 2026-12-27 — User management
+- Added Show/Hide control for the temporary password field.
+- Added configurable Manager and Staff role permissions; Admin retains all permissions.
+- Added account deactivation/reactivation.
+- Role permission settings are stored in MongoDB and created on first save; no schema migration was added for this feature.
+
+### 2026-12-27 — Dashboard stock alert navigation
+- The Inventory action in the dashboard Stock alerts card opens `/inventory`.
+- The separate Add Product quick action remains responsible for opening the product form.
+
+### 2026-12-27 — Create Sale category filter
+- Added a category selector to the product-search dropdown.
+- Product name, SKU, and barcode search combine with the selected category.
+
+### 2026-12-27 — Sales history and invoice navigation
+- Added All sales and Pending filters; Pending includes partially paid invoices with an outstanding balance.
+- Kept the Sales sidebar item active on invoice detail routes and added a sticky Back to sales action.
+
+### 2026-12-27 — Predictive Procurement
+- Consolidated forecasting to two methods: Ridge Regression for at least 25 usable consecutive weeks and Weighted Moving Average for 8–24 weeks.
+- Fewer than 8 usable consecutive weeks produces insufficient data with no forecast/recommendation.
+- Removed Simple Moving Average and recent-average fallback methods.
+- The complete company catalogue is forecast in sequential batches of up to 20 products.
+- Demo observations remain isolated from invoices and financial records.
+
+### 2026-12-27 — Company-wide product catalogue
+- Product records are shared across the company rather than restricted to the employee who created them.
+- Added `npm run migrate:products-company-wide` to remove legacy `user` ownership fields.
+- Procurement history uses company invoice data and shared products.
+
+### 2026-12-26 — OCR extraction corrections
+- Added coverage for multiple IGST tax rows and discounted invoice lines where the line amount differs from quantity multiplied by rate.
+- OCR service accumulates multiple CGST, SGST, and IGST amount rows rather than overwriting earlier values.
+- Extracted values still require review before purchase confirmation.
+
+## 8. Development rules for future changes
+
+- Inspect the latest branch version of every file before editing it.
+- Keep frontend and backend behavior consistent; do not document a UI as complete just because an API exists.
+- Commit meaningful code changes and update this file when feature behavior, setup, data handling, or verification status changes.
+- For changes to existing database records, add/document a repeatable maintenance script and record whether it was actually executed.
+- State explicitly whether a change affects API behavior, database data/schema, migrations, or seed data.
+- Do not claim tests, builds, live WhatsApp delivery, or end-to-end workflows passed unless they were run.
+- Keep this file as a current implementation guide plus a concise material change history; remove superseded roadmap statements rather than appending contradictory status claims.
