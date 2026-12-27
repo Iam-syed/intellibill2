@@ -185,7 +185,7 @@ export default function ProcurementPage() {
                   <th>Product</th>
                   <th>Forecast demand</th>
                   <th>Current stock</th>
-                  <th>ML validation WAPE</th>
+                  <th>Validation WAPE</th>
                   <th>Selected method</th>
                   <th>Suggested purchase</th>
                   <th>Status</th>
@@ -197,8 +197,8 @@ export default function ProcurementPage() {
                     <td><strong>{product.productName}</strong><small>{product.productId.slice(-6).toUpperCase()}</small></td>
                     <td>{product.forecast === null ? "—" : `${formatNumber(product.forecast)} units`}</td>
                     <td>{formatNumber(product.inventory.currentStock)}</td>
-                    <td>{formatWape(product.accuracy?.ridgeRegression.wape)}</td>
-                    <td>{product.accuracy?.selectedMethod === "RIDGE_REGRESSION" ? "Ridge regression" : product.accuracy ? "Moving average" : "Not trained"}</td>
+                    <td>{product.accuracy ? formatWape(product.accuracy.ridgeRegression.wape) : "Not validated"}</td>
+                    <td>{product.selectedMethod === "RIDGE_REGRESSION" ? "Ridge regression" : product.selectedMethod === "MOVING_AVERAGE" ? "Moving average" : product.selectedMethod === "WEIGHTED_MOVING_AVERAGE" ? "Weighted moving average" : product.selectedMethod === "RECENT_AVERAGE" ? "Recent average" : "Not available"}<small>{product.observedSalesWeeks} usable weeks{product.demoHistory ? " · demo history" : ""}</small></td>
                     <td><strong>{product.recommendation ? formatNumber(product.recommendation.suggestedPurchaseQuantity) : "—"}</strong></td>
                     <td><span className={product.status === "FORECAST_READY" ? "procurement-status-ready" : "procurement-status-warn"}>{product.status !== "FORECAST_READY" ? "Insufficient data" : product.confidence === "VALIDATED" ? "Validated" : product.confidence === "MEDIUM" ? "Estimate · medium" : "Estimate · low"}</span></td>
                   </tr>
@@ -212,8 +212,10 @@ export default function ProcurementPage() {
       <section className="procurement-notes">
         <div className="procurement-note-title"><AlertTriangle size={17} /> Forecasting limitations</div>
         <ul>
-          <li>ML training requires at least 25 consecutive weekly buckets with recorded sales. Weeks with no recorded sales are not filled with zero.</li>
-          <li>A Ridge Regression model is fitted per product on each forecast request and selected only when it beats the 4-week moving-average baseline on held-out historical data.</li>
+          <li>25+ consecutive usable weeks: Ridge Regression is compared with a moving-average baseline on a chronological holdout. The better method is selected.</li>
+          <li>8–24 weeks: weighted moving average. 3–7 weeks: recent average with low confidence. Fewer than 3 weeks: no forecast. Statistical estimates do not display fabricated ML accuracy.</li>
+          <li>Weeks before a product’s first recorded sale are ignored. An empty week after its history begins breaks the sequence; missing sales are never treated as zero.</li>
+          <li>Synthetic procurement demo observations are stored separately from invoices and do not change GST, sales, payment, inventory or ledger records.</li>
           <li>Stockout history, supplier lead times and incoming purchase orders are not yet tracked, so recommendations are estimates.</li>
           <li>Recommendations do not create purchase orders or modify inventory. Review quantities before placing an order.</li>
         </ul>
