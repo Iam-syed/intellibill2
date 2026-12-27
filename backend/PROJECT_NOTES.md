@@ -85,7 +85,7 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 - Partial and full payments, payment methods, payment history, and outstanding balance tracking.
 - Customer advance collection and automatic adjustment.
 - Sales reporting and dashboard invoice activity.
-- Sales History date filters: All Time (default), This Month, and Custom start/end dates. The date filter combines with the existing All Sales/Pending payment-status filter and uses the invoice date, falling back to creation date when needed.
+- Sales History date filters: All Time (default), This Month, and Custom start/end dates. The date filter combines with the All Sales/Pending payment-status filter and uses the invoice date, falling back to creation date when needed. A Clear filters action resets the date preset, both custom dates, and payment-status filter together.
 - Custom ranges require both dates and prevent an end date earlier than the start date; filtering is applied to the full invoice collection loaded by the page.
 
 **Still requires verification**
@@ -365,6 +365,7 @@ Entries below summarize material changes recorded on the current development bra
 - Added All sales and Pending filters; Pending includes partially paid invoices with an outstanding balance.
 - Added All Time and This Month presets plus always-visible From/To fields using the shared DatePicker component; selecting both dates applies a custom range without a Custom option in the dropdown. Date and payment-status filters combine.
 - Kept the Sales filter row overflow visible with a stacking context so the shared calendar popovers are not clipped by a horizontal scroll container.
+- Added a Clear filters button at the end of the filter row; it resets All Time, From/To dates, and All sales together. Reduced control heights, widths, padding, and spacing to keep the controls compact on desktop, with wrapping on narrow screens.
 - Kept the Sales sidebar item active on invoice detail routes and added a sticky Back to sales action.
 
 ### 2026-12-27 — Predictive Procurement
