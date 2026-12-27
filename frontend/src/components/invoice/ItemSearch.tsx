@@ -11,6 +11,7 @@ type ItemSearchProps = {
   onHighlight: (index: number) => void;
   onAddProduct: (product: InvoiceProduct) => void;
   onNewProduct: () => void;
+  placeholder?: string;
 };
 
 const money = (value: number) =>
@@ -30,6 +31,7 @@ export default function ItemSearch({
   onHighlight,
   onAddProduct,
   onNewProduct,
+  placeholder = "Search product, SKU or barcode",
 }: ItemSearchProps) {
   const filteredProducts = products
     .filter((product) => {
@@ -74,7 +76,7 @@ export default function ItemSearch({
                 onHighlight(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search product, SKU or barcode"
+              placeholder={placeholder}
               autoComplete="off"
             />
           </span>
