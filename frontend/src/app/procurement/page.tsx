@@ -13,14 +13,13 @@ type ForecastProduct = {
   status: "FORECAST_READY" | "INSUFFICIENT_DATA";
   forecast: number | null;
   selectedMethod: string | null;
-  confidence: "VALIDATED" | "MEDIUM" | "LOW" | "INSUFFICIENT";
+  confidence: "VALIDATED" | "MEDIUM" | "INSUFFICIENT";
   observedSalesWeeks: number;
   demoHistory?: boolean;
   dataQuality?: { demoFixturesIncluded?: boolean };
   model: { name: string; trained: boolean; selected?: boolean; trainingSamples?: number; selectionReason?: string; reason?: string };
   accuracy: {
     ridgeRegression: { mae: number; wape: number | null; observations: number };
-    movingAverage: { mae: number; wape: number | null; observations: number };
     selectedMethod: string;
   } | null;
   inventory: { currentStock: number | null; reorderLevel: number; incomingStockKnown: boolean };
@@ -111,7 +110,8 @@ export default function ProcurementPage() {
   }, [loadForecast]);
 
   const ready = products.filter(product => product.status === "FORECAST_READY");
-  const mlSelected = ready.filter(product => product.accuracy?.selectedMethod === "RIDGE_REGRESSION").length;
+  const regressionCount = ready.filter(product => product.selectedMethod === "RIDGE_REGRESSION").length;
+  const wmaCount = ready.filter(product => product.selectedMethod === "WEIGHTED_MOVING_AVERAGE").length;
   const suggestedUnits = ready.reduce((sum, product) => sum + (product.recommendation?.suggestedPurchaseQuantity || 0), 0);
   const needsReview = ready.filter(product => (product.recommendation?.suggestedPurchaseQuantity || 0) > 0).length;
 
@@ -150,12 +150,12 @@ export default function ProcurementPage() {
         <article className="procurement-kpi">
           <span><TrendingUp size={16} /> Forecasts ready</span>
           <strong>{loading ? "…" : ready.length}</strong>
-          <small>Products with at least 3 usable consecutive weeks</small>
+          <small>Products with at least 8 usable consecutive weeks</small>
         </article>
         <article className="procurement-kpi">
           <span><BrainCircuit size={16} /> ML selected</span>
-          <strong>{loading ? "…" : mlSelected}</strong>
-          <small>Ridge regression beat the baseline</small>
+          <strong>{loading ? "…" : `${regressionCount} / ${wmaCount}`}</strong>
+          <small>Ridge Regression / Weighted Moving Average</small>
         </article>
         <article className="procurement-kpi">
           <span><Package size={16} /> Suggested units</span>
@@ -168,7 +168,7 @@ export default function ProcurementPage() {
         <div className="procurement-panel-heading">
           <div>
             <h2>Demand forecast and purchase recommendations</h2>
-            <p>The engine selects a method based on each product’s consecutive weekly history. ML is validated on a chronological holdout; shorter histories use clearly labelled statistical estimates.</p>
+            <p>Products with 25+ usable consecutive weeks use Ridge Regression; products with 8–24 weeks use Weighted Moving Average. Fewer than 8 weeks is insufficient data.</p>
           </div>
           <span className="procurement-count">{products.length} products</span>
         </div>
@@ -198,9 +198,16 @@ export default function ProcurementPage() {
                     <td>{product.forecast === null ? "—" : `${formatNumber(product.forecast)} units`}</td>
                     <td>{formatNumber(product.inventory.currentStock)}</td>
                     <td>{product.accuracy ? formatWape(product.accuracy.ridgeRegression.wape) : "Not validated"}</td>
-                    <td>{product.selectedMethod === "RIDGE_REGRESSION" ? "Ridge regression" : product.selectedMethod === "MOVING_AVERAGE" ? "Moving average" : product.selectedMethod === "WEIGHTED_MOVING_AVERAGE" ? "Weighted moving average" : product.selectedMethod === "RECENT_AVERAGE" ? "Recent average" : "Not available"}<small>{product.observedSalesWeeks} usable weeks{product.demoHistory ? " · demo history" : ""}</small></td>
+                    <td>
+                      {product.selectedMethod === "RIDGE_REGRESSION" ? (
+                        <span className="procurement-method-regression">Ridge Regression</span>
+                      ) : product.selectedMethod === "WEIGHTED_MOVING_AVERAGE" ? (
+                        <span className="procurement-method-wma">Weighted Moving Average</span>
+                      ) : "Not available"}
+                      <small>{product.observedSalesWeeks} usable weeks{product.demoHistory ? " · demo history" : ""}</small>
+                    </td>
                     <td><strong>{product.recommendation ? formatNumber(product.recommendation.suggestedPurchaseQuantity) : "—"}</strong></td>
-                    <td><span className={product.status === "FORECAST_READY" ? "procurement-status-ready" : "procurement-status-warn"}>{product.status !== "FORECAST_READY" ? "Insufficient data" : product.confidence === "VALIDATED" ? "Validated" : product.confidence === "MEDIUM" ? "Estimate · medium" : "Estimate · low"}</span></td>
+                    <td><span className={product.status === "FORECAST_READY" ? "procurement-status-ready" : "procurement-status-warn"}>{product.status !== "FORECAST_READY" ? "Insufficient data" : product.confidence === "VALIDATED" ? "Validated" : "Estimate"}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -212,8 +219,8 @@ export default function ProcurementPage() {
       <section className="procurement-notes">
         <div className="procurement-note-title"><AlertTriangle size={17} /> Forecasting limitations</div>
         <ul>
-          <li>25+ consecutive usable weeks: Ridge Regression is compared with a moving-average baseline on a chronological holdout. The better method is selected.</li>
-          <li>8–24 weeks: weighted moving average. 3–7 weeks: recent average with low confidence. Fewer than 3 weeks: no forecast. Statistical estimates do not display fabricated ML accuracy.</li>
+          <li>25+ consecutive usable weeks: Ridge Regression is validated on a chronological holdout and then refitted using all usable weeks.</li>
+          <li>8–24 weeks: Weighted Moving Average estimate. Fewer than 8 usable weeks: insufficient data; no forecast or purchase recommendation is generated.</li>
           <li>Only the latest uninterrupted run of observed weeks is used. A gap resets the run, and a missing latest week blocks forecasting; missing sales are never treated as zero.</li>
           <li>Synthetic procurement demo observations are stored separately from invoices and do not change GST, sales, payment, inventory or ledger records.</li>
           <li>Stockout history, supplier lead times and incoming purchase orders are not yet tracked, so recommendations are estimates.</li>
