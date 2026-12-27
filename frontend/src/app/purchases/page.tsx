@@ -183,7 +183,11 @@ export default function PurchasesPage() {
   // =====================================================
 
   const [supplierId, setSupplierId] = useState("");
-  const [billNumber, setBillNumber] = useState(() => generatePurchaseBillNumber());
+  const [billNumber, setBillNumber] = useState("");
+
+  useEffect(() => {
+    setBillNumber(generatePurchaseBillNumber());
+  }, []);
   const [purchaseDate, setPurchaseDate] = useState(getToday());
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
