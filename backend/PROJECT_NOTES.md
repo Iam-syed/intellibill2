@@ -201,20 +201,31 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 - Stockout days, supplier lead times, and incoming purchase orders are not included in the current calculation.
 - Forecasts and suggested quantities require human review before ordering.
 
+### Shared shop data model
+
+**Implemented**
+- IntelliBill is a single-shop, multi-user application. Authorized Admin, Manager, and Staff accounts share the same customers, suppliers, products, invoices, purchases, inventory, payments, reports, and ledgers.
+- Staff identity is used for authentication, role-based permissions, and audit attribution—not to partition business records.
+- New invoices, purchases, and suppliers are not assigned to the staff member who created them. Legacy ownership fields are removed by the shared-shop migration.
+- WhatsApp connection, settings, customer consent, reminder history, and invoice-PDF delivery use one reserved shop workspace identifier, not a staff account ID.
+- The shared-shop migration consolidates old per-user WhatsApp data. A later opt-out is preserved over an earlier opt-in.
+
+**Operational note**
+- Back up MongoDB, then run `npm run migrate:shared-shop-workspace` from `backend/` once after pulling this change. The migration is repeatable and does not delete invoices, purchases, payments, customers, suppliers, products, reminder history, or delivery history.
+- Existing Baileys sessions remain in their old staff-specific directories. Pair the shop WhatsApp connection again after migration.
+
 ### WhatsApp
 
 **Demo seed behavior**
-- `seedMetroTechDemo.js` requires exactly one explicit active account: `DEMO_USER_EMAIL` or `DEMO_USER_ID`. It no longer silently assigns demo invoices and purchases to the oldest active user.
+- `seedMetroTechDemo.js` creates shared demo business records; no staff email or user ID is required.
 - Every seeded customer receives a unique synthetic phone/WhatsApp placeholder beginning with `DEMO-`. These values are deliberately invalid for Indian WhatsApp number normalization, so demo data cannot accidentally message real people.
-- The seed creates outstanding invoice records for reminder-list testing, but does not create WhatsApp contacts or consent. Those invoices should appear as outstanding and ineligible until a valid customer number and explicit consent are recorded.
-- Run from `backend/` in PowerShell after setting the email of the intended active IntelliBill account: `$env:DEMO_USER_EMAIL="your-login-email"; node .\\seedMetroTechDemo.js`. Alternatively set `DEMO_USER_ID` to that account's MongoDB ObjectId. Do not set both.
-- Re-running the seed refreshes the synthetic customer placeholders; no real WhatsApp number or consent is generated.
+- The seed creates outstanding invoice records for reminder-list testing, but does not create WhatsApp contacts or consent. Those invoices appear as outstanding and ineligible until a valid customer number and explicit consent are recorded.
+- Run from `backend/` with `node .\\seedMetroTechDemo.js`. Re-running refreshes the synthetic customer placeholders; no real WhatsApp number or consent is generated.
 
 **Implemented**
-- Baileys-based WhatsApp Web connection and QR linking.
-- Connection status, connect/disconnect/logout operations, and owner/account-specific session handling.
-- Payment reminder settings, manual reminders, reminder history, and optional weekly scheduling.
-- Consent and opt-out handling for payment reminders.
+- One shop-level Baileys connection shared by all authorized staff accounts.
+- Shared payment reminder settings, manual reminders, reminder history, and optional weekly scheduling.
+- Shared customer consent and opt-out handling for payment reminders.
 - Separate invoice-PDF delivery routes, worker, and consent workflow.
 - Backend initializes WhatsApp reminder and invoice-delivery services after the database connection is ready.
 - Dry-run mode is distinguishable from a real message attempt.
@@ -303,7 +314,7 @@ Run backend commands from `backend/`:
 | `npm test` | Run backend Node test suite |
 | `npm run seed` | Seed demo data |
 | `npm run seed:reset` | Run the demo seed script |
-| `npm run migrate:products-company-wide` | Remove legacy Product user ownership |
+| `npm run migrate:products-company-wide` | Remove legacy Product user ownership |\n| `npm run migrate:shared-shop-workspace` | Remove legacy business ownership and consolidate WhatsApp data into the shared shop workspace |
 | `npm run seed:procurement-forecast-demo` | Seed isolated procurement demo history |
 
 Run frontend commands from `frontend/`:
@@ -320,7 +331,7 @@ Do not run a production build after every small UI change. Use browser refresh f
 ## 5. Data and maintenance notes
 
 - MongoDB is used; there is no Prisma-style schema migration workflow.
-- The product ownership script updates legacy Product documents and should be treated as a data migration.
+- The product ownership script updates legacy Product documents and should be treated as a data migration.\n- The shared-shop migration removes legacy `user` fields from Invoice, Purchase, Supplier, and Product documents, and consolidates WhatsApp settings, consents, reminders, and invoice deliveries. Back up MongoDB before running it.
 - The procurement demo seed writes only its dedicated fixture collection.
 - Do not use demo data to claim real forecasting performance.
 - Do not commit local environment files, database exports, customer documents, uploaded bills, or WhatsApp credentials.
@@ -340,7 +351,7 @@ These are verification tasks, not claims that tests have passed:
 8. Reconcile sales, purchase, GST, and dashboard totals against source records.
 9. Test OCR against representative PDFs/scans and manually compare extracted fields with the source.
 10. Test procurement with Ridge Regression, Weighted Moving Average, insufficient history, missing weeks, and demo fixtures.
-11. Test WhatsApp dry-run, consent/opt-out, QR pairing, real delivery, session recovery, scheduler, and invoice-PDF delivery in a controlled environment. Confirm seeded outstanding invoices appear under the explicitly selected owner and are marked ineligible with the expected reason until real contact details and consent are supplied.
+11. Test WhatsApp dry-run, consent/opt-out, QR pairing, real delivery, session recovery, scheduler, and invoice-PDF delivery in a controlled environment. Confirm seeded outstanding invoices appear for every authorized staff account and remain ineligible until real contact details and explicit consent are supplied.
 12. Complete deployment security, backup, logging, and recovery checks.
 
 Never update a checklist item to “passed” unless it has actually been run and its result recorded.
@@ -412,7 +423,7 @@ Entries below summarize material changes recorded on the current development bra
 - OCR service accumulates multiple CGST, SGST, and IGST amount rows rather than overwriting earlier values.
 - Extracted values still require review before purchase confirmation.
 
-## 8. Development rules for future changes
+### 2026-12-27 — Single-shop shared workspace\n- Removed staff ownership assignments from new invoices, purchases, suppliers, and MetroTech demo records.\n- Changed WhatsApp reminders, consent, settings, invoice-PDF delivery, and Baileys sessions to use one reserved shop workspace ID. All authorized staff use the same shop WhatsApp connection and see the same reminder/history data.\n- Added `npm run migrate:shared-shop-workspace` to remove legacy business `user` fields and consolidate existing per-user WhatsApp settings, consents, reminders, and delivery records. A later opt-out wins over an earlier opt-in.\n- MetroTech seed no longer requires `DEMO_USER_EMAIL` or `DEMO_USER_ID`.\n- Existing Baileys sessions are not automatically transferred; reconnect the shop WhatsApp session after running the migration. Backend tests and live WhatsApp verification remain pending.\n\n## 8. Development rules for future changes
 
 - Inspect the latest branch version of every file before editing it.
 - Keep frontend and backend behavior consistent; do not document a UI as complete just because an API exists.
