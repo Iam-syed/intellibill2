@@ -425,7 +425,13 @@ Entries below summarize material changes recorded on the current development bra
 - OCR service accumulates multiple CGST, SGST, and IGST amount rows rather than overwriting earlier values.
 - Extracted values still require review before purchase confirmation.
 
-### 2026-12-27 — Single-shop shared workspace\n- Removed staff ownership assignments from new invoices, purchases, suppliers, and MetroTech demo records.\n- Changed WhatsApp reminders, consent, settings, invoice-PDF delivery, and Baileys sessions to use one reserved shop workspace ID. All authorized staff use the same shop WhatsApp connection and see the same reminder/history data.\n- Added `npm run migrate:shared-shop-workspace` to remove legacy business `user` fields and consolidate existing per-user WhatsApp settings, consents, reminders, and delivery records. A later opt-out wins over an earlier opt-in.\n- MetroTech seed no longer requires `DEMO_USER_EMAIL` or `DEMO_USER_ID`.\n- Existing Baileys sessions are not automatically transferred; reconnect the shop WhatsApp session after running the migration. Backend tests and live WhatsApp verification remain pending.\n\n## 8. Development rules for future changes
+### 2026-12-27 — Single-shop shared workspace
+- Removed staff ownership assignments from new invoices, purchases, suppliers, and MetroTech demo records.
+- Changed WhatsApp reminders, consent, settings, invoice-PDF delivery, and Baileys sessions to use one reserved shop workspace ID. All authorized staff use the same shop WhatsApp connection and see the same reminder/history data.
+- Added `npm run migrate:shared-shop-workspace` to remove legacy business `user` fields and consolidate existing per-user WhatsApp settings, consents, reminders, and delivery records. A later opt-out wins over an earlier opt-in.
+- MetroTech seed no longer requires `DEMO_USER_EMAIL` or `DEMO_USER_ID`.
+- Existing Baileys sessions are not automatically transferred; reconnect the shop WhatsApp session after running the migration. Backend tests and live WhatsApp verification remain pending.
+## 8. Development rules for future changes
 
 - Inspect the latest branch version of every file before editing it.
 - Keep frontend and backend behavior consistent; do not document a UI as complete just because an API exists.
