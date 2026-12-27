@@ -6924,3 +6924,27 @@ html[data-theme="dark"] .accounting-modal-backdrop {
   flex-shrink: 0;
   background: var(--ib-surface, #fff);
 }
+
+
+/* Keep the Create Sale back action visible at the top-right while scrolling. */
+.sales-back-sticky-row {
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  min-height: 38px;
+  margin-bottom: 8px;
+  pointer-events: none;
+}
+
+.sales-back-sticky-row .sales-back-btn {
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(28, 35, 33, 0.16);
+}
+
+@media (max-width: 640px) {
+  .sales-back-sticky-row {
+    top: 8px;
+  }
+}
