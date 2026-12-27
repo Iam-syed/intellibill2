@@ -153,7 +153,7 @@ export default function ProcurementPage() {
           <small>Products with at least 8 usable consecutive weeks</small>
         </article>
         <article className="procurement-kpi">
-          <span><BrainCircuit size={16} /> ML selected</span>
+          <span><BrainCircuit size={16} /> Forecast methods</span>
           <strong>{loading ? "…" : `${regressionCount} / ${wmaCount}`}</strong>
           <small>Ridge Regression / Weighted Moving Average</small>
         </article>
