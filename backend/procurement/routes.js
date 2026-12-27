@@ -64,7 +64,7 @@ function createProcurementRouter({ history = getHistory, forecast = forecastProd
                 to,
                 minObservedDays: "14"
             }, undefined, nowValue);
-            const historyResult = await history(req.procurementOwnerId, range);
+            const historyResult = await history(range);
             const result = forecast(historyResult.products, horizon);
             return res.json({ success: true, range: historyResult.range, source: historyResult.source, ...result });
         }
