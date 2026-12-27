@@ -1,4 +1,5 @@
 require("dotenv").config();
+const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const CompanySettings = require("./models/CompanySettings");
 const Customer = require("./models/Customer");
@@ -18,6 +19,18 @@ const marker = "[METROTECH-DEMO]";
 const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const dt = (s) => new Date(s);
 const plusDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+// Intentionally invalid Indian mobile placeholders: the leading zero ensures
+// WhatsApp number normalization rejects them, preventing messages to real people.
+const usedDemoNumbers = new Set();
+function createDemoPhoneNumber() {
+  let value;
+  do {
+    value = `DEMO-${String(crypto.randomInt(0, 1_000_000_000)).padStart(10, "0")}`;
+  } while (usedDemoNumbers.has(value));
+  usedDemoNumbers.add(value);
+  return value;
+}
 
 const supplierRows = [
   ["Apex Computer Distributors","SP Road, Bengaluru","29JJJJJ0001J1Z0",30],
@@ -78,10 +91,21 @@ const productRows = [
 
 async function main() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI not found in backend/.env");
+  const demoUserId = process.env.DEMO_USER_ID?.trim();
+  const demoUserEmail = process.env.DEMO_USER_EMAIL?.trim().toLowerCase();
+  if ((!demoUserId && !demoUserEmail) || (demoUserId && demoUserEmail)) {
+    throw new Error("Select exactly one active demo account using DEMO_USER_ID or DEMO_USER_EMAIL. The seed will not guess an account.");
+  }
   await mongoose.connect(process.env.MONGODB_URI);
   console.log("Connected to", mongoose.connection.name);
-  const user = await User.findOne({ isActive: true }).sort({ createdAt: 1 });
-  const userId = user ? user._id : undefined;
+  const userQuery = demoUserId
+    ? (mongoose.isValidObjectId(demoUserId) ? { _id: demoUserId, isActive: true } : null)
+    : { email: demoUserEmail, isActive: true };
+  if (!userQuery) throw new Error("DEMO_USER_ID must be a valid MongoDB ObjectId.");
+  const user = await User.findOne(userQuery).select("_id name email");
+  if (!user) throw new Error("The selected demo account was not found or is inactive. Check DEMO_USER_ID / DEMO_USER_EMAIL.");
+  const userId = user._id;
+  console.log("Assigning demo transactions to:", user.email || user.name || String(userId), `(${userId})`);
 
   // Additive and rerunnable: no collections are cleared by this script.
   await CompanySettings.findOneAndUpdate({}, { $set: {
@@ -117,8 +141,9 @@ async function main() {
   const customers=[];
   for(let i=0;i<customerRows.length;i++){
     const r=customerRows[i];
+    const demoPhone = createDemoPhoneNumber();
     customers.push(await Customer.findOneAndUpdate({name:r[0]},{ $set:{
-      name:r[0],phone:"0000000000",whatsappNumber:"",email:"customer"+(i+1)+"@metrotech-demo.example.com",
+      name:r[0],phone:demoPhone,whatsappNumber:demoPhone,email:"customer"+(i+1)+"@metrotech-demo.example.com",
       address:r[1]+", Bengaluru (fictional demo address)",gstNumber:r[2]
     }},{upsert:true,new:true,runValidators:true}));
   }
@@ -284,8 +309,10 @@ async function main() {
   for(const e of expenses)ledger.push({type:"DEBIT",amount:e.amount,paymentMethod:e.paymentMethod,source:"EXPENSE",sourceId:e._id,description:marker+" Expense payment: "+e.title,createdAt:e.createdAt,updatedAt:e.updatedAt});
   if(ledger.length)await Ledger.insertMany(ledger);
 
+  const outstandingInvoices = invoices.filter((invoice) => Number(invoice.balanceAmount) > 0 && invoice.paymentStatus !== "PAID");
   console.log("MetroTech seed complete. Suppliers:",suppliers.length,"Customers:",customers.length,"Products:",products.length);
-  console.log("Purchases:",purchases.length,"Sales invoices:",invoices.length,"Sales returns: 2, Purchase returns: 1, Expenses:",expenses.length);
+  console.log("Purchases:",purchases.length,"Sales invoices:",invoices.length,"Outstanding invoices:",outstandingInvoices.length,"Sales returns: 2, Purchase returns: 1, Expenses:",expenses.length);
+  console.log("All demo customers received unique synthetic phone/WhatsApp placeholders. These are deliberately invalid and cannot receive WhatsApp messages.");
   console.log("No collections were cleared. No WhatsApp contacts/consent were seeded.");
   console.log("Fictional GST details and indicative rates are not valid for tax filing.");
 }
