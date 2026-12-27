@@ -1054,3 +1054,10 @@ PHASE 12  Testing & Production    🔴 Pending
 - Added a Show/Hide control beside the Temporary password field in the Add User dialog.
 - The control switches the password input between masked and visible text without changing the entered value or submission behavior.
 - Frontend-only change. No API, backend, database, or migration changes.
+
+## 2026-12-27 — Record additional payments on purchases
+- Added a Record Payment form to Purchase Details for purchases with an outstanding balance.
+- The form validates a positive amount against the current outstanding balance and supports Cash, UPI, Bank transfer and Card, plus an optional payment reference.
+- Added payment history showing payment date, method, reference and amount. Fully paid purchases no longer show the payment form.
+- Uses the existing authenticated `POST /api/purchases/:id/payment` endpoint; the backend continues to update the purchase balance/status and create the corresponding ledger debit.
+- No backend, database schema, migration or seed changes. Frontend lint/build and live payment verification are pending.
