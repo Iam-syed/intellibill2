@@ -7,12 +7,6 @@ type InvoiceMetaProps = {
   onDueDateChange: (dueDate: string) => void;
 };
 
-const addDays = (days: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
-};
-
 const formatDisplayDate = (dateValue: string) => {
   const date = new Date(`${dateValue}T00:00:00`);
   if (Number.isNaN(date.getTime())) return dateValue;
@@ -29,13 +23,6 @@ export default function InvoiceMeta({
   dueDate,
   onDueDateChange,
 }: InvoiceMetaProps) {
-  const presets = [
-    { label: "Today", value: addDays(0) },
-    { label: "+7", value: addDays(7) },
-    { label: "+15", value: addDays(15) },
-    { label: "+30", value: addDays(30) },
-  ];
-
   return (
     <div className="invoice-meta-strip">
       <div className="meta-readout">
@@ -57,20 +44,6 @@ export default function InvoiceMeta({
           clearable
         />
       </label>
-
-      <div className="due-presets" aria-label="Due date presets">
-        {presets.map((preset) => (
-          <button
-            key={preset.label}
-            type="button"
-            className="invoice-chip compact"
-            aria-pressed={dueDate === preset.value}
-            onClick={() => onDueDateChange(preset.value)}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
