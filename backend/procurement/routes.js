@@ -1,20 +1,19 @@
 const express = require("express");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { PERMISSIONS: P } = require("../config/permissions");
-const { createVerifyOwner } = require("./auth");
 const { parseHistoryQuery, ProcurementError, shiftDay, todayIST } = require("./validation");
 const { getHistory } = require("./demandHistoryService");
 const { forecastProducts } = require("./forecastService");
 const Product = require("../models/Product");
 
-function createProcurementRouter({ history = getHistory, forecast = forecastProducts, verifyOwner = createVerifyOwner(), now = () => new Date() } = {}) {
+function createProcurementRouter({ history = getHistory, forecast = forecastProducts, now = () => new Date() } = {}) {
     const router = express.Router();
-    router.use(protect, authorize(P.PRODUCTS_VIEW), verifyOwner);
+    router.use(protect, authorize(P.PRODUCTS_VIEW));
 
     router.get("/products", async (req, res) => {
         res.set("Cache-Control", "no-store");
         try {
-            const products = await Product.find({ user: req.procurementOwnerId })
+            const products = await Product.find({})
                 .select("_id name")
                 .sort({ createdAt: -1 })
                 .limit(1000)
@@ -23,7 +22,7 @@ function createProcurementRouter({ history = getHistory, forecast = forecastProd
             return res.json({ success: true, products });
         }
         catch {
-            return res.status(503).json({ success: false, code: "PRODUCT_LIST_UNAVAILABLE", message: "Account products are temporarily unavailable." });
+            return res.status(503).json({ success: false, code: "PRODUCT_LIST_UNAVAILABLE", message: "Company products are temporarily unavailable." });
         }
     });
 
@@ -31,7 +30,7 @@ function createProcurementRouter({ history = getHistory, forecast = forecastProd
         res.set("Cache-Control", "no-store");
         try {
             const range = parseHistoryQuery(req.query, single ? req.params.productId : undefined, now());
-            const result = await history(req.procurementOwnerId, range);
+            const result = await history(range);
             res.json({ success: true, ...result });
         }
         catch (error) {
