@@ -203,6 +203,13 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 
 ### WhatsApp
 
+**Demo seed behavior**
+- `seedMetroTechDemo.js` requires exactly one explicit active account: `DEMO_USER_EMAIL` or `DEMO_USER_ID`. It no longer silently assigns demo invoices and purchases to the oldest active user.
+- Every seeded customer receives a unique synthetic phone/WhatsApp placeholder beginning with `DEMO-`. These values are deliberately invalid for Indian WhatsApp number normalization, so demo data cannot accidentally message real people.
+- The seed creates outstanding invoice records for reminder-list testing, but does not create WhatsApp contacts or consent. Those invoices should appear as outstanding and ineligible until a valid customer number and explicit consent are recorded.
+- Run from `backend/` in PowerShell after setting the email of the intended active IntelliBill account: `$env:DEMO_USER_EMAIL="your-login-email"; node .\\seedMetroTechDemo.js`. Alternatively set `DEMO_USER_ID` to that account's MongoDB ObjectId. Do not set both.
+- Re-running the seed refreshes the synthetic customer placeholders; no real WhatsApp number or consent is generated.
+
 **Implemented**
 - Baileys-based WhatsApp Web connection and QR linking.
 - Connection status, connect/disconnect/logout operations, and owner/account-specific session handling.
@@ -333,7 +340,7 @@ These are verification tasks, not claims that tests have passed:
 8. Reconcile sales, purchase, GST, and dashboard totals against source records.
 9. Test OCR against representative PDFs/scans and manually compare extracted fields with the source.
 10. Test procurement with Ridge Regression, Weighted Moving Average, insufficient history, missing weeks, and demo fixtures.
-11. Test WhatsApp dry-run, consent/opt-out, QR pairing, real delivery, session recovery, scheduler, and invoice-PDF delivery in a controlled environment.
+11. Test WhatsApp dry-run, consent/opt-out, QR pairing, real delivery, session recovery, scheduler, and invoice-PDF delivery in a controlled environment. Confirm seeded outstanding invoices appear under the explicitly selected owner and are marked ineligible with the expected reason until real contact details and consent are supplied.
 12. Complete deployment security, backup, logging, and recovery checks.
 
 Never update a checklist item to “passed” unless it has actually been run and its result recorded.
