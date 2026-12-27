@@ -43,7 +43,7 @@ Use `whatsapp.env.example` as the reference. All settings belong in the backend 
 
 - `WHATSAPP_MODE=dry-run|test|production`; default `dry-run`.
 - `WHATSAPP_SENDING_ENABLED=true` is additionally required for test/production sending.
-- `WHATSAPP_TEST_RECIPIENTS=919XXXXXXXXX,...` is mandatory in test mode and is an IntelliBill-side allowlist.
+- `WHATSAPP_TEST_RECIPIENTS=919XXXXXXXXX,...` is required for real sending in test mode and is an IntelliBill-side allowlist. If it is empty, all test-mode recipients are simulated.
 - `WHATSAPP_SCHEDULER_ENABLED=true` enables weekly processing; default false.
 
 The QR connection can be established while in dry-run. Dry-run never sends a message. In test mode, only recipients on the local allowlist can trigger real WhatsApp sends; every other recipient (including valid-looking demo numbers) is recorded as simulated and never reaches Baileys. IntelliBill does not check whether an unapproved number is registered on WhatsApp. Production mode sends to consented eligible customers after the owner has connected a session. Keep the sending flag false until the owner has reviewed the setup.
