@@ -9,6 +9,7 @@ const { eligibility, normalizeIndianNumber, signatureValid } = require("../utils
 const { checkConnection, WhatsAppError } = require("../services/whatsappService");
 const webhookService = require("../services/whatsappWebhookService");
 const { initializeWhatsApp } = require("../middleware/whatsappMiddleware");
+const baileys = require("../services/whatsappBaileysService");
 const safe = (handler) => async (req, res) => {
     try {
         await handler(req, res);
@@ -24,24 +25,21 @@ function pageNumber(value) { const n = Number(value || 1); return Number.isInteg
 exports.status = safe(async (req, res) => {
     const config = getWhatsAppConfig();
     const settings = await Settings.findOne({ user: req.user.id }).lean();
-    res.json({ success: true, ...publicConnection(config), lastConnectionCheck: settings?.connectionCheck || null, assignedToAccount: config.mode === "dry-run" || config.ownerId === String(req.user.id) });
+    const connection = await baileys.status(String(req.user.id));
+    res.json({ success: true, ...publicConnection(config), ...connection, mode: config.mode,
+        sendingEnabled: config.sendingEnabled, schedulerEnabled: config.schedulerEnabled,
+        configured: config.missing.length === 0, missing: config.missing,
+        assignedToAccount: true, lastConnectionCheck: settings?.connectionCheck || null });
 });
-exports.checkConnection = safe(async (req, res) => {
-    const config = getWhatsAppConfig();
-    if (config.mode === "dry-run" || config.mode === "disabled")
-        return res.status(422).json({ success: false, message: "Dry run never contacts Meta. Configure test mode to request a read-only check." });
-    if (String(req.user.id) !== config.ownerId)
-        return res.status(403).json({ success: false, message: "This login is not assigned to the configured Meta business account." });
-    let check;
-    try {
-        const result = await checkConnection({ config });
-        check = { status: result.connectionStatus, checkedAt: new Date(), message: result.note };
-    }
-    catch (error) {
-        check = { status: "blocked", checkedAt: new Date(), code: error instanceof WhatsAppError ? error.code : "CHECK_FAILED", message: error instanceof WhatsAppError ? error.message : "Connection check failed. No message was sent." };
-    }
-    await Settings.findOneAndUpdate({ user: req.user.id }, { $set: { connectionCheck: check } }, { upsert: true, returnDocument: "after" });
-    res.json({ success: true, check, message: check.message });
+exports.connect = safe(async (req, res) => {
+    const connection = await baileys.start(String(req.user.id));
+    res.json({ success: true, ...connection, message: connection.connected ? "WhatsApp is connected." : "Scan the QR code using WhatsApp > Linked devices." });
+});
+exports.disconnect = safe(async (req, res) => {
+    res.json({ success: true, ...(await baileys.disconnect(String(req.user.id))) });
+});
+exports.logout = safe(async (req, res) => {
+    res.json({ success: true, ...(await baileys.logout(String(req.user.id))) });
 });
 exports.getSettings = safe(async (req, res) => {
     const settings = await Settings.findOne({ user: req.user.id }).lean();
@@ -94,7 +92,7 @@ exports.sendReminder = safe(async (req, res) => {
     if (!validId(req.params.invoiceId))
         return res.status(400).json({ success: false, message: "Invalid invoice ID." });
     const result = await attempt(req.user.id, req.params.invoiceId, "manual");
-    res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? "Dry run recorded. Nothing was sent to Meta." : "Meta accepted the request. Delivery is awaiting a webhook." : result.reminder?.error?.message || result.code });
+    res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
 });
 exports.history = safe(async (req, res) => {
     const page = pageNumber(req.query.page);
