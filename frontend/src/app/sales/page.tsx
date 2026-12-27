@@ -353,7 +353,7 @@ export default function SalesPage() {
             <button type="button" className="ib-btn-primary" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
           </header>
           {error && <div className="error-message" role="alert">{error}</div>}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 10, margin: "0 0 12px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "nowrap", gap: 10, margin: "0 0 12px", overflowX: "auto", whiteSpace: "nowrap" }}>
             <label htmlFor="sales-date-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Date</label>
             <select
               id="sales-date-filter"
