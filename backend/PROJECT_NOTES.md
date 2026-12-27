@@ -87,7 +87,7 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 
 **Still requires verification**
 - Exercise deactivate/reactivate flows and verify inactive records are rejected by every new transaction entry path, including invoice edits, returns, OCR, and background integrations.
-- Confirm product/customer selection lists clearly distinguish inactive records; server-side validation remains authoritative.
+- Sales and purchase selectors filter inactive customers, suppliers, and products out of new transaction workflows; server-side validation remains authoritative.
 
 ### Sales and invoicing
 
