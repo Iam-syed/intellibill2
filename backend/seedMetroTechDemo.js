@@ -227,7 +227,7 @@ async function main() {
       cgst:round(tax/2),sgst:round(tax-round(tax/2)),igst:0,totalTax:tax,grandTotal:grand,
       paidAmount:paid,advanceUsed:0,payments,balanceAmount:round(grand-paid),
       paymentStatus:s[4],dueDate:plusDays(when,15),notes:marker+" Sales invoice "+(i+1),
-      status:"ISSUED",...(userId?{user:userId}:{})
+      status:"ISSUED"
     }},{upsert:true,new:true,runValidators:true});
     invoices.push(inv);
     if(paid)ledger.push({type:"CREDIT",amount:paid,paymentMethod:s[5],source:"Invoice Payment",sourceId:inv._id,description:marker+" Receipt for "+number,createdAt:when,updatedAt:when});
