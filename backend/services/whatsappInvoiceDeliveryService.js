@@ -7,7 +7,7 @@ const { WhatsAppError } = require("./whatsappService");
 const { renderSavedInvoicePdf } = require("./invoicePdfService");
 const { sendInvoiceDocument } = require("./whatsappInvoiceTransport");
 const baileys = require("./whatsappBaileysService");
-function invoiceEligibility(invoice, consent, { dryRun = false } = {}) {
+function invoiceEligibility(invoice, consent, { dryRun = false, allowInvalidNumberSimulation = false } = {}) {
     if (!invoice)
         return "NOT_FOUND";
     if (invoice.status === "CANCELLED" || invoice.cancelledAt)
@@ -18,6 +18,9 @@ function invoiceEligibility(invoice, consent, { dryRun = false } = {}) {
     if (!invoice.customer?.name)
         return "CUSTOMER_REQUIRED";
     const recipient = normalizeIndianNumber(invoice.customer?.whatsappNumber) || "";
+    // Invalid numbers in test mode are only used to exercise the PDF workflow; they are never sent.
+    if (allowInvalidNumberSimulation && !recipient)
+        return null;
     if (!recipient)
         return "INVALID_NUMBER";
     if (!consent?.optedIn || consent.optedOutAt)
@@ -41,11 +44,13 @@ function createInvoiceDeliveryService(deps = {}) {
     async function enqueue(workspaceId, id, source = "manual") {
         const { invoice, consent } = await snapshot(workspaceId, id), config = getConfig();
         const dryRun = config.mode === "dry-run";
-        const connection = !dryRun ? await getConnection(String(workspaceId)) : null;
-        const reason = invoiceEligibility(invoice, consent, { dryRun }) || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
-            || (config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
-            || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
-        const data = { workspaceId, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", mode: config.mode, source,
+        const testSimulationOnly = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
+        const connection = !dryRun && !testSimulationOnly ? await getConnection(String(workspaceId)) : null;
+        const reason = invoiceEligibility(invoice, consent, { dryRun, allowInvalidNumberSimulation: testSimulationOnly })
+            || (!dryRun && !testSimulationOnly && !config.sendingEnabled ? "SENDING_DISABLED" : null)
+            || (!dryRun && !testSimulationOnly && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
+            || (!testSimulationOnly && config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
+        const data = { workspaceId, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || String(invoice.customer?.whatsappNumber || "").trim(), mode: config.mode, source,
              };
         if (reason) {
             const delivery = await db.Delivery.create({ ...data, status: "failed", outcome: "skipped", error: { code: reason, message: reason.replaceAll("_", " ") } });
@@ -70,7 +75,8 @@ function createInvoiceDeliveryService(deps = {}) {
             if (config.mode !== job.mode)
                 throw new WhatsAppError("MODE_CHANGED", "Delivery mode changed. This job will not be sent.");
                         const { invoice, consent } = await snapshot(job.workspaceId, job.invoice);
-            const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run" });
+            const testSimulationOnly = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
+            const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run", allowInvalidNumberSimulation: testSimulationOnly });
             if (reason)
                 throw new WhatsAppError(reason, reason.replaceAll("_", " "));
             const company = await db.Company.findOne().lean();
@@ -83,12 +89,13 @@ function createInvoiceDeliveryService(deps = {}) {
             catch {
                 throw new WhatsAppError("PDF_GENERATION_FAILED", "GST invoice PDF could not be generated. No message was sent.");
             }
-            const recipient = normalizeIndianNumber(invoice.customer?.whatsappNumber) || "";
+            const recipient = normalizeIndianNumber(invoice.customer?.whatsappNumber) || String(invoice.customer?.whatsappNumber || "").trim();
             const invoiceVersion = String(invoice.updatedAt), customerSnapshot = JSON.stringify(invoice.customer);
             await db.Delivery.updateOne({ _id: job._id }, { $set: { pdf: generated.pdf, filename: generated.filename, pdfSha256: crypto.createHash("sha256").update(generated.pdf).digest("hex"), invoiceUpdatedAt: invoice.updatedAt, recipient } });
             const beforeSend = async () => {
                 const latest = await snapshot(job.workspaceId, job.invoice);
-                const blocked = invoiceEligibility(latest.invoice, latest.consent, { dryRun: config.mode === "dry-run" });
+                const latestTestSimulationOnly = config.mode === "test" && !normalizeIndianNumber(latest.invoice.customer?.whatsappNumber);
+                const blocked = invoiceEligibility(latest.invoice, latest.consent, { dryRun: config.mode === "dry-run", allowInvalidNumberSimulation: latestTestSimulationOnly });
                 if (blocked)
                     throw new WhatsAppError(blocked, blocked.replaceAll("_", " "));
                 if ((normalizeIndianNumber(latest.invoice.customer?.whatsappNumber) || "") !== recipient || String(latest.invoice.updatedAt) !== invoiceVersion || JSON.stringify(latest.invoice.customer) !== customerSnapshot)
