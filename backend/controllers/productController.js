@@ -28,7 +28,6 @@ exports.createProduct = async (req, res) => {
     }
     productData.name = String(productData.name).trim();
     productData.category = String(productData.category).trim();
-    productData.user = req.user.id;
     const product = await Product.create(productData);
     return res.status(201).json({ success: true, product });
   } catch {
