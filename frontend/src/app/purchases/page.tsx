@@ -127,6 +127,20 @@ function getToday() {
   return new Date().toISOString().split("T")[0];
 }
 
+function toLocalDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getPurchaseDateKey(value?: string) {
+  if (!value) return "";
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : toLocalDateKey(date);
+}
+
 function statusClass(status?: string) {
   switch (status) {
     case "PAID":
@@ -160,6 +174,10 @@ export default function PurchasesPage() {
   const [showNewSupplier, setShowNewSupplier] = useState(false);
 
   const [search, setSearch] = useState("");
+  const [purchaseFilter, setPurchaseFilter] = useState<"all" | "pending">("all");
+  const [dateRange, setDateRange] = useState<"all" | "month">("all");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
 
   useEffect(() => {
     const initialSearch = searchParams.get("search");
@@ -354,20 +372,31 @@ export default function PurchasesPage() {
   // FILTER PURCHASES
   // =====================================================
 
-  const filteredPurchases = useMemo(() => {
+  const todayKey = toLocalDateKey(new Date());
+  const currentMonth = todayKey.slice(0, 7);
+  const hasCustomDateFilter = Boolean(customStartDate || customEndDate);
+  const customRangeIncomplete = hasCustomDateFilter && (!customStartDate || !customEndDate);
+  const customRangeInvalid = Boolean(customStartDate && customEndDate && customEndDate < customStartDate);
+
+  const filteredPurchases = useMemo(() => purchases.filter((purchase) => {
     const query = search.trim().toLowerCase();
+    if (query && !(
+      purchase.billNumber?.toLowerCase().includes(query) ||
+      purchase.supplier?.name?.toLowerCase().includes(query) ||
+      purchase.supplier?.phone?.toLowerCase().includes(query) ||
+      purchase.paymentStatus?.toLowerCase().includes(query)
+    )) return false;
 
-    if (!query) return purchases;
+    if (purchaseFilter === "pending" && Number(purchase.balanceAmount || 0) <= 0.01) return false;
 
-    return purchases.filter((purchase) => {
-      return (
-        purchase.billNumber?.toLowerCase().includes(query) ||
-        purchase.supplier?.name?.toLowerCase().includes(query) ||
-        purchase.supplier?.phone?.toLowerCase().includes(query) ||
-        purchase.paymentStatus?.toLowerCase().includes(query)
-      );
-    });
-  }, [purchases, search]);
+    const purchaseDateKey = getPurchaseDateKey(purchase.purchaseDate);
+    if (hasCustomDateFilter) {
+      if (!customStartDate || !customEndDate || customRangeInvalid) return false;
+      if (!purchaseDateKey || purchaseDateKey < customStartDate || purchaseDateKey > customEndDate) return false;
+    } else if (dateRange === "month" && !purchaseDateKey.startsWith(currentMonth)) return false;
+
+    return true;
+  }), [purchases, search, purchaseFilter, dateRange, currentMonth, customStartDate, customEndDate, hasCustomDateFilter, customRangeInvalid]);
 
   // =====================================================
   // KPI
@@ -1718,6 +1747,54 @@ export default function PurchasesPage() {
         <div className="purchases-toolbar-count">
           {filteredPurchases.length} records
         </div>
+        <div className="sales-history-filters">
+          <label htmlFor="purchases-date-filter">Date</label>
+          <select
+            id="purchases-date-filter"
+            value={hasCustomDateFilter ? "all" : dateRange}
+            onChange={(event) => {
+              setDateRange(event.target.value as "all" | "month");
+              setCustomStartDate("");
+              setCustomEndDate("");
+            }}
+            aria-label="Filter purchases by date range"
+          >
+            <option value="all">All time</option>
+            <option value="month">This month</option>
+          </select>
+          <label className="sales-date-filter-label">
+            <span>From</span>
+            <DatePicker className="sales-history-date-picker" value={customStartDate} onChange={setCustomStartDate} placeholder="Start date" ariaLabel="Purchase start date" clearable max={customEndDate || undefined} />
+          </label>
+          <label className="sales-date-filter-label">
+            <span>To</span>
+            <DatePicker className="sales-history-date-picker" value={customEndDate} onChange={setCustomEndDate} placeholder="End date" ariaLabel="Purchase end date" clearable min={customStartDate || undefined} />
+          </label>
+          <label htmlFor="purchases-status-filter">Show</label>
+          <select
+            id="purchases-status-filter"
+            value={purchaseFilter}
+            onChange={(event) => setPurchaseFilter(event.target.value as "all" | "pending")}
+            aria-label="Filter purchases by payment status"
+          >
+            <option value="all">All purchases</option>
+            <option value="pending">Pending</option>
+          </select>
+          <button
+            type="button"
+            className="sales-history-clear-filters"
+            onClick={() => {
+              setDateRange("all");
+              setCustomStartDate("");
+              setCustomEndDate("");
+              setPurchaseFilter("all");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+        {customRangeIncomplete && <p style={{ margin: "0 0 12px", color: "var(--muted-foreground, #64748b)", fontSize: 13 }}>Select both dates to apply the custom range.</p>}
+        {customRangeInvalid && <p role="alert" style={{ margin: "0 0 12px", color: "var(--danger, #dc2626)", fontSize: 13 }}>The end date must be on or after the start date.</p>}
       </section>
 
       {/* =================================================
@@ -1820,9 +1897,7 @@ export default function PurchasesPage() {
                         </strong>
 
                         <span>
-                          Create your first
-                          purchase to get
-                          started.
+                          {customRangeIncomplete ? "Choose a start and end date to view purchases." : customRangeInvalid ? "Choose a valid date range." : purchases.length === 0 ? "Create your first purchase to get started." : "No purchases match the selected filters."}
                         </span>
 
                       </div>
