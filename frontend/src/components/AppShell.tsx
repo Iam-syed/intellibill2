@@ -22,7 +22,6 @@ const navigation: { label: string; path: string; icon: string; roles?: string[] 
   { label: "Reports", path: "/reports", icon: "reports" },
   { label: "GSTR-1", path: "/gst-returns/gstr1", icon: "reports", roles: ["admin", "manager"] },
   { label: "GSTR-3B", path: "/gst-returns/gstr3b", icon: "reports", roles: ["admin", "manager"] },
-  { label: "WhatsApp Diagnostic", path: "/whatsapp-diagnostic", icon: "settings", roles: ["admin"] },
   { label: "WhatsApp Reminders", path: "/whatsapp", icon: "bell" },
   { label: "Company Profile", path: "/settings", icon: "settings", roles: ["admin", "manager"] },
   { label: "User Management", path: "/users", icon: "settings", roles: ["admin"] },
