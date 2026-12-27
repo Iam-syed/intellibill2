@@ -195,6 +195,7 @@ function forecastProducts(products, horizon = 30) {
         limitations: [
             "Weekly totals sum recorded invoice quantities; a week with no recorded sales is not filled with zero and breaks the training sequence.",
             "Only the fully covered weekly buckets in the requested history range are used.",
+            "The model is fitted on demand for each forecast request; no persistent model artifact or scheduled retraining job is stored.",
             "The current dataset does not record stockout days, supplier lead times or incoming purchase orders.",
             "The forecast is an estimate, not a purchase order. Review recommendations before buying."
         ],
