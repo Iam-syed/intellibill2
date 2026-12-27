@@ -70,7 +70,6 @@ function createReminderService(deps = {}) {
             // opt-outs, changed phone numbers and settings must take effect on queued work.
             ({ invoice, contact, settings } = await snapshot(workspaceId, invoiceId));
             const currentDemoSimulation = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
-            const currentDemoSimulation = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
             const changed = eligibility(invoice, contact, { allowInvalidNumberSimulation: currentDemoSimulation })
                 || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
                 || (!inBusinessHours(settings, nowProvider()) ? "OUTSIDE_BUSINESS_HOURS" : null)
