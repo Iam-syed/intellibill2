@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearAuthState, getAuthToken, getStoredUserName } from "@/lib/auth";
+import GlobalSearch from "@/components/GlobalSearch";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
@@ -425,11 +426,7 @@ export default function AppShell({
             </div>
           </div>
 
-          <div className="ib-search">
-            <Icon name="search" />
-            <span>Search invoices, customers…</span>
-            <kbd>⌘K</kbd>
-          </div>
+          <GlobalSearch />
 
           <div className="ib-top-actions">
             <button
