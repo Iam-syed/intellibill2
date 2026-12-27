@@ -7192,3 +7192,83 @@ html[data-theme="dark"] .accounting-modal-backdrop {
 .ib-search-field {
   transition: opacity 120ms ease;
 }
+
+
+/* Compact, single-row Sales History filters */
+.sales-history-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin: 0 0 12px;
+  overflow: visible;
+  position: relative;
+  z-index: 20;
+  white-space: nowrap;
+  min-width: 0;
+}
+.sales-history-filters > label {
+  flex: 0 0 auto;
+  color: var(--muted-foreground, #64748b);
+  font-size: 12px;
+}
+.sales-history-filters > select {
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font-size: 12px;
+}
+.sales-history-filters > #sales-date-filter {
+  width: 112px;
+}
+.sales-history-filters > #sales-status-filter {
+  width: 106px;
+}
+.sales-history-filters .sales-date-filter-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sales-history-date-picker {
+  width: 132px;
+}
+.sales-history-date-picker .ib-date-picker-trigger {
+  min-height: 34px;
+  height: 34px;
+  gap: 5px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.sales-history-date-picker .ib-date-picker-trigger svg {
+  width: 15px;
+  height: 15px;
+}
+.sales-history-clear-filters {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--foreground, #334155);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.sales-history-clear-filters:hover {
+  background: var(--muted, #f1f5f9);
+  border-color: var(--muted-foreground, #94a3b8);
+}
+@media (max-width: 820px) {
+  .sales-history-filters {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
