@@ -72,8 +72,9 @@ exports.invoices = safe(async (req, res) => {
     const map = new Map(contacts.map((c) => [String(c.customer), c]));
     res.json({ success: true, page, total: await Invoice.countDocuments(filter), invoices: invoices.map((invoice) => {
             const contact = map.get(String(invoice.customer?._id));
-            const testSimulationOnly = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
-            return { ...invoice, testSimulationOnly, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact, { allowInvalidNumberSimulation: testSimulationOnly }) };
+            const normalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
+            const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
+            return { ...invoice, testSimulationOnly, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact, { allowTestSimulation: testSimulationOnly }) };
         }), workspaceNotice: "All shop invoices are shared across authorized staff accounts." });
 });
 exports.consent = safe(async (req, res) => {
