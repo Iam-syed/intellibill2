@@ -1,10 +1,26 @@
 const mongoose = require("mongoose");
 const Customer = require("../models/Customer");
 const Invoice = require("../models/Invoice");
+const WhatsAppContact = require("../models/WhatsAppContact");
+const WhatsAppInvoiceConsent = require("../models/WhatsAppInvoiceConsent");
+const { normalizeIndianNumber } = require("../utils/whatsapp");
 
 const FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumber"];
 const pickFields = body => Object.fromEntries(FIELDS.filter(key => Object.prototype.hasOwnProperty.call(body || {}, key)).map(key => [key, body[key]]));
 const validId = id => mongoose.isValidObjectId(id);
+async function syncWhatsAppConsent(user, customer, optedIn) {
+  const recipient = normalizeIndianNumber(customer.whatsappNumber) || "";
+  const filter = { user, customer: customer._id };
+  for (const Model of [WhatsAppContact, WhatsAppInvoiceConsent]) {
+    if (!optedIn) {
+      await Model.updateOne(filter, { $set: { optedIn: false, optedOutAt: new Date(), consentSource: "Owner disabled WhatsApp messages" } });
+      continue;
+    }
+    await Model.findOneAndUpdate(filter,
+      { $set: { recipient, optedIn: true, consentSource: "customer_form_checkbox", consentAt: new Date() }, $unset: { optedOutAt: 1 } },
+      { upsert: true, returnDocument: "after", runValidators: true });
+  }
+}
 const validCustomer = data => {
   if (data.name !== undefined && !String(data.name).trim()) return false;
   if (data.phone !== undefined && !String(data.phone).trim()) return false;
@@ -15,22 +31,44 @@ const validCustomer = data => {
 exports.createCustomer = async (req, res) => {
   try {
     const data = pickFields(req.body);
+    const hasConsentSetting = typeof req.body?.whatsappRemindersOptIn === "boolean";
+    const optedIn = req.body?.whatsappRemindersOptIn === true;
+    if (optedIn && !normalizeIndianNumber(data.whatsappNumber)) {
+      return res.status(400).json({ success: false, message: "Enter a valid WhatsApp number before enabling reminders." });
+    }
     data.name = String(data.name || "").trim();
     data.phone = String(data.phone || "").trim();
     if (!data.name || !data.phone || !validCustomer(data)) {
       return res.status(400).json({ success: false, message: "Customer name and phone are required; provide a valid email if supplied." });
     }
     const customer = await Customer.create(data);
-    return res.status(201).json({ success: true, customer });
+    if (hasConsentSetting) await syncWhatsAppConsent(req.user.id, customer, optedIn);
+    return res.status(201).json({ success: true, customer: { ...customer.toObject(), whatsappRemindersOptIn: optedIn } });
   } catch {
     return res.status(400).json({ success: false, message: "Could not create customer. Check the supplied details." });
   }
 };
 
-exports.getCustomers = async (_req, res) => {
+exports.getCustomers = async (req, res) => {
   try {
     const customers = await Customer.find().sort({ createdAt: -1 }).limit(1000).lean();
-    return res.json({ success: true, count: customers.length, customers });
+    const ids = customers.map(customer => customer._id);
+    const [contacts, invoiceConsents] = await Promise.all([
+      WhatsAppContact.find({ user: req.user.id, customer: { $in: ids } }).lean(),
+      WhatsAppInvoiceConsent.find({ user: req.user.id, customer: { $in: ids } }).lean(),
+    ]);
+    const contactMap = new Map(contacts.map(record => [String(record.customer), record]));
+    const invoiceMap = new Map(invoiceConsents.map(record => [String(record.customer), record]));
+    const enriched = customers.map(customer => {
+      const contact = contactMap.get(String(customer._id));
+      const invoiceConsent = invoiceMap.get(String(customer._id));
+      const recipient = normalizeIndianNumber(customer.whatsappNumber);
+      const optedIn = Boolean(recipient && contact?.optedIn && !contact.optedOutAt
+        && invoiceConsent?.optedIn && !invoiceConsent.optedOutAt
+        && contact.recipient === recipient && invoiceConsent.recipient === recipient);
+      return { ...customer, whatsappRemindersOptIn: optedIn };
+    });
+    return res.json({ success: true, count: enriched.length, customers: enriched });
   } catch {
     return res.status(500).json({ success: false, message: "Could not retrieve customers" });
   }
@@ -41,7 +79,8 @@ exports.getCustomer = async (req, res) => {
   try {
     const customer = await Customer.findById(req.params.id).lean();
     if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
-    return res.json({ success: true, customer });
+    if (hasConsentSetting) await syncWhatsAppConsent(req.user.id, customer, optedIn);
+    return res.json({ success: true, customer: { ...customer.toObject(), ...(hasConsentSetting ? { whatsappRemindersOptIn: optedIn } : {}) } });
   } catch {
     return res.status(500).json({ success: false, message: "Could not retrieve customer" });
   }
@@ -50,6 +89,11 @@ exports.getCustomer = async (req, res) => {
 exports.updateCustomer = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid customer ID" });
   const changes = pickFields(req.body);
+  const hasConsentSetting = typeof req.body?.whatsappRemindersOptIn === "boolean";
+  const optedIn = req.body?.whatsappRemindersOptIn === true;
+  if (optedIn && !normalizeIndianNumber(changes.whatsappNumber || (await Customer.findById(req.params.id).select("whatsappNumber").lean())?.whatsappNumber)) {
+    return res.status(400).json({ success: false, message: "Enter a valid WhatsApp number before enabling reminders." });
+  }
   if (!Object.keys(changes).length || !validCustomer(changes)) {
     return res.status(400).json({ success: false, message: "Provide valid customer fields to update." });
   }
