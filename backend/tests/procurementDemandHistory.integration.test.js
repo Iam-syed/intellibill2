@@ -74,6 +74,14 @@ test('isolated MongoDB/HTTP demand history: quantities, owner isolation, gaps, i
         await new Promise(resolve => server.once('listening', resolve));
         const base = `http://127.0.0.1:${server.address().port}/api/procurement`;
         const header = id => ({ Authorization: `Bearer ${jwt.sign({ id: String(id) }, process.env.JWT_SECRET, { expiresIn: '5m' })}` });
+        const productListResponse = await fetch(`${base}/products`, { headers: header(owner._id) });
+        assert.equal(productListResponse.status, 200);
+        const productList = await productListResponse.json();
+        assert.deepEqual(
+            productList.products.map(product => product._id).sort(),
+            [p1, p2, empty].map(product => String(product._id)).sort()
+        );
+        assert.ok(!productList.products.some(product => [foreign, legacy].some(excluded => String(excluded._id) === product._id)));
         const url = `${base}/products/${p1._id}/demand-history?from=${q.from}&to=${q.to}&minObservedDays=2`;
         assert.equal((await fetch(url)).status, 401);
         assert.equal((await fetch(url, { headers: header(new mongoose.Types.ObjectId()) })).status, 401);
