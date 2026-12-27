@@ -576,15 +576,6 @@ export default function PurchasesPage() {
   };
 
   // =====================================================
-  // EXISTING PRODUCT SELECT
-  // =====================================================
-
-  const handleProductChange = (productId: string) => {
-    setSelectedProduct(productId);
-    if (productId) addItem(productId);
-  };
-
-  // =====================================================
   // CREATE NEW SUPPLIER
   // =====================================================
 
@@ -1098,6 +1089,11 @@ export default function PurchasesPage() {
     ]);
 
     setSelectedProduct("");
+  };
+
+  const handleProductChange = (productId: string) => {
+    setSelectedProduct(productId);
+    if (productId) addItem(productId);
   };
 
   const updateItem = (
