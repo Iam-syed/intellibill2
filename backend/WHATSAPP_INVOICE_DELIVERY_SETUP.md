@@ -23,7 +23,7 @@ Inbound STOP/UNSUBSCRIBE/OPT OUT received by the linked session revokes both rem
 Connect the owner's WhatsApp account from **WhatsApp Reminders** at `/whatsapp`. Invoice delivery uses that same session; there is no second QR or separate phone account configuration.
 
 - `WHATSAPP_INVOICE_MODE=dry-run` by default. The actual PDF is generated and stored, but no WhatsApp message is sent. The history outcome is `simulated`.
-- `WHATSAPP_INVOICE_MODE=test` sends a real document only to `WHATSAPP_TEST_RECIPIENTS`, with `WHATSAPP_INVOICE_SENDING_ENABLED=true` and a connected owner session.
+- `WHATSAPP_INVOICE_MODE=test` sends a real document only to recipients in `WHATSAPP_TEST_RECIPIENTS`, with `WHATSAPP_INVOICE_SENDING_ENABLED=true` and a connected owner session. Every other recipient, including valid-looking demo numbers, is simulated and never sent. IntelliBill does not check WhatsApp account registration for simulated recipients.
 - `WHATSAPP_INVOICE_MODE=production` sends eligible documents with `WHATSAPP_INVOICE_SENDING_ENABLED=true` and a connected owner session.
 - Reminder sending flags do not enable invoice delivery.
 
