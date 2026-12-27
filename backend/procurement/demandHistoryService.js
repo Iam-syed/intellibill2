@@ -6,6 +6,7 @@ const { ProcurementError, shiftDay } = require("./validation");
 const { buildHistoryPipeline, MAX_SOURCE_INVOICES, MAX_SOURCE_LINES, MAX_TIME_MS } = require("./aggregation");
 const COUNT_FIELDS = ["candidateInvoiceCount", "sourceInvoiceCount", "excludedCancelledInvoiceCount", "legacyStatusInvoiceCount", "duplicateProductLineInvoiceCount", "validItemCount", "invalidItemCount", "demoFixtureCount"];
 const MAX_DEMO_FIXTURES = 20 * 366;
+const DEMO_SEED_KEY = "METROTECH-PROCUREMENT-DEMO";
 function formatProductHistory(product, aggregation, range, fixtures = []) {
     const recorded = new Map((aggregation?.daily || []).map(row => [row.date, { ...row, demoQuantitySold: 0, demoFixtureCount: 0 }]));
     for (const fixture of fixtures) {
@@ -92,7 +93,7 @@ function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Inv
         const byProduct = new Map((result.history || []).map(row => [String(row._id), row]));
         const byId = new Map(products.map(product => [String(product._id), product]));
         const fixtureRows = DemoDemandModel
-            ? await DemoDemandModel.find({ product: { $in: ids }, dateKey: { $gte: range.from, $lte: range.to } }).select("product dateKey quantitySold").limit(MAX_DEMO_FIXTURES + 1).lean()
+            ? await DemoDemandModel.find({ seedKey: DEMO_SEED_KEY, product: { $in: ids }, dateKey: { $gte: range.from, $lte: range.to } }).select("product dateKey quantitySold").limit(MAX_DEMO_FIXTURES + 1).lean()
             : [];
         if (fixtureRows.length > MAX_DEMO_FIXTURES)
             throw new ProcurementError("DEMO_SOURCE_LIMIT_EXCEEDED", "Synthetic procurement history exceeds the safe source limit.", 422);
