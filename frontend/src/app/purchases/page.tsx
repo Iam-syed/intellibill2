@@ -9,7 +9,6 @@ import {
   RefreshCw,
   Receipt,
   ScanText,
-  Search,
   Trash2,
   Truck,
   X,
