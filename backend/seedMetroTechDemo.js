@@ -20,28 +20,29 @@ const dt = (s) => new Date(s);
 const plusDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
 const supplierRows = [
-  ["Apex Computer Distributors","SP Road, Bengaluru","DEMO-SUP-001",30],
-  ["PrintCare Technologies","Peenya, Bengaluru","DEMO-SUP-002",30],
-  ["ByteBridge Systems","Rajajinagar, Bengaluru","DEMO-SUP-003",15],
-  ["NetAxis Networks","Malleshwaram, Bengaluru","DEMO-SUP-004",30],
-  ["DataVault Storage","BTM Layout, Bengaluru","DEMO-SUP-005",15],
-  ["OfficeKart Supplies","Chickpet, Bengaluru","DEMO-SUP-006",15]
+  ["Apex Computer Distributors","SP Road, Bengaluru","29JJJJJ0001J1Z0",30],
+  ["PrintCare Technologies","Peenya, Bengaluru","29KKKKK0002K1Z0",30],
+  ["ByteBridge Systems","Rajajinagar, Bengaluru","29LLLLL0003L1Z0",15],
+  ["NetAxis Networks","Malleshwaram, Bengaluru","29MMMMM0004M1Z0",30],
+  ["DataVault Storage","BTM Layout, Bengaluru","29NNNNN0005N1Z0",15],
+  ["OfficeKart Supplies","Chickpet, Bengaluru","29PPPPP0006P1Z0",15]
 ];
 const customerRows = [
-  ["GreenLeaf Office Solutions","Jayanagar","29-DEMO-CUST-001"],
-  ["CityPoint Computers","Marathahalli","29-DEMO-CUST-002"],
-  ["Nandi Business Centre","Malleshwaram","29-DEMO-CUST-003"],
-  ["BluePeak Technologies","Electronic City","29-DEMO-CUST-004"],
-  ["Orbit Learning Academy","BTM Layout","29-DEMO-CUST-005"],
-  ["PrimeDesk Workspace","Whitefield","29-DEMO-CUST-006"],
-  ["Karnataka Digital Services","Rajajinagar","29-DEMO-CUST-007"],
-  ["Sunrise Stationery Mart","Vijayanagar","29-DEMO-CUST-008"],
+  ["GreenLeaf Office Solutions","Jayanagar","29AAAAA0001A1Z0"],
+  ["CityPoint Computers","Marathahalli","29BBBBB0002B1Z0"],
+  ["Nandi Business Centre","Malleshwaram","29CCCCC0003C1Z0"],
+  ["BluePeak Technologies","Electronic City","29DDDDD0004D1Z0"],
+  ["Orbit Learning Academy","BTM Layout","29EEEEE0005E1Z0"],
+  ["PrimeDesk Workspace","Whitefield","29FFFFF0006F1Z0"],
+  ["Karnataka Digital Services","Rajajinagar","29GGGGG0007G1Z0"],
+  ["Sunrise Stationery Mart","Vijayanagar","29HHHHH0008H1Z0"],
   ["PixelCraft Studio","Indiranagar",""],
   ["Ananya Home Office","Banashankari",""],
-  ["NorthStar Consulting","Hebbal","29-DEMO-CUST-011"],
+  ["NorthStar Consulting","Hebbal","29IIIII0011I1Z0"],
   ["Metro Walk-in Customer","Bengaluru",""]
 ];
 // Product rows: name, category, GST-exclusive catalogue price, GST %, HSN, opening qty, reorder level, supplier index.
+// GSTINs above are synthetic format-shaped placeholders with unverified/invalid check digits; never use for filing.
 const productRows = [
 ["Entry-level laptop 8GB/512GB","Laptops and computers",42000,18,"8471",12,3,0],
 ["Business laptop 16GB/512GB","Laptops and computers",58000,18,"8471",8,2,0],
@@ -88,7 +89,7 @@ async function main() {
     address: "Demo Business Park, 12th Main Road", city: "Bengaluru",
     state: "Karnataka", pinCode: "560038", phone: "0000000000",
     email: "accounts@metrotech-demo.example.com",
-    gstin: "DEMO-NOT-A-VALID-GSTIN", gstNumber: "DEMO-NOT-A-VALID-GSTIN",
+    gstin: "29ZZZZZ9999Z1Z0", gstNumber: "29ZZZZZ9999Z1Z0",
     filingFrequency: "monthly", stateName: "Karnataka", stateCode: "29",
     invoicePrefix: "MTS", currentInvoiceNumber: 19, financialYear: "2026-27",
     bankName: "", accountHolderName: "MetroTech Office & IT Supplies (DEMO)",
