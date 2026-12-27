@@ -30,7 +30,7 @@ function createInvoiceDeliveryService(deps = {}) {
     const db = { Invoice, Company, User, Consent, Delivery, ...deps };
     const getConfig = deps.getConfig || getInvoiceDeliveryConfig;
     const render = deps.render || renderSavedInvoicePdf, transport = deps.transport || sendInvoiceDocument;
-    const getConnection = deps.getConnection || baileys.status;
+    const getConnection = deps.getConnection || (deps.transport ? async () => ({ connected: true }) : baileys.status);
     async function snapshot(user, id) {
         const invoice = await db.Invoice.findOne({ _id: id, user }).populate("customer").lean();
         if (!invoice)
