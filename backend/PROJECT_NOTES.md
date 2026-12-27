@@ -314,7 +314,8 @@ Run backend commands from `backend/`:
 | `npm test` | Run backend Node test suite |
 | `npm run seed` | Seed demo data |
 | `npm run seed:reset` | Run the demo seed script |
-| `npm run migrate:products-company-wide` | Remove legacy Product user ownership |\n| `npm run migrate:shared-shop-workspace` | Remove legacy business ownership and consolidate WhatsApp data into the shared shop workspace |
+| `npm run migrate:products-company-wide` | Remove legacy Product user ownership |
+| `npm run migrate:shared-shop-workspace` | Remove legacy business ownership and consolidate WhatsApp data into the shared shop workspace |
 | `npm run seed:procurement-forecast-demo` | Seed isolated procurement demo history |
 
 Run frontend commands from `frontend/`:
@@ -331,7 +332,8 @@ Do not run a production build after every small UI change. Use browser refresh f
 ## 5. Data and maintenance notes
 
 - MongoDB is used; there is no Prisma-style schema migration workflow.
-- The product ownership script updates legacy Product documents and should be treated as a data migration.\n- The shared-shop migration removes legacy `user` fields from Invoice, Purchase, Supplier, and Product documents, and consolidates WhatsApp settings, consents, reminders, and invoice deliveries. Back up MongoDB before running it.
+- The product ownership script updates legacy Product documents and should be treated as a data migration.
+- The shared-shop migration removes legacy `user` fields from Invoice, Purchase, Supplier, and Product documents, and consolidates WhatsApp settings, consents, reminders, and invoice deliveries. Back up MongoDB before running it.
 - The procurement demo seed writes only its dedicated fixture collection.
 - Do not use demo data to claim real forecasting performance.
 - Do not commit local environment files, database exports, customer documents, uploaded bills, or WhatsApp credentials.
