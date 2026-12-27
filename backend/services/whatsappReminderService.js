@@ -24,18 +24,19 @@ function createReminderService(deps = {}) {
     async function attempt(workspaceId, invoiceId, source = "manual") {
         const now = nowProvider(), config = configProvider();
         let { invoice, contact, settings } = await snapshot(workspaceId, invoiceId);
-        const connection = config.mode !== "dry-run" ? await getConnection(String(workspaceId)) : null;
+        const demoSimulation = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
+        const connection = config.mode !== "dry-run" && !demoSimulation ? await getConnection(String(workspaceId)) : null;
         const baseKey = `${config.mode}:${workspaceId}:${invoiceId}:${weekKey(now, settings.timezone)}`;
-        const reason = eligibility(invoice, contact)
+        const reason = eligibility(invoice, contact, { allowInvalidNumberSimulation: demoSimulation })
             || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
             || (!inBusinessHours(settings, now) ? "OUTSIDE_BUSINESS_HOURS" : null)
             || (source === "weekly" && (!settings.weeklyEnabled || !weeklySlot(settings, now)) ? "SCHEDULE_NOT_DUE" : null)
-            || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
-            || (config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
-            || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
+            || (!demoSimulation && config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
+            || (!demoSimulation && config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
+            || (!demoSimulation && config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const values = invoice.customer?.name ? templateValues(invoice, settings.businessName) : [];
         const data = { workspaceId, invoice: invoice._id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber,
-            recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", businessName: settings.businessName,
+            recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || String(invoice.customer?.whatsappNumber || "").trim(), businessName: settings.businessName,
             template: { name: config.templateName, language: config.templateLanguage, parameters: values },
             outstandingAmount: invoice.balanceAmount, dueDate: invoice.dueDate, source, mode: config.mode,
             phoneNumberId: config.phoneNumberId, businessAccountId: config.businessAccountId };
@@ -68,13 +69,14 @@ function createReminderService(deps = {}) {
             // Refresh after the unique claim, immediately before dispatch: payments, cancellation,
             // opt-outs, changed phone numbers and settings must take effect on queued work.
             ({ invoice, contact, settings } = await snapshot(workspaceId, invoiceId));
-            const changed = eligibility(invoice, contact)
+            const currentDemoSimulation = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
+            const changed = eligibility(invoice, contact, { allowInvalidNumberSimulation: currentDemoSimulation })
                 || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
                 || (!inBusinessHours(settings, nowProvider()) ? "OUTSIDE_BUSINESS_HOURS" : null)
                 || (source === "weekly" && (!settings.weeklyEnabled || !weeklySlot(settings, nowProvider())) ? "SCHEDULE_NOT_DUE" : null);
             if (changed)
                 throw new WhatsAppError(changed, changed.replaceAll("_", " "));
-            const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber);
+            const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber) || String(invoice.customer.whatsappNumber || "").trim();
             const currentValues = templateValues(invoice, settings.businessName);
             reminder.recipient = recipient;
             reminder.outstandingAmount = invoice.balanceAmount;
