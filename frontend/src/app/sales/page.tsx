@@ -130,7 +130,7 @@ export default function SalesPage() {
       if (!invoiceDateKey || invoiceDateKey < customStartDate || invoiceDateKey > customEndDate) return false;
     } else if (dateRange === "month" && !invoiceDateKey.startsWith(currentMonth)) return false;
     return true;
-  }), [invoices, salesFilter, dateRange, currentMonth, customStartDate, customEndDate, customRangeInvalid]);
+  }), [invoices, salesFilter, dateRange, currentMonth, customStartDate, customEndDate, hasCustomDateFilter, customRangeInvalid]);
 
   async function loadData() {
     try {
