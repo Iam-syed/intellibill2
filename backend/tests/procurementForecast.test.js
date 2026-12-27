@@ -1,45 +1,53 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { forecastProducts, fitRidge, metrics, MIN_TRAINING_DAYS } = require("../procurement/forecastService");
+const { forecastProducts, fitRidge, metrics, MIN_TRAINING_WEEKS } = require("../procurement/forecastService");
 
-function productWithSeries(length = 90) {
-    const daily = Array.from({ length }, (_, index) => ({
-        date: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
-        quantitySold: 12 + Math.floor(index / 12) + (index % 5),
-        observation: "observed"
-    }));
+function productWithSeries(weekCount = 30) {
+    const daily = [];
+    for (let week = 0; week < weekCount; week++) {
+        for (let day = 0; day < 7; day++) {
+            const date = new Date(Date.UTC(2026, 0, 5 + week * 7 + day)).toISOString().slice(0, 10);
+            daily.push({
+                date,
+                quantitySold: day === 0 ? 18 + Math.floor(week / 5) + (week % 4) : null,
+                observation: day === 0 ? "observed" : "missing"
+            });
+        }
+    }
     return {
         productId: "507f1f77bcf86cd799439011",
         productName: "Test item",
         daily,
-        summary: { quantityComplete: true },
+        summary: { quantityComplete: false },
         inventory: { stock: 20, reorderLevel: 5 }
     };
 }
 
-test("ridge regression trains and produces a finite forecast for complete daily history", () => {
+test("ridge regression trains and produces a finite forecast from weekly sales buckets", () => {
     const result = forecastProducts([productWithSeries()], 30).products[0];
     assert.equal(result.status, "FORECAST_READY");
     assert.equal(result.model.trained, true);
     assert.ok(result.accuracy.ridgeRegression.mae >= 0);
     assert.ok(result.accuracy.movingAverage.mae >= 0);
-    assert.equal(result.dailyForecast.length, 30);
+    assert.ok(result.weeklyForecast.length >= 4);
     assert.ok(Number.isFinite(result.forecast));
     assert.ok(result.recommendation.suggestedPurchaseQuantity >= 0);
 });
 
-test("missing dates are not treated as zero demand and block model training", () => {
+test("a week with no recorded sales is not zero-filled and blocks training", () => {
     const product = productWithSeries();
-    product.daily[20].observation = "missing";
-    product.summary.quantityComplete = false;
+    for (let index = 7 * 10; index < 7 * 11; index++) {
+        product.daily[index].observation = "missing";
+        product.daily[index].quantitySold = null;
+    }
     const result = forecastProducts([product], 7).products[0];
     assert.equal(result.status, "INSUFFICIENT_DATA");
     assert.equal(result.model.trained, false);
     assert.equal(result.recommendation, null);
 });
 
-test("history shorter than the training threshold does not produce a forecast", () => {
-    const result = forecastProducts([productWithSeries(MIN_TRAINING_DAYS - 1)], 15).products[0];
+test("history shorter than the weekly training threshold does not produce a forecast", () => {
+    const result = forecastProducts([productWithSeries(MIN_TRAINING_WEEKS - 1)], 15).products[0];
     assert.equal(result.status, "INSUFFICIENT_DATA");
     assert.equal(result.forecast, null);
 });
