@@ -7163,3 +7163,32 @@ html[data-theme="dark"] .accounting-modal-backdrop {
   box-shadow: 0 0 0 3px rgba(220, 86, 86, 0.14) !important;
   scroll-margin: 24px;
 }
+
+
+/* Contextual topbar search controls */
+.ib-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-foreground, currentColor);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ib-search-clear:hover {
+  background: var(--muted, rgba(127, 127, 127, 0.14));
+  color: var(--foreground, currentColor);
+}
+
+.ib-search-field {
+  transition: opacity 120ms ease;
+}
