@@ -1034,3 +1034,12 @@ PHASE 12  Testing & Production    🔴 Pending
 - Moved the Back to sales action into its own sticky top row on invoice details, with an opaque theme-aware background and solid primary button styling so content does not show through while scrolling.
 - No API, backend, database, or migration changes.
 - Frontend lint/build verification is pending.
+
+
+## 2026-12-27 — Editable Manager and Staff role permissions
+- Added an admin-only Edit Permissions control in User Management with separate Manager and Staff permission tabs and grouped module/action checkboxes.
+- Permission selections are stored in MongoDB and apply to every user with the selected role; changes take effect on subsequent API requests.
+- Admin always receives the full permission set. The API rejects attempts to edit Admin permissions and only administrators can read or update role permissions.
+- Existing Manager and Staff permission lists remain the defaults until an administrator saves custom role settings.
+- No frontend build or database migration is required; the new MongoDB settings document is created on first save.
+- Backend tests and frontend lint/build verification are pending.
