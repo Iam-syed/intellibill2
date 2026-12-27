@@ -5,12 +5,14 @@ const Reminder = require("../models/WhatsAppReminder");
 const { getWhatsAppConfig } = require("../config/whatsapp");
 const { normalizeIndianNumber, eligibility, inBusinessHours, weeklySlot, weekKey, templateValues } = require("../utils/whatsapp");
 const { sendTemplate, WhatsAppError } = require("./whatsappService");
+const baileys = require("./whatsappBaileysService");
 const DEFAULT_SETTINGS = { businessName: "", weeklyEnabled: false, timezone: "Asia/Kolkata", weekday: 6, reminderTime: "10:00", businessStart: "09:00", businessEnd: "18:00" };
 function createReminderService(deps = {}) {
     const db = { Invoice, Contact, Settings, Reminder, ...deps };
     const send = deps.sendTemplate || sendTemplate;
     const configProvider = deps.getConfig || getWhatsAppConfig;
     const nowProvider = deps.now || (() => new Date());
+    const getConnection = deps.getConnection || baileys.status;
     async function snapshot(user, invoiceId) {
         const invoice = await db.Invoice.findOne({ _id: invoiceId, user }).populate("customer");
         if (!invoice)
@@ -22,12 +24,14 @@ function createReminderService(deps = {}) {
     async function attempt(user, invoiceId, source = "manual") {
         const now = nowProvider(), config = configProvider();
         let { invoice, contact, settings } = await snapshot(user, invoiceId);
+        const connection = config.mode !== "dry-run" ? await getConnection(String(user)) : null;
         const baseKey = `${config.mode}:${user}:${invoiceId}:${weekKey(now, settings.timezone)}`;
         const reason = eligibility(invoice, contact)
             || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
             || (!inBusinessHours(settings, now) ? "OUTSIDE_BUSINESS_HOURS" : null)
             || (source === "weekly" && (!settings.weeklyEnabled || !weeklySlot(settings, now)) ? "SCHEDULE_NOT_DUE" : null)
             || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
+            || (config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const values = invoice.customer?.name ? templateValues(invoice, settings.businessName) : [];
         const data = { user, invoice: invoice._id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber,
