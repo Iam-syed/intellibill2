@@ -66,12 +66,14 @@ exports.invoices = safe(async (req, res) => {
     if (!page)
         return res.status(400).json({ success: false, message: "Invalid page." });
     const filter = { balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
+    const config = getWhatsAppConfig();
     const invoices = await Invoice.find(filter).select("invoiceNumber customer customerName balanceAmount dueDate status cancelledAt paymentStatus").populate("customer", "name whatsappNumber").sort({ _id: -1 }).skip((page - 1) * 50).limit(50).lean();
     const contacts = await Contact.find({ workspaceId: SHOP_WORKSPACE_ID, customer: { $in: invoices.map((i) => i.customer?._id).filter(Boolean) } }).lean();
     const map = new Map(contacts.map((c) => [String(c.customer), c]));
     res.json({ success: true, page, total: await Invoice.countDocuments(filter), invoices: invoices.map((invoice) => {
             const contact = map.get(String(invoice.customer?._id));
-            return { ...invoice, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact) };
+            const testSimulationOnly = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
+            return { ...invoice, testSimulationOnly, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact, { allowInvalidNumberSimulation: testSimulationOnly }) };
         }), workspaceNotice: "All shop invoices are shared across authorized staff accounts." });
 });
 exports.consent = safe(async (req, res) => {
