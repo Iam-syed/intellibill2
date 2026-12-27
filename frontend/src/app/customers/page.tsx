@@ -488,7 +488,7 @@ export default function CustomersPage() {
                 </tr>
               ) : filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="customers-empty">
+                  <td colSpan={8} className="customers-empty">
                     <div className="customers-empty-icon">👥</div>
 
                     <strong>
