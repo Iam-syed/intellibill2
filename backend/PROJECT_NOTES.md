@@ -965,3 +965,11 @@ PHASE 12  Testing & Production    🔴 Pending
 - MetroTech demo seeding no longer assigns product ownership to the oldest active user.
 - Added `npm run migrate:products-company-wide` to unset legacy `user` fields from existing Product documents. This migration is idempotent and does not modify invoices, stock, or other collections.
 - Added/updated unit and optional MongoDB integration coverage for company-wide product visibility and invoice history. Tests have not yet been executed in the live application environment.
+
+## 2026-12-27 — Predictive Procurement processes the full product catalogue
+
+- Updated the Predictive Procurement frontend to request forecasts for every product returned by the company-wide catalogue endpoint.
+- Product IDs are sent in sequential batches of up to 20, preserving the backend's existing per-request safety limit and avoiding concurrent forecast aggregation load.
+- Forecast results from each batch are combined before rendering; a failed batch surfaces an error instead of silently showing partial results.
+- Updated the Products Analysed KPI caption to report the full company catalogue count rather than saying only the first 20 are analysed.
+- Frontend lint/build and live UI verification are pending.
