@@ -30,6 +30,20 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function toLocalDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getInvoiceDateKey(value?: string) {
+  if (!value) return "";
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : toLocalDateKey(date);
+}
+
 async function loadCompanySettings(token: string | null): Promise<PdfCompanySettings> {
   const response = await fetch(`${API_URL}/settings`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -67,6 +81,9 @@ export default function SalesPage() {
   };
   const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
   const [salesFilter, setSalesFilter] = useState<"all" | "pending">("all");
+  const [dateRange, setDateRange] = useState<"all" | "month" | "custom">("all");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
@@ -98,12 +115,21 @@ export default function SalesPage() {
   }, [router]);
 
   const selectedCustomer = useMemo(() => customers.find((customer) => customer._id === state.customerId), [customers, state.customerId]);
-  const filteredInvoices = useMemo(
-    () => salesFilter === "pending"
-      ? invoices.filter((invoice) => Number(invoice.balanceAmount || 0) > 0.01)
-      : invoices,
-    [invoices, salesFilter],
-  );
+  const todayKey = toLocalDateKey(new Date());
+  const currentMonth = todayKey.slice(0, 7);
+  const customRangeIncomplete = dateRange === "custom" && (!customStartDate || !customEndDate);
+  const customRangeInvalid = dateRange === "custom" && !!customStartDate && !!customEndDate && customEndDate < customStartDate;
+  const filteredInvoices = useMemo(() => invoices.filter((invoice) => {
+    if (salesFilter === "pending" && Number(invoice.balanceAmount || 0) <= 0.01) return false;
+
+    const invoiceDateKey = getInvoiceDateKey(invoice.invoiceDate || invoice.createdAt);
+    if (dateRange === "month" && !invoiceDateKey.startsWith(currentMonth)) return false;
+    if (dateRange === "custom") {
+      if (!customStartDate || !customEndDate || customRangeInvalid) return false;
+      if (!invoiceDateKey || invoiceDateKey < customStartDate || invoiceDateKey > customEndDate) return false;
+    }
+    return true;
+  }), [invoices, salesFilter, dateRange, currentMonth, customStartDate, customEndDate, customRangeInvalid]);
 
   async function loadData() {
     try {
@@ -327,21 +353,59 @@ export default function SalesPage() {
             <button type="button" className="ib-btn-primary" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
           </header>
           {error && <div className="error-message" role="alert">{error}</div>}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, margin: "0 0 12px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 10, margin: "0 0 12px" }}>
+            <label htmlFor="sales-date-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Date</label>
+            <select
+              id="sales-date-filter"
+              value={dateRange}
+              onChange={(event) => setDateRange(event.target.value as "all" | "month" | "custom")}
+              aria-label="Filter sales by date range"
+              style={{ minWidth: 140, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
+            >
+              <option value="all">All time</option>
+              <option value="month">This month</option>
+              <option value="custom">Custom range</option>
+            </select>
+            {dateRange === "custom" && (
+              <>
+                <label htmlFor="sales-date-from" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>From</label>
+                <input
+                  id="sales-date-from"
+                  type="date"
+                  value={customStartDate}
+                  max={customEndDate || undefined}
+                  onChange={(event) => setCustomStartDate(event.target.value)}
+                  aria-label="Sales start date"
+                  style={{ padding: "7px 9px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
+                />
+                <label htmlFor="sales-date-to" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>To</label>
+                <input
+                  id="sales-date-to"
+                  type="date"
+                  value={customEndDate}
+                  min={customStartDate || undefined}
+                  onChange={(event) => setCustomEndDate(event.target.value)}
+                  aria-label="Sales end date"
+                  style={{ padding: "7px 9px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
+                />
+              </>
+            )}
             <label htmlFor="sales-status-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Show</label>
             <select
               id="sales-status-filter"
               value={salesFilter}
               onChange={(event) => setSalesFilter(event.target.value as "all" | "pending")}
               aria-label="Filter sales by payment status"
-              style={{ minWidth: 150, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
+              style={{ minWidth: 130, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
             >
               <option value="all">All sales</option>
               <option value="pending">Pending</option>
             </select>
           </div>
+          {customRangeIncomplete && <p style={{ margin: "0 0 12px", color: "var(--muted-foreground, #64748b)", fontSize: 13 }}>Select both dates to apply the custom range.</p>}
+          {customRangeInvalid && <p role="alert" style={{ margin: "0 0 12px", color: "var(--danger, #dc2626)", fontSize: 13 }}>The end date must be on or after the start date.</p>}
           <section className="invoice-card" style={{ overflowX: "auto" }}>
-            {filteredInvoices.length === 0 ? <p>{invoices.length === 0 ? "No sales recorded yet. Create your first sale to get started." : "No pending sales found."}</p> : (
+            {filteredInvoices.length === 0 ? <p>{invoices.length === 0 ? "No sales recorded yet. Create your first sale to get started." : customRangeIncomplete ? "Choose a start and end date to view sales." : customRangeInvalid ? "Choose a valid date range." : "No sales match the selected filters."}</p> : (
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead><tr>
                   {["Invoice", "Customer", "Date", "Total", "Paid", "Balance", "Status", "Action"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)", whiteSpace: "nowrap" }}>{label}</th>)}
