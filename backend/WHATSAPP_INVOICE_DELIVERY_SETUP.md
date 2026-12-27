@@ -48,6 +48,8 @@ All application routes are under `/api/whatsapp-invoice-delivery`, use JWT and e
 | PUT | `/invoices/:invoiceId/consent` | Record invoice-specific consent/opt-out |
 | GET | `/invoices/:invoiceId/deliveries/:deliveryId/pdf` | Private PDF download |
 
+The invoice details page retains a free `wa.me` click-to-chat text preview. It does not attach the PDF or send automatically; for this fallback, the owner must open the generated invoice PDF and attach it manually in the chat.
+
 The former Meta webhook endpoints are no longer mounted.
 
 ## Verification
