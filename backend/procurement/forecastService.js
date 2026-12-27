@@ -138,7 +138,7 @@ function forecastOneProduct(product, horizon) {
         baseline: { name: "Moving average", available: false },
         accuracy: null, confidence: "INSUFFICIENT", selectedMethod: null,
         inventory: { currentStock, reorderLevel, incomingStock: null, incomingStockKnown: false },
-        recommendation: null, dataQuality: product.dataQuality
+        recommendation: null, dataQuality: product.dataQuality, demoHistory
     });
 
     if (!weeks || observedSalesWeeks < MIN_SIMPLE_WEEKS) {
@@ -241,7 +241,7 @@ function forecastProducts(products, horizon = 30) {
         method: "Hybrid per-product forecasting: Ridge Regression with chronological holdout validation for 25+ weeks, weighted moving average for 8–24 weeks, recent average for 3–7 weeks.",
         limitations: [
             "Weekly totals sum recorded invoice quantities and isolated, explicitly labelled procurement demo fixtures. Weeks with no recorded sales are not filled with zero.",
-            "A missing, partial or invalid week breaks the consecutive weekly series; the system does not bridge gaps.",
+            "A missing, partial or invalid week resets the series. Only the latest uninterrupted run is used, and the latest full week must contain recorded sales.",
             "ML validation metrics are shown only when Ridge Regression and its moving-average baseline are tested on a chronological holdout.",
             "Statistical fallbacks are estimates and do not have fabricated ML accuracy metrics.",
             "The current dataset does not record stockout days, supplier lead times or incoming purchase orders.",
