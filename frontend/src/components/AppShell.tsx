@@ -183,6 +183,62 @@ export default function AppShell({
   const [userName, setUserName] = useState("");
   const [userRole, setUserRole] = useState("staff");
 
+  // Handle native browser validation consistently across pages and modals.
+  // Scroll the nearest scrollable modal/panel instead of moving the background page.
+  useEffect(() => {
+    let focusScheduled = false;
+    let resetTimer: number | undefined;
+
+    const handleInvalid = (event: Event) => {
+      const field = event.target;
+      if (!(field instanceof HTMLElement) || focusScheduled) return;
+
+      focusScheduled = true;
+      window.requestAnimationFrame(() => {
+        field.focus({ preventScroll: true });
+
+        let scrollParent: HTMLElement | null = field.parentElement;
+        while (scrollParent && scrollParent !== document.body) {
+          const style = window.getComputedStyle(scrollParent);
+          const canScroll = /(auto|scroll)/.test(style.overflowY)
+            && scrollParent.scrollHeight > scrollParent.clientHeight;
+          if (canScroll) break;
+          scrollParent = scrollParent.parentElement;
+        }
+
+        if (scrollParent && scrollParent !== document.body) {
+          const fieldRect = field.getBoundingClientRect();
+          const parentRect = scrollParent.getBoundingClientRect();
+          const targetTop = scrollParent.scrollTop
+            + fieldRect.top - parentRect.top
+            - Math.max(24, scrollParent.clientHeight * 0.3);
+          scrollParent.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+        } else {
+          const fieldRect = field.getBoundingClientRect();
+          window.scrollBy({
+            top: fieldRect.top - Math.max(24, window.innerHeight * 0.3),
+            behavior: "smooth",
+          });
+        }
+
+        field.classList.add("ib-invalid-field");
+        window.setTimeout(() => field.classList.remove("ib-invalid-field"), 2200);
+        focusScheduled = false;
+      });
+
+      if (resetTimer) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        focusScheduled = false;
+      }, 250);
+    };
+
+    document.addEventListener("invalid", handleInvalid, true);
+    return () => {
+      document.removeEventListener("invalid", handleInvalid, true);
+      if (resetTimer) window.clearTimeout(resetTimer);
+    };
+  }, []);
+
   useEffect(() => {
     const savedTheme = localStorage.getItem("intellibill-theme");
 
