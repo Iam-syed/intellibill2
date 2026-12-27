@@ -72,6 +72,13 @@ export default function InventoryPage() {
   useEffect(() => {
     const initialSearch = new URLSearchParams(window.location.search).get("search");
     if (initialSearch) setSearch(initialSearch);
+
+    const handleGlobalSearch = (event: Event) => {
+      const query = (event as CustomEvent<{ query?: string }>).detail?.query;
+      if (query) setSearch(query);
+    };
+    window.addEventListener("intellibill:global-search", handleGlobalSearch);
+    return () => window.removeEventListener("intellibill:global-search", handleGlobalSearch);
   }, []);
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [stockFilter, setStockFilter] = useState("ALL");
