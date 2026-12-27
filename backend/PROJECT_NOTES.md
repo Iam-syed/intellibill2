@@ -1069,3 +1069,10 @@ PHASE 12  Testing & Production    🔴 Pending
 - Scrolling is confined to the nearest scrollable modal/panel when present, avoiding unnecessary background-page movement; regular page forms scroll the page.
 - Applies across pages and modal forms using native HTML constraint validation. Forms that use only custom JavaScript validation without marking/focusing invalid fields may need field-specific validation wiring.
 - Frontend-only change; no API, backend, database, migration, or seed changes. Frontend lint/build verification is pending.
+
+
+## 2026-12-27 — Purchase payment default and modal close
+- When Purchase Details opens, the additional payment amount is prefilled with the full current outstanding balance (formatted to two decimal places); users can still edit it to make a partial payment.
+- After the payment API confirms success and the purchase list refresh completes, the Purchase Details modal closes automatically.
+- Failed payments keep the modal open and display the existing error message.
+- Frontend-only behavior change; no API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
