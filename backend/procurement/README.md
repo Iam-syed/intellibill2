@@ -120,3 +120,46 @@ Normal backend `npm test` already includes `tests/*.test.js`; no package script 
 - Existing frontend TypeScript check: `./node_modules/.bin/tsc --noEmit --incremental false` from frontend. No frontend source changes are made by Phase 1.
 
 The optional integration suite accepts ONLY `PROCUREMENT_TEST_MONGODB_URI=mongodb://127.0.0.1:27141/intellibill_procurement_test`. Start a disposable mongod with its own temporary dbpath on that port. The suite never loads `.env`, drops only that dedicated test database, uses synthetic records and local HTTP, and makes no Meta requests. It verifies actual aggregation, all payment states, cancellation fields, numeric corruption, same-name products, cross-owner references, date boundaries, missing dates, JWT ownership and source caps, and confirms source invoices/stock are unchanged by history retrieval. Never point tests at application data.
+
+
+---
+
+## 2026-12-27 — Hybrid forecasting and isolated demo history
+
+This section supersedes older statements above that describe the procurement module as history-only or owner-scoped. Current code uses the shared company catalogue and shared invoice history; it does not filter products or invoices by employee ownership.
+
+### Forecast tiers
+
+- **25+ consecutive usable weekly buckets:** Ridge Regression is trained and evaluated against a 4-week moving-average baseline using a chronological holdout. The method with lower holdout WAPE is selected. Validation metrics are returned only for this tier.
+- **8–24 consecutive usable weekly buckets:** weighted moving average, with more recent weeks receiving higher weights. This is a statistical estimate, not an ML prediction.
+- **3–7 consecutive usable weekly buckets:** 3-week recent average, explicitly marked low confidence.
+- **Fewer than 3 usable weeks:** `INSUFFICIENT_DATA`; no forecast or purchase recommendation is returned.
+
+Weeks before a product's first recorded sale are ignored. Once its weekly sequence starts, an empty, partial or invalid week breaks the sequence. Missing dates are never filled with zero. The history range is divided into consecutive 7-day buckets from its requested start date.
+
+### Isolated procurement demo observations
+
+`ProcurementDemoDemand` is a dedicated collection for synthetic weekly observations. It is read only by the procurement demand-history service and does not create or modify Invoice, GST, payment, inventory, purchase, customer or ledger records. Responses and product rows explicitly indicate when demo fixtures were included.
+
+Run after the MetroTech product catalogue exists:
+
+```bash
+cd backend
+npm run seed:procurement-forecast-demo
+```
+
+The seed is rerunnable and replaces only records carrying the `METROTECH-PROCUREMENT-DEMO` seed key in the dedicated fixture collection. It creates:
+- 5 products with 25 weeks (ML validation path; Ridge may still lose to the baseline).
+- 8 products with 16 weeks (weighted moving-average path).
+- 5 products with 5 weeks (low-confidence recent-average path).
+- Other products receive no synthetic history and retain the normal insufficient-data behavior.
+
+The fixture window aligns with the procurement endpoint's default 180-day history range and anchors shorter series at the most recent weeks. This script does not run automatically; the operator must explicitly execute it.
+
+### Verification
+
+- `node --test tests/procurementForecast.test.js`
+- `node --test tests/procurementDemandHistory.test.js`
+- `npm test`
+
+Tests and frontend lint/build must be run locally after pulling the branch. No production database seed has been executed by the code change itself.
