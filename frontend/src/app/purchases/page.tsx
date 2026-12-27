@@ -175,6 +175,7 @@ export default function PurchasesPage() {
 
   const [search, setSearch] = useState("");
   const [purchaseFilter, setPurchaseFilter] = useState<"all" | "pending">("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [dateRange, setDateRange] = useState<"all" | "month">("all");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
@@ -373,6 +374,15 @@ export default function PurchasesPage() {
   const customRangeIncomplete = hasCustomDateFilter && (!customStartDate || !customEndDate);
   const customRangeInvalid = Boolean(customStartDate && customEndDate && customEndDate < customStartDate);
 
+  const purchaseCategories = useMemo(
+    () => Array.from(new Set(
+      products
+        .map((product) => product.category?.trim())
+        .filter((category): category is string => Boolean(category))
+    )).sort((a, b) => a.localeCompare(b)),
+    [products]
+  );
+
   const filteredPurchases = useMemo(() => purchases.filter((purchase) => {
     const query = search.trim().toLowerCase();
     if (query && !(
@@ -384,6 +394,16 @@ export default function PurchasesPage() {
 
     if (purchaseFilter === "pending" && Number(purchase.balanceAmount || 0) <= 0.01) return false;
 
+    if (categoryFilter !== "all") {
+      const containsCategory = (purchase.items || []).some((item) => {
+        const matchingProduct = products.find((product) =>
+          product._id === item.product || product.name === item.productName
+        );
+        return matchingProduct?.category?.trim() === categoryFilter;
+      });
+      if (!containsCategory) return false;
+    }
+
     const purchaseDateKey = getPurchaseDateKey(purchase.purchaseDate);
     if (hasCustomDateFilter) {
       if (!customStartDate || !customEndDate || customRangeInvalid) return false;
@@ -391,7 +411,7 @@ export default function PurchasesPage() {
     } else if (dateRange === "month" && !purchaseDateKey.startsWith(currentMonth)) return false;
 
     return true;
-  }), [purchases, search, purchaseFilter, dateRange, currentMonth, customStartDate, customEndDate, hasCustomDateFilter, customRangeInvalid]);
+  }), [purchases, products, search, purchaseFilter, categoryFilter, dateRange, currentMonth, customStartDate, customEndDate, hasCustomDateFilter, customRangeInvalid]);
 
   // =====================================================
   // KPI
@@ -1745,6 +1765,18 @@ export default function PurchasesPage() {
             <span>To</span>
             <DatePicker className="sales-history-date-picker" value={customEndDate} onChange={setCustomEndDate} placeholder="End date" ariaLabel="Purchase end date" clearable min={customStartDate || undefined} />
           </label>
+          <label htmlFor="purchases-category-filter">Category</label>
+          <select
+            id="purchases-category-filter"
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            aria-label="Filter purchases by product category"
+          >
+            <option value="all">All categories</option>
+            {purchaseCategories.map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
           <label htmlFor="purchases-status-filter">Show</label>
           <select
             id="purchases-status-filter"
@@ -1763,6 +1795,7 @@ export default function PurchasesPage() {
               setCustomStartDate("");
               setCustomEndDate("");
               setPurchaseFilter("all");
+              setCategoryFilter("all");
             }}
           >
             Clear filters
