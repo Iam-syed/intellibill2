@@ -56,7 +56,8 @@ Node.js 20 or later is required by Baileys. Run `npm install` in `backend` after
 2. Save the business name, reminder weekday/time and business hours. Times use `Asia/Kolkata`.
 3. Ensure the customer has a valid Indian mobile number in the customer record.
 4. Record explicit customer agreement and its source/date. A phone number alone is not consent.
-5. Use **Record dry run** first. It creates a simulation record and sends nothing.
+5. The invoice details page also retains a **Share on WhatsApp** — a free `wa.me` click-to-chat preview. It opens a draft for the owner to review and send manually; it does not auto-send.
+6. Use **Record dry run** first. It creates a simulation record and sends nothing.
 6. For live testing, use test mode and a recipient on the backend allowlist. Test mode still sends a real message.
 7. Review history. The message ID is stored after WhatsApp accepts the send; Baileys status events may update sent/delivered/read. If the status is unavailable, do not assume delivery.
 
