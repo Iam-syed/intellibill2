@@ -28,7 +28,7 @@ exports.createSupplier = async (req, res) => {
 
 exports.getSuppliers = async (req, res) => {
   try {
-    const suppliers = await Supplier.find(supplierScope(req.user.id)).sort({ createdAt: -1 }).limit(1000).lean();
+    const suppliers = await Supplier.find(supplierScope()).sort({ createdAt: -1 }).limit(1000).lean();
     return res.json({ success: true, count: suppliers.length, suppliers });
   } catch {
     return res.status(500).json({ success: false, message: "Could not retrieve suppliers" });
@@ -38,7 +38,7 @@ exports.getSuppliers = async (req, res) => {
 exports.getSupplierById = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplier = await Supplier.findOne({ _id: req.params.id, ...supplierScope(req.user.id) }).lean();
+    const supplier = await Supplier.findOne({ _id: req.params.id, ...supplierScope() }).lean();
     if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
     return res.json({ success: true, supplier });
   } catch {
@@ -63,7 +63,7 @@ exports.updateSupplier = async (req, res) => {
   }
   try {
     const supplier = await Supplier.findOneAndUpdate(
-      { _id: req.params.id, ...supplierScope(req.user.id) },
+      { _id: req.params.id, ...supplierScope() },
       { $set: changes },
       { new: true, runValidators: true }
     );
@@ -77,7 +77,7 @@ exports.updateSupplier = async (req, res) => {
 exports.deleteSupplier = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplier = await Supplier.findOneAndUpdate({ _id: req.params.id, ...supplierScope(req.user.id) }, { $set: { isActive: false } }, { new: true });
+    const supplier = await Supplier.findOneAndUpdate({ _id: req.params.id, ...supplierScope() }, { $set: { isActive: false } }, { new: true });
     if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
     return res.json({ success: true, supplier, message: "Supplier deactivated. Existing purchase and payment history has been preserved." });
   } catch {
@@ -88,7 +88,7 @@ exports.deleteSupplier = async (req, res) => {
 exports.getSupplierSummary = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplier = await Supplier.findOne({ _id: req.params.id, ...supplierScope(req.user.id) }).select("_id").lean();
+    const supplier = await Supplier.findOne({ _id: req.params.id, ...supplierScope() }).select("_id").lean();
     if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
     const purchases = await Purchase.find({ supplier: supplier._id }).select("grandTotal paidAmount balanceAmount").lean();
     const totals = purchases.reduce((sum, purchase) => ({

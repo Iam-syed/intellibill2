@@ -10,16 +10,16 @@ const FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumbe
 const pickFields = body => Object.fromEntries(FIELDS.filter(key => Object.prototype.hasOwnProperty.call(body || {}, key)).map(key => [key, body[key]]));
 const validId = id => mongoose.isValidObjectId(id);
 
-async function syncWhatsAppConsent(user, customer, optedIn) {
+async function syncWhatsAppConsent(workspaceId, customer, optedIn) {
   const recipient = normalizeIndianNumber(customer.whatsappNumber) || "";
-  const filter = { workspaceId: user, customer: customer._id };
+  const filter = { workspaceId, customer: customer._id };
   for (const Model of [WhatsAppContact, WhatsAppInvoiceConsent]) {
     if (!optedIn) {
       await Model.updateOne(filter, {
         $set: {
           optedIn: false,
           optedOutAt: new Date(),
-          consentSource: "Owner disabled WhatsApp messages",
+          consentSource: "Staff disabled WhatsApp messages",
         },
       });
       continue;
@@ -40,10 +40,10 @@ async function syncWhatsAppConsent(user, customer, optedIn) {
   }
 }
 
-async function getWhatsAppConsentState(user, customer) {
+async function getWhatsAppConsentState(workspaceId, customer) {
   const recipient = normalizeIndianNumber(customer.whatsappNumber);
   if (!recipient) return false;
-  const filter = { workspaceId: user, customer: customer._id };
+  const filter = { workspaceId, customer: customer._id };
   const [contact, invoiceConsent] = await Promise.all([
     WhatsAppContact.findOne(filter).lean(),
     WhatsAppInvoiceConsent.findOne(filter).lean(),
