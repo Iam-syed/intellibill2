@@ -384,6 +384,17 @@ exports.createPurchase = async (req, res) => {
     }
 
     // --------------------------------------------------
+    const purchaseSupplier = await Supplier.findById(supplier);
+    if (!purchaseSupplier || purchaseSupplier.isActive === false) {
+      return res.status(400).json({ success: false, message: "This supplier is inactive or unavailable. Reactivate it before creating a purchase." });
+    }
+    for (const item of items) {
+      const purchaseProduct = await Product.findById(item.product);
+      if (!purchaseProduct || purchaseProduct.isActive === false) {
+        return res.status(400).json({ success: false, message: "A product in this purchase is inactive or unavailable. Reactivate it before creating a purchase." });
+      }
+    }
+
     // CREATE PURCHASE
     // --------------------------------------------------
 
@@ -657,6 +668,9 @@ exports.confirmOcrPurchase = async (req, res) => {
           message: "Supplier not found",
         });
       }
+      if (existingSupplier.isActive === false) {
+        return res.status(400).json({ success: false, message: "This supplier is inactive. Reactivate it before confirming this purchase." });
+      }
       finalSupplierName = existingSupplier.name;
     }
 
@@ -720,6 +734,9 @@ exports.confirmOcrPurchase = async (req, res) => {
             success: false,
             message: `Product not found for ${productName}`,
           });
+        }
+        if (existingProd.isActive === false) {
+          return res.status(400).json({ success: false, message: `${existingProd.name} is inactive. Reactivate it before confirming this purchase.` });
         }
         productName = existingProd.name;
       }
