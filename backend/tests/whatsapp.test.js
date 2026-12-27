@@ -41,7 +41,7 @@ function harness(options = {}) {
             Object.assign(row, update.$set); }, findOne(q) { return query(records.find(r => matches(r, q)) || null); } };
     const service = createReminderService({ Invoice, Contact, Settings, Reminder, getConfig: () => options.config || config, now: () => NOW, sendTemplate: async (payload) => { sends++; lastPayload = payload; if (options.onSend)
             await options.onSend(records[0], payload); if (options.sendError)
-            throw options.sendError; return options.config?.mode === 'dry-run' || (options.config?.mode === 'test' && !normalizeIndianNumber(payload.recipient)) ? { simulated: true } : { simulated: false, messageId: 'wamid.MOCK_ONLY' }; } });
+            throw options.sendError; const normalized = normalizeIndianNumber(payload.recipient); return options.config?.mode === 'dry-run' || (options.config?.mode === 'test' && (!normalized || !(options.config.testRecipients || config.testRecipients).includes(normalized))) ? { simulated: true } : { simulated: false, messageId: 'wamid.MOCK_ONLY' }; } });
     return { service, records, get sends() { return sends; }, get lastPayload() { return lastPayload; }, current, currentContact, currentSettings };
 }
 test('Indian mobile normalization accepts local, +91 and leading zero formats', () => {
