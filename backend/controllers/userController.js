@@ -1,7 +1,8 @@
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const User = require("../models/User");
-const { normalizeRole } = require("../config/permissions");
+const { normalizeRole, PERMISSIONS, ALL_PERMISSIONS, ROLE_PERMISSIONS } = require("../config/permissions");
+const RolePermissions = require("../models/RolePermissions");
 
 const publicUser = user => ({
   _id: user._id,
@@ -107,5 +108,59 @@ exports.updateUserStatus = async (req, res) => {
     return res.json({ success: true, user: publicUser(target) });
   } catch {
     return res.status(500).json({ success: false, message: "Could not update user status" });
+  }
+};
+
+
+// Role-level permissions are shared by every user assigned to that role.
+// Admin is intentionally immutable and always receives every permission.
+const permissionLabels = ALL_PERMISSIONS.map(key => ({
+  key,
+  label: key.split(":").map(part => part.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase())).join(" — "),
+  group: key.split(":")[0].replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase()),
+}));
+
+exports.getRolePermissions = async (req, res) => {
+  try {
+    if (req.user.role !== "admin") return res.status(403).json({ success: false, message: "Only administrators can manage role permissions" });
+    const settings = await RolePermissions.findOne({ key: "company" }).select("manager staff").lean();
+    return res.json({
+      success: true,
+      permissions: permissionLabels,
+      rolePermissions: {
+        manager: settings?.manager || ROLE_PERMISSIONS.manager,
+        staff: settings?.staff || ROLE_PERMISSIONS.staff,
+      },
+      adminPermissions: ALL_PERMISSIONS,
+    });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not retrieve role permissions" });
+  }
+};
+
+exports.updateRolePermissions = async (req, res) => {
+  try {
+    if (req.user.role !== "admin") return res.status(403).json({ success: false, message: "Only administrators can manage role permissions" });
+    const { role, permissions } = req.body || {};
+    if (!["manager", "staff"].includes(role)) {
+      return res.status(400).json({ success: false, message: "Only Manager and Staff permissions can be changed" });
+    }
+    if (!Array.isArray(permissions) || permissions.some(permission => typeof permission !== "string" || !ALL_PERMISSIONS.includes(permission))) {
+      return res.status(400).json({ success: false, message: "Invalid permission list" });
+    }
+    const uniquePermissions = [...new Set(permissions)];
+    const update = { [role]: uniquePermissions };
+    const settings = await RolePermissions.findOneAndUpdate(
+      { key: "company" },
+      { $set: update, $setOnInsert: { key: "company" } },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    ).select("manager staff");
+    return res.json({
+      success: true,
+      message: `${role === "manager" ? "Manager" : "Staff"} permissions updated successfully`,
+      rolePermissions: { manager: settings.manager, staff: settings.staff },
+    });
+  } catch {
+    return res.status(500).json({ success: false, message: "Could not update role permissions" });
   }
 };
