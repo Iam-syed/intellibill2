@@ -48,7 +48,7 @@ Use `whatsapp.env.example` as the reference. All settings belong in the backend 
 
 The QR connection can be established while in dry-run. Dry-run never sends a message. Test mode sends real WhatsApp messages, but only to the local allowlist. Production mode sends to consented eligible customers after the owner has connected a session. Keep the sending flag false until the owner has reviewed the setup.
 
-Node.js 20 or later is required by Baileys. Run `npm install` in `backend` after pulling this branch to install the new dependencies and update the lockfile.
+Node.js 20 or later is required. This branch pins Baileys `^7.3.1`; v7 is ESM-only, so the existing CommonJS backend loads it with dynamic `import()`. Version 7.3.1 is the current security release and should not be downgraded to earlier 7.x releases. Run `npm install` in `backend` after pulling this branch to install the new dependencies and update the lockfile.
 
 ## Dashboard workflow
 
