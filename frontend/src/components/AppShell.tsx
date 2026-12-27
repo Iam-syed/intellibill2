@@ -16,6 +16,7 @@ const navigation: { label: string; path: string; icon: string; roles?: string[] 
   { label: "Sales", path: "/sales", icon: "sales" },
   { label: "Purchases", path: "/purchases", icon: "purchases" },
   { label: "Inventory", path: "/inventory", icon: "inventory" },
+  { label: "Predictive Procurement", path: "/procurement", icon: "reports", roles: ["admin", "manager"] },
   { label: "Customers", path: "/customers", icon: "customers" },
   { label: "Suppliers", path: "/suppliers", icon: "suppliers" },
   { label: "Accounting", path: "/accounting", icon: "accounting" },
