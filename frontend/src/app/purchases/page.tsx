@@ -151,7 +151,9 @@ export default function PurchasesPage() {
 
   useEffect(() => {
     const initialSearch = searchParams.get("search");
-    if (initialSearch) setSearch(initialSearch);
+    if (!initialSearch) return;
+    const timer = window.setTimeout(() => setSearch(initialSearch), 0);
+    return () => window.clearTimeout(timer);
   }, [searchParams]);
 
   // =====================================================
