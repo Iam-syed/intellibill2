@@ -132,7 +132,7 @@ export default function ProcurementPage() {
         <article className="procurement-kpi">
           <span><TrendingUp size={16} /> Forecasts ready</span>
           <strong>{loading ? "…" : ready.length}</strong>
-          <small>Products with complete sales history</small>
+          <small>Products with sufficient weekly sales history</small>
         </article>
         <article className="procurement-kpi">
           <span><BrainCircuit size={16} /> ML selected</span>
@@ -194,8 +194,8 @@ export default function ProcurementPage() {
       <section className="procurement-notes">
         <div className="procurement-note-title"><AlertTriangle size={17} /> Forecasting limitations</div>
         <ul>
-          <li>ML training requires at least 45 consecutive complete days with recorded sales. Missing dates are not assumed to mean zero sales.</li>
-          <li>The model is trained per product and selected only when it beats the 7-day moving-average baseline on held-out historical data.</li>
+          <li>ML training requires at least 25 consecutive weekly buckets with recorded sales. Weeks with no recorded sales are not filled with zero.</li>
+          <li>A Ridge Regression model is trained per product and selected only when it beats the 4-week moving-average baseline on held-out historical data.</li>
           <li>Stockout history, supplier lead times and incoming purchase orders are not yet tracked, so recommendations are estimates.</li>
           <li>Recommendations do not create purchase orders or modify inventory. Review quantities before placing an order.</li>
         </ul>
