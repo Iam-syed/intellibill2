@@ -150,7 +150,7 @@ test('history service loads isolated demo fixtures separately from invoice aggre
     const service = createDemandHistoryService({
         ProductModel: { find: () => query([product]) },
         InvoiceModel: { aggregate: () => ({ option: async () => [{ invoiceScope: [{ count: 0 }], lineScope: [{ count: 0 }], history: [] }] }) },
-        DemoDemandModel: { find: q => { assert.deepEqual(q.product.$in.map(String), [PRODUCT]); return query([fixture]); } }
+        DemoDemandModel: { find: q => { assert.equal(q.seedKey, 'METROTECH-PROCUREMENT-DEMO'); assert.deepEqual(q.product.$in.map(String), [PRODUCT]); return query([fixture]); } }
     });
     const result = await service.getHistory(range());
     assert.equal(result.source.matchedInvoiceCount, 0);
