@@ -748,7 +748,7 @@ export default function DashboardPage() {
 
             <button
               onClick={() =>
-                router.push("/purchases")
+                router.push("/purchases?create=1")
               }
             >
               <span className="ib-qa-icon amber">
