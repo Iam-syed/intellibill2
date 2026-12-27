@@ -48,21 +48,19 @@ export default function ItemsTable({
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
   const [dropdownRect, setDropdownRect] = useState<DOMRect | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const lineByProduct = new Map(lines.map((line) => [line.productId, line]));
   const stockWarnings = lines.filter((line) => line.exceedsStock);
   const trimmedQuery = query.trim().toLowerCase();
+  const categories = useMemo(() => Array.from(new Set(products.map((product) => product.category?.trim() || "Uncategorized"))).sort((a, b) => a.localeCompare(b)), [products]);
   const filteredProducts = useMemo(() => {
     if (!isProductDropdownOpen) return [];
-
-    const matchingProducts = trimmedQuery
-      ? products.filter((product) => {
-          const haystack = `${product.name} ${product.sku || ""} ${product.barcode || ""}`.toLowerCase();
-          return haystack.includes(trimmedQuery);
-        })
-      : products;
-
-    return matchingProducts.slice(0, 50);
-  }, [isProductDropdownOpen, products, trimmedQuery]);
+    return products.filter((product) => {
+      const category = product.category?.trim() || "Uncategorized";
+      const haystack = `${product.name} ${product.sku || ""} ${product.barcode || ""}`.toLowerCase();
+      return (selectedCategory === "all" || category === selectedCategory) && (!trimmedQuery || haystack.includes(trimmedQuery));
+    }).slice(0, 50);
+  }, [isProductDropdownOpen, products, selectedCategory, trimmedQuery]);
   const safeHighlightedIndex = Math.min(
     highlightedIndex,
     Math.max(filteredProducts.length - 1, 0)
@@ -85,7 +83,7 @@ export default function ItemsTable({
   }, [onHighlight, onQueryChange]);
 
   useLayoutEffect(() => {
-    if (!filteredProducts.length || !inputRef.current) {
+    if (!isProductDropdownOpen || !inputRef.current) {
       setDropdownRect(null);
       return;
     }
@@ -102,7 +100,7 @@ export default function ItemsTable({
       window.removeEventListener("resize", updateDropdownRect);
       window.removeEventListener("scroll", updateDropdownRect, true);
     };
-  }, [filteredProducts.length, inputRef, query]);
+  }, [isProductDropdownOpen, inputRef, query]);
 
   function selectProduct(product: InvoiceProduct) {
     onAddProduct(product);
@@ -255,19 +253,18 @@ export default function ItemsTable({
                   placeholder={items.length ? "Search product..." : "Search product..."}
                   aria-label="Search product in description of goods"
                   role="combobox"
-                  aria-expanded={filteredProducts.length > 0}
+                  aria-expanded={isProductDropdownOpen}
                   aria-controls="invoice-product-dropdown"
                   aria-autocomplete="list"
                   autoComplete="off"
                 />
-                {filteredProducts.length > 0 &&
+                {isProductDropdownOpen &&
                   dropdownRect &&
                   createPortal(
                     <div
                       id="invoice-product-dropdown"
                       ref={dropdownRef}
                       className="sales-product-dropdown"
-                      role="listbox"
                       aria-label="Product search results"
                       style={{
                         position: "fixed",
@@ -279,6 +276,15 @@ export default function ItemsTable({
                         width: Math.min(Math.max(dropdownRect.width, 420), window.innerWidth - 32),
                       }}
                     >
+                      <div className="sales-product-filter">
+                        <label htmlFor="invoice-product-category">Filter category</label>
+                        <select id="invoice-product-category" value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); onHighlight(0); }}>
+                          <option value="all">All categories</option>
+                          {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                        </select>
+                        <span>{filteredProducts.length} result{filteredProducts.length === 1 ? "" : "s"}</span>
+                      </div>
+                      <div role="listbox" aria-label="Matching products">
                       {filteredProducts.map((product, index) => (
                         <button
                           key={product._id}
@@ -293,9 +299,11 @@ export default function ItemsTable({
                             <strong>{product.name}</strong>
                             <span className="ib-num">{money(product.price)}</span>
                           </span>
-                          <small>{product.hsnCode ? `HSN: ${product.hsnCode}` : "HSN/SAC not provided"}</small>
+                          <small>{product.category?.trim() || "Uncategorized"}{product.hsnCode ? ` · HSN: ${product.hsnCode}` : " · HSN/SAC not provided"}</small>
                         </button>
                       ))}
+                      {!filteredProducts.length && <p className="sales-product-empty">No products match this search and category.</p>}
+                      </div>
                     </div>,
                     document.body
                   )}
