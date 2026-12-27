@@ -26,7 +26,7 @@ exports.details = safe(async (req, res) => {
     const config = getInvoiceDeliveryConfig();
     res.json({ success: true, invoice, settings: await Company.findOne().lean(), consent: consent ? { optedIn: consent.optedIn, optedOutAt: consent.optedOutAt, consentSource: consent.consentSource, numberMatches: consent.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null,
         mode: config.mode, sendingEnabled: config.sendingEnabled, sharedBusinessConnection: true, whatsapp: await baileys.status(String(SHOP_WORKSPACE_ID)),
-        ineligibleReason: service.invoiceEligibility(invoice, consent, { allowInvalidNumberSimulation: config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber) }),
+        ineligibleReason: service.invoiceEligibility(invoice, consent, { allowTestSimulation: config.mode === "test" && (() => { const normalized = normalizeIndianNumber(invoice.customer?.whatsappNumber); return !normalized || !config.testRecipients.includes(normalized); })() }),
         deliveries: await Delivery.find({ workspaceId: SHOP_WORKSPACE_ID, invoice: req.params.invoiceId }).select("-dedupeKey -phoneNumberId -businessAccountId").sort({ createdAt: -1 }).limit(20).lean() });
 });
 exports.send = safe(async (req, res) => {
