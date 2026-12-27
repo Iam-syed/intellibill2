@@ -638,6 +638,9 @@ exports.confirmOcrPurchase = async (req, res) => {
       }
 
       if (existingSupplier) {
+        if (existingSupplier.isActive === false) {
+          return res.status(400).json({ success: false, message: "This supplier is inactive. Reactivate it before confirming this purchase." });
+        }
         finalSupplierId = existingSupplier._id;
         finalSupplierName = existingSupplier.name;
       } else {
@@ -703,6 +706,9 @@ exports.confirmOcrPurchase = async (req, res) => {
         });
 
         if (existingProd) {
+          if (existingProd.isActive === false) {
+            return res.status(400).json({ success: false, message: `${existingProd.name} is inactive. Reactivate it before confirming this purchase.` });
+          }
           productId = existingProd._id;
           productName = existingProd.name;
         } else {
