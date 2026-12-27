@@ -7,7 +7,7 @@ function getWhatsAppConfig(env = process.env) {
         .split(",").map(n => n.trim().replace(/^\+/, "")).filter(n => /^91[6-9]\d{9}$/.test(n));
     const missing = [];
     if (mode === "test" && !testRecipients.length) missing.push("WHATSAPP_TEST_RECIPIENTS");
-    if (env.WHATSAPP_API_VERSION && !/^v\\d+\\.\\d+$/.test(env.WHATSAPP_API_VERSION)) missing.push("valid WHATSAPP_API_VERSION");
+    if (env.WHATSAPP_API_VERSION && !/^v\d+\.\d+$/.test(env.WHATSAPP_API_VERSION)) missing.push("valid WHATSAPP_API_VERSION");
     return {
         provider: "baileys",
         mode,
