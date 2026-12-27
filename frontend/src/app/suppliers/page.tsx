@@ -290,39 +290,29 @@ export default function SuppliersPage() {
     }
   };
 
-  const handleDelete = async (supplier: Supplier) => {
-    const confirmed = window.confirm(
-      `Delete supplier "${supplier.name}"?`
-    );
-
+  const toggleSupplierStatus = async (supplier: Supplier) => {
+    const nextActive = supplier.isActive === false;
+    const action = nextActive ? "reactivate" : "deactivate";
+    const confirmed = window.confirm(nextActive
+      ? `Reactivate "${supplier.name}"? It will become available for new purchases.`
+      : `Deactivate "${supplier.name}"? Existing purchases, outstanding balances, and payment history will be preserved.`);
     if (!confirmed) return;
-
     try {
       setError("");
-
-      const response = await apiRequest(
-        `${API_URL}/suppliers/${supplier._id}`,
-        {
-          method: "DELETE",
-        }
-      );
-
+      const response = await apiRequest(`${API_URL}/suppliers/${supplier._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: nextActive }),
+      });
       const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to delete supplier");
-      }
-
-      if (selectedSupplier?._id === supplier._id) {
+      if (!response.ok) throw new Error(data.message || `Failed to ${action} supplier`);
+      if (selectedSupplier?._id === supplier._id && !nextActive) {
         setSelectedSupplier(null);
         setSelectedSummary(null);
       }
-
       await loadSuppliers();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete supplier"
-      );
+      setError(err instanceof Error ? err.message : `Failed to ${action} supplier`);
     }
   };
 
@@ -578,7 +568,7 @@ export default function SuppliersPage() {
                             items={[
                               { label: "View", onSelect: () => { void openSupplierDetails(supplier); } },
                               { label: "Edit", onSelect: () => openEditForm(supplier) },
-                              { label: "Delete", destructive: true, onSelect: () => { void handleDelete(supplier); } },
+                              { label: supplier.isActive === false ? "Reactivate" : "Deactivate", destructive: supplier.isActive !== false, onSelect: () => { void toggleSupplierStatus(supplier); } },
                             ]}
                           />
                         </td>
