@@ -1043,3 +1043,9 @@ PHASE 12  Testing & Production    🔴 Pending
 - Existing Manager and Staff permission lists remain the defaults until an administrator saves custom role settings.
 - No frontend build or database migration is required; the new MongoDB settings document is created on first save.
 - Backend tests and frontend lint/build verification are pending.
+
+
+## 2026-12-27 — Dashboard stock alert navigation
+- Changed the Inventory link in the dashboard Stock alerts card to navigate to `/inventory` without the `add=1` query parameter.
+- Clicking Inventory now opens the inventory list; the separate Add product quick action continues to open the Add Product flow.
+- Frontend-only change. No API, backend, database, or migration changes.
