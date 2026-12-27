@@ -219,6 +219,7 @@ export default function PurchasesPage() {
 
   const [selectedProduct, setSelectedProduct] = useState("");
   const [productQuery, setProductQuery] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState("");
   const [highlightedProduct, setHighlightedProduct] = useState(0);
   const productInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<PurchaseItem[]>([]);
@@ -559,6 +560,7 @@ export default function PurchasesPage() {
 
     setSelectedProduct("");
     setProductQuery("");
+    setProductCategoryFilter("");
     setHighlightedProduct(0);
     setItems([]);
 
@@ -2297,6 +2299,10 @@ export default function PurchasesPage() {
                     }}
                     onNewProduct={() => setShowNewProduct(true)}
                     placeholder="Search a product"
+                    categories={[...new Set(products.map((product) => product.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => a.localeCompare(b))}
+                    categoryFilter={productCategoryFilter}
+                    onCategoryChange={setProductCategoryFilter}
+                    showCategoryFilter
                   />
                 </div>
 
