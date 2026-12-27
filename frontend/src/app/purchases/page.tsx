@@ -97,7 +97,7 @@ type PaymentMethod = "cash" | "upi" | "bank" | "card";
 
 function generatePurchaseBillNumber() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `PUR-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    return `PUR-${crypto.randomUUID().toUpperCase()}`;
   }
   return `PUR-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
