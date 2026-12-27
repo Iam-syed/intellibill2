@@ -15,7 +15,7 @@ type Connection = {
     configured: boolean;
     sendingEnabled: boolean;
     schedulerEnabled: boolean;
-    assignedToAccount: boolean;
+    sharedBusinessConnection: boolean;
     connectionStatus: string;
     missing: string[];
     note: string;
@@ -198,7 +198,7 @@ export default function WhatsAppPage() {
           <p className={styles.muted}>The QR code refreshes automatically. Do not share it with anyone.</p>
         </div>}
         {connection.lastError && <p className={styles.error}>{connection.lastError}</p>}
-        <p className={styles.muted}>Messages are sent from this linked WhatsApp account. Keep customer consent recorded separately for reminders and invoice PDFs. A dry run never sends a message.</p>
+        <p className={styles.muted}>Messages are sent from the shop's linked WhatsApp account. Keep customer consent recorded separately for reminders and invoice PDFs. A dry run never sends a message.</p>
         {!!connection.missing.length && <details><summary>Server configuration</summary><p className={styles.muted}>{connection.missing.join(", ")}</p></details>}
       </>}
     </section>
@@ -212,13 +212,13 @@ export default function WhatsAppPage() {
           <label>Business hours start<input type="time" required value={settings.businessStart} onChange={e => setSettings({ ...settings, businessStart: e.target.value })}/></label>
           <label>Business hours end<input type="time" required value={settings.businessEnd} onChange={e => setSettings({ ...settings, businessEnd: e.target.value })}/></label>
         </div>
-        <div className={styles.formFooter}><label className={styles.checkbox}><input type="checkbox" checked={settings.weeklyEnabled} onChange={e => setSettings({ ...settings, weeklyEnabled: e.target.checked })}/> Enable weekly reminders for this account</label><button type="submit" disabled={!!busy || loading}>Save settings</button></div>
+        <div className={styles.formFooter}><label className={styles.checkbox}><input type="checkbox" checked={settings.weeklyEnabled} onChange={e => setSettings({ ...settings, weeklyEnabled: e.target.checked })}/> Enable weekly reminders for this shop</label><button type="submit" disabled={!!busy || loading}>Save settings</button></div>
       </form>
     </section>
     <section className={styles.card}>
       <div className={styles.sectionTitle}><h2>Outstanding invoices</h2><span className={styles.muted}>{invoiceTotal} invoices</span></div>
-      <p className={styles.muted}>Invoices without a recorded owner are excluded. New invoices created while signed in have ownership recorded. Walk-in invoices need a linked customer and explicit WhatsApp consent.</p>
-      {loading ? <p>Loading…</p> : !invoices.length ? <div className={styles.empty}>No outstanding invoices assigned to this account.</div> : <div className={styles.tableWrap}><table><thead><tr><th>Invoice / customer</th><th>Outstanding / due</th><th>Consent and WhatsApp</th><th>Reminder</th></tr></thead><tbody>{invoices.map(invoice => {
+      <p className={styles.muted}>All outstanding invoices across this shop are visible to authorized staff. Creator attribution does not limit invoice visibility. Walk-in invoices need a linked customer and explicit WhatsApp consent.</p>
+      {loading ? <p>Loading…</p> : !invoices.length ? <div className={styles.empty}>No outstanding invoices across this shop.</div> : <div className={styles.tableWrap}><table><thead><tr><th>Invoice / customer</th><th>Outstanding / due</th><th>Consent and WhatsApp</th><th>Reminder</th></tr></thead><tbody>{invoices.map(invoice => {
                 const customerId = invoice.customer?._id || "";
                 const optedIn = invoice.consent?.optedIn && invoice.consent.numberMatches && !invoice.consent.optedOutAt;
                 return <tr key={invoice._id}><td><strong>{invoice.invoiceNumber}</strong><span>{invoice.customer?.name || invoice.customerName || "Walk-in"}</span></td>
@@ -233,7 +233,7 @@ export default function WhatsAppPage() {
               <button className={styles.subtle} disabled={!!busy || !invoice.customer?.whatsappNumber || !consentConfirmed[customerId] || !consentSources[customerId]?.trim()} onClick={() => void consent(invoice, true)}>Save consent</button>
             </>}
           </div>}</td>
-          <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && (!connection?.connected || !connection?.sendingEnabled || !connection.assignedToAccount))} onClick={() => {
+          <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && (!connection?.connected || !connection?.sendingEnabled || !connection.sharedBusinessConnection))} onClick={() => {
                         if (!dryRun && !window.confirm(`Send a real ${connection?.mode} WhatsApp reminder to ${invoice.customer?.whatsappNumber}?`))
                             return;
                         void action(invoice._id, async () => { const response = await api<{
