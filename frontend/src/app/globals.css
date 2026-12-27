@@ -6913,3 +6913,14 @@ html[data-theme="dark"] .accounting-modal-backdrop {
 }
 .ib-calendar-footer button:hover:not(:disabled) { background: var(--ib-bg, #f6f4ef); }
 .ib-calendar-footer button:disabled { opacity: .45; cursor: not-allowed; }
+
+
+/* Keep modal title bars and their close controls visible while modal content scrolls. */
+[class*="modal-header"],
+[class*="dialog-header"] {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex-shrink: 0;
+  background: var(--ib-surface, #fff);
+}
