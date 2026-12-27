@@ -73,9 +73,16 @@ const normalizeRole = role => {
     : null;
 };
 
-const hasPermission = (role, permission) => {
+const getRolePermissions = (role, customRolePermissions) => {
   const normalizedRole = normalizeRole(role);
-  return Boolean(normalizedRole && ROLE_PERMISSIONS[normalizedRole].includes(permission));
+  if (!normalizedRole) return [];
+  if (normalizedRole === "admin") return ALL_PERMISSIONS;
+  const custom = customRolePermissions?.[normalizedRole];
+  return Array.isArray(custom) ? custom.filter(permission => ALL_PERMISSIONS.includes(permission)) : ROLE_PERMISSIONS[normalizedRole];
+};
+
+const hasPermission = (role, permission, customRolePermissions) => {
+  return getRolePermissions(role, customRolePermissions).includes(permission);
 };
 
 module.exports = { PERMISSIONS, ROLE_PERMISSIONS, ALL_PERMISSIONS, normalizeRole, hasPermission };
