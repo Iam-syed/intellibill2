@@ -1,4 +1,7 @@
 .page { display:grid; gap:22px; color:var(--ib-ink); max-width:1500px; margin:auto; }
+.stickyBack { position:sticky; top:0; z-index:50; display:flex; justify-content:flex-end; padding:9px 0; background:var(--ib-bg); }
+.backLink { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 13px; border:1px solid var(--ib-primary); border-radius:9px; background:var(--ib-primary); color:var(--ib-primary-ink); font-size:13px; font-weight:600; text-decoration:none; box-shadow:0 4px 14px rgba(0,0,0,.14); }
+.backLink:hover { filter:brightness(1.08); }
 .header,.sectionTitle,.formFooter,.pagination { display:flex;align-items:center;justify-content:space-between;gap:16px; }
 .header h1 {font-size:30px;margin:8px 0;letter-spacing:-.7px;} .header p,.card p {color:var(--ib-ink-soft);line-height:1.6;}
 .eyebrow {display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.8px;color:var(--ib-accent);font-weight:700;}
