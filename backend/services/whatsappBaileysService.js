@@ -74,11 +74,17 @@ async function flushReceipt(ownerId, messageId) {
     pendingReceipts.delete(String(messageId));
     await recordReceipt(ownerId, pending.update);
 }
-async function applyOptOut(ownerId, message) {
+async function applyOptOut(ownerId, message, socket) {
     if (message?.key?.fromMe) return;
     const body = String(message?.message?.conversation || message?.message?.extendedTextMessage?.text || "").trim();
     if (!/^(stop|unsubscribe|opt out)$/i.test(body)) return;
-    const recipient = normalizeIndianNumber(String(message.key?.remoteJid || "").split("@")[0]);
+    let senderJid = message.key?.remoteJidAlt || message.key?.remoteJid || "";
+    if (String(senderJid).endsWith("@lid")) {
+        try {
+            senderJid = await socket?.signalRepository?.lidMapping?.getPNForLID(senderJid) || senderJid;
+        } catch {}
+    }
+    const recipient = normalizeIndianNumber(String(senderJid).split("@")[0].split(":")[0]);
     if (!recipient) return;
     const at = new Date(Number(message.messageTimestamp || Math.floor(Date.now() / 1000)) * 1000);
     await Promise.all([
@@ -96,8 +102,8 @@ async function start(ownerId) {
         const directory = sessionPath(key);
         fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
         try { fs.chmodSync(directory, 0o700); } catch {}
-        const baileys = require("@whiskeysockets/baileys");
-        const makeWASocket = baileys.default || baileys.makeWASocket || (typeof baileys === "function" ? baileys : null);
+        const baileys = await import("@whiskeysockets/baileys");
+        const makeWASocket = baileys.default;
         if (typeof makeWASocket !== "function") throw new WhatsAppError("BAILEYS_UNAVAILABLE", "WhatsApp connection library could not be loaded.");
         const { state, saveCreds } = await baileys.useMultiFileAuthState(directory);
         const entry = { status: "connecting", qrCode: null, phoneNumber: null, socket: null, lastError: null, manualDisconnect: false };
@@ -118,7 +124,9 @@ async function start(ownerId) {
                 }
                 if (connection === "open") {
                     entry.status = "connected"; entry.qrCode = null; entry.lastError = null;
-                    entry.phoneNumber = String(socket.user?.id || "").split(":")[0].replace(/@.*/, "") || null;
+                    const ownJid = String(socket.user?.id || "");
+                    entry.phoneNumber = socket.user?.phoneNumber
+                        || (ownJid.endsWith("@s.whatsapp.net") ? ownJid.split("@")[0].split(":")[0] : null);
                 } else if (connection === "close") {
                     const code = lastDisconnect?.error?.output?.statusCode;
                     entry.status = "disconnected"; entry.qrCode = null; entry.phoneNumber = null;
@@ -132,7 +140,7 @@ async function start(ownerId) {
                 for (const update of updates || []) void recordReceipt(key, update).catch(() => {});
             });
             socket.ev.on("messages.upsert", event => {
-                for (const message of event?.messages || []) void applyOptOut(key, message).catch(() => {});
+                for (const message of event?.messages || []) void applyOptOut(key, message, socket).catch(() => {});
             });
             return publicStatus(key);
         } catch (error) {
@@ -155,6 +163,15 @@ async function status(ownerId) {
     }
     return publicStatus(key);
 }
+async function resolveRecipient(socket, number) {
+    const pnJid = number + "@s.whatsapp.net";
+    let matches;
+    try { matches = await socket.onWhatsApp(pnJid); }
+    catch { throw new WhatsAppError("WHATSAPP_LOOKUP_FAILED", "Could not verify this customer number on WhatsApp. No message was sent."); }
+    const match = Array.isArray(matches) ? matches[0] : null;
+    if (!match?.exists) throw new WhatsAppError("WHATSAPP_NUMBER_NOT_FOUND", "This customer number is not registered on WhatsApp.");
+    return match.jid || match.lid || pnJid;
+}
 async function requireSocket(ownerId) {
     const entry = getEntry(ownerId);
     if (!entry || entry.status !== "connected" || !entry.socket)
@@ -167,8 +184,9 @@ async function sendText(ownerId, recipient, text) {
     if (!number) throw new WhatsAppError("INVALID_WHATSAPP_NUMBER", "A valid Indian WhatsApp mobile number is required.");
     return serialize(ownerId, async () => {
         const socket = await requireSocket(ownerId);
+        const jid = await resolveRecipient(socket, number);
         try {
-            const result = await socket.sendMessage(number + "@s.whatsapp.net", { text: String(text).slice(0, 4000) });
+            const result = await socket.sendMessage(jid, { text: String(text).slice(0, 4000) });
             if (!result?.key?.id) throw new Error("Message ID missing");
             return { simulated: false, messageId: result.key.id };
         } catch {
@@ -184,8 +202,9 @@ async function sendDocument(ownerId, recipient, pdf, filename, caption) {
         throw new WhatsAppError("INVALID_PDF", "A generated PDF under 5 MB is required.");
     return serialize(ownerId, async () => {
         const socket = await requireSocket(ownerId);
+        const jid = await resolveRecipient(socket, number);
         try {
-            const result = await socket.sendMessage(number + "@s.whatsapp.net", {
+            const result = await socket.sendMessage(jid, {
                 document: pdf, mimetype: "application/pdf", fileName: String(filename || "invoice.pdf").slice(0, 120),
                 caption: String(caption || "").slice(0, 1000),
             });
