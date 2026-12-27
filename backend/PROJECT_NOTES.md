@@ -979,7 +979,7 @@ PHASE 12  Testing & Production    🔴 Pending
 
 - Added per-product forecasting tiers: 25+ consecutive usable weekly buckets use Ridge Regression compared with a moving-average baseline on a chronological holdout; 8–24 weeks use weighted moving average; 3–7 weeks use a low-confidence recent average; fewer than 3 weeks remain `INSUFFICIENT_DATA`.
 - Statistical fallback paths do not claim ML validation accuracy. The UI shows the selected method, usable-week count, confidence and whether synthetic demo history contributed.
-- Weekly series now ignore leading weeks before a product's first recorded sale but do not bridge an empty, partial or invalid week after the series begins. Missing demand is never zero-filled.
+- Weekly series use only the latest uninterrupted run of observed weeks. Empty, partial or invalid weeks reset the run; older runs are discarded rather than bridged. The latest full bucket must contain recorded sales or the product remains insufficient. Missing demand is never zero-filled.
 - Added `ProcurementDemoDemand`, an isolated collection used only by Predictive Procurement. The history service combines these explicitly labelled fixtures with genuine invoice quantities while preserving invoice counts and financial records.
 - Added `npm run seed:procurement-forecast-demo`. It creates 25 weeks for 5 products, 16 weeks for 8 products and 5 weeks for 5 products, aligned to the default 180-day forecast range. It replaces only its own fixture records and does not alter invoices, GST, payments, stock, purchases, customers or ledger entries.
 - Added unit coverage for each forecast tier, missing-week handling, pre-sales gaps and isolated demo fixture handling.
