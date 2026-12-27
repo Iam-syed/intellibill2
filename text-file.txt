@@ -1,0 +1,529 @@
+INTELLIBILL – PROJECT PRESENTATION AND VIVA PREPARATION
+=========================================================
+
+Repository: Iam-syed/intellibill2
+Branch used for this document: feature/baileys-whatsapp-agent
+
+PURPOSE OF THIS DOCUMENT
+-----------------------
+Use this as a speaking guide for your project review. Read it once, understand the flow, and explain it naturally rather than memorising every sentence. Replace any [bracketed] details with your actual information. Do not claim that a feature is fully production-ready unless you have personally demonstrated and tested it.
+
+1. QUICK PROJECT INTRODUCTION
+-----------------------------
+
+Good morning respected panel members.
+
+My name is [Your Name], and today I am presenting our project, IntelliBill.
+
+IntelliBill is a GST-enabled billing and business management application designed mainly for small and medium-sized trading businesses such as wholesalers, distributors, retailers, supermarkets and medical stores.
+
+The main idea behind this project is to bring important day-to-day business activities into one system. Instead of maintaining separate records for sales, purchases, stock, customers, suppliers, payments and GST reports, the user can manage these activities through a single application.
+
+The system supports sales invoice creation, purchase management, inventory tracking, customer and supplier records, payment tracking, accounting-related records, GST reports and WhatsApp communication workflows.
+
+Our goal is to make routine billing and stock-related work more organised, reduce manual record keeping, and make business information easier to access.
+
+2. THE PROBLEM WE ARE ADDRESSING
+--------------------------------
+
+In many small businesses, billing and inventory activities are handled using a combination of notebooks, spreadsheets and separate software.
+
+This can create several problems:
+
+- Sales and purchase records may be maintained separately.
+- Stock quantities can become outdated when purchases, sales or returns are not updated consistently.
+- Owners may find it difficult to track pending customer payments and supplier dues.
+- Preparing sales, purchase and GST summaries manually takes time.
+- Important invoice and customer information may be scattered across different records.
+- Following up with customers for pending payments can require repeated manual effort.
+
+IntelliBill addresses these problems by connecting the major billing and business workflows in one application.
+
+3. OUR SOLUTION AND MAIN MODULES
+--------------------------------
+
+A. Dashboard
+
+The dashboard gives the business owner a quick overview of business activity. It displays key figures such as sales and invoice information, product and stock indicators, sales trends and recent invoice activity.
+
+It also provides shortcuts to commonly used actions, so the user does not need to navigate through multiple pages for every operation.
+
+B. Sales and invoicing
+
+The sales module is used to create customer invoices. The user can select a saved customer or use a walk-in sale, add multiple products, enter quantities and apply the applicable item-level details such as discounts and GST.
+
+The application calculates invoice values and keeps the invoice record available for later reference. It also supports recording full or partial payments and maintaining payment history.
+
+For example, if a customer pays only part of an invoice amount, the received amount can be recorded and the remaining balance can be tracked.
+
+C. Purchases and suppliers
+
+The purchase module records goods purchased from suppliers. The user can select a supplier, add products, quantities, rates, discounts and GST details, and record supplier payments.
+
+Purchase records are important because incoming stock should be reflected in inventory. Supplier payment records also help track how much has been paid and how much remains outstanding.
+
+The purchase workflow also includes bill scanning/review support. Scanned information should be checked and corrected by the user before saving, because OCR can make mistakes.
+
+D. Inventory and products
+
+The inventory module maintains product information such as product name, category, selling or purchase details, MRP where applicable, GST rate, HSN code and reorder level.
+
+Stock changes as business transactions are recorded. Purchases increase stock, sales reduce stock, and returns can adjust stock according to the transaction.
+
+The dashboard and inventory views help identify low-stock or out-of-stock products.
+
+E. Customers and suppliers
+
+These modules maintain business contact records. Customer and supplier records are connected to their relevant transactions, making it easier to view transaction and outstanding-balance information.
+
+F. Payments, ledger and expenses
+
+The application supports payment records for invoices and purchases, along with business expenses and ledger-related entries.
+
+It supports payment methods such as cash, UPI, bank transfer and card. The purpose is to help the business maintain a clearer record of money received and paid.
+
+G. Reports and GST
+
+The application provides sales, purchase and GST-related reports. It includes separate GSTR-1 and GSTR-3B views under one GST section.
+
+GSTR-1 is associated with outward supply details, while GSTR-3B is a summary return used to report eligible outward tax liability, input tax credit and related tax figures.
+
+In our application, these screens help organise and review the relevant business data. Do not describe them as direct GST portal filing or government-certified returns unless that integration has actually been implemented and verified. Figures should be checked against source invoices and current statutory requirements before filing.
+
+H. WhatsApp workflows
+
+The project includes a WhatsApp integration using the Baileys library. It uses QR-based device linking and provides workflows for payment reminders and invoice PDF delivery.
+
+Consent and opt-out handling are important parts of this module. A customer should receive the relevant messages only after giving the required consent. Consent for payment reminders and consent for invoice PDF delivery are treated separately.
+
+Explain this as an implemented integration that still requires live pairing and real-message testing in the target environment. Do not promise uninterrupted or officially supported WhatsApp Business API delivery: Baileys is a library that connects through WhatsApp Web functionality, and the connection can be affected by WhatsApp changes or account/session conditions.
+
+4. TECHNOLOGY STACK – WHAT EACH TECHNOLOGY DOES
+------------------------------------------------
+
+FRONTEND
+
+1. Next.js 16
+   We use Next.js with the App Router to build the frontend application and organise pages and navigation. Each major business module has its own route/page.
+
+2. React 19
+   React is used to build reusable user-interface components. Forms, tables, dialogs, navigation and dashboard sections are built as components. React state helps update the interface when users interact with it.
+
+3. TypeScript
+   TypeScript adds static types to JavaScript. It helps catch certain errors during development and makes data structures, function parameters and component properties clearer.
+
+4. Tailwind CSS 4 and custom CSS
+   These are used for styling the application, including layouts, spacing, colours, responsive behaviour and themes.
+
+5. lucide-react
+   This provides icons used in navigation, buttons and interface elements.
+
+BACKEND
+
+6. Node.js
+   Node.js is the JavaScript runtime used to execute the backend code outside the browser.
+
+7. Express 5
+   Express is the backend web framework. It defines REST API endpoints, receives HTTP requests, runs middleware and sends responses to the frontend.
+
+8. REST API
+   The frontend communicates with the backend through HTTP API endpoints. For example, it can send a request to create an invoice or retrieve products. The backend validates and processes the request and returns a response, usually in JSON format.
+
+DATABASE
+
+9. MongoDB
+   MongoDB is the database used to store application data. It is a NoSQL document database. It stores records such as users, products, customers, suppliers, invoices, purchases and payments.
+
+10. Mongoose 9
+    Mongoose is an Object Data Modeling (ODM) library for MongoDB. It defines schemas and models, helps validate data and provides methods to read and update database documents.
+
+AUTHENTICATION AND SECURITY
+
+11. JSON Web Token (JWT)
+    JWT is used to represent an authenticated user's identity in a signed token. After login, the frontend can send the token with protected API requests. Backend middleware verifies it before allowing access to protected operations.
+
+12. bcryptjs
+    bcryptjs hashes passwords before they are stored. The application should not store users' plain-text passwords. During login, the entered password is compared with the stored password hash.
+
+13. Express middleware and security controls
+    Middleware is used for tasks such as authentication, request handling, CORS configuration, security headers and rate limiting. These controls help protect API endpoints and regulate requests.
+
+DOCUMENT PROCESSING AND COMMUNICATION
+
+14. Tesseract.js
+    Tesseract.js is an OCR library. OCR means Optical Character Recognition. It attempts to recognise text in an image, which can help extract information from a scanned bill. OCR output is not guaranteed to be correct, so the user must review the extracted values.
+
+15. pdf-parse
+    This library extracts text from supported PDF documents. It is useful when a purchase bill PDF contains selectable text. It is different from OCR: a scanned image-only PDF may require OCR rather than ordinary text extraction.
+
+16. Baileys
+    Baileys is a Node.js library used for WhatsApp Web connectivity. In this project it supports QR-based linking and WhatsApp message workflows. It is not the same as an official Meta WhatsApp Cloud API integration.
+
+17. qrcode
+    This library helps represent the WhatsApp pairing QR data in a form that can be displayed in the application.
+
+18. jsPDF
+    jsPDF is used on the frontend for generating PDF documents where required, such as downloadable or printable documents.
+
+5. HOW THE APPLICATION WORKS – END-TO-END FLOW
+----------------------------------------------
+
+You can explain the architecture in this order:
+
+Step 1: The user opens the Next.js frontend in the browser.
+
+Step 2: The user signs in. The backend verifies the credentials using the stored password hash and issues an authentication token.
+
+Step 3: When the user performs an action, such as viewing products or creating an invoice, the frontend sends an HTTP request to the Express API.
+
+Step 4: The backend receives the request, applies the required middleware and validation, and checks authentication for protected operations.
+
+Step 5: The relevant route and controller/service process the business logic. Mongoose is used to read or update the corresponding MongoDB documents.
+
+Step 6: The backend returns a response to the frontend. The frontend updates the screen to show the result.
+
+Example: When a purchase is saved, the backend stores the purchase details and the related inventory changes. When a sale is saved, the sale information is stored and stock is adjusted accordingly. Payment records can then be added to track amounts received or paid.
+
+In short:
+
+Browser / Next.js UI
+        |
+        | HTTP request / JSON response
+        v
+Express REST API on Node.js
+        |
+        | validation, authentication, business logic
+        v
+Mongoose
+        |
+        v
+MongoDB
+
+Additional services such as OCR, PDF handling and WhatsApp communication are connected to the backend or frontend workflows where required.
+
+6. PRESENTATION DEMONSTRATION – RECOMMENDED ORDER
+-------------------------------------------------
+
+Before the review, make sure the application is running, the database is reachable, and you have a test account and sample data ready. Avoid using real customer personal information during the demo.
+
+Suggested live demonstration:
+
+1. Login
+   Show the login screen and sign in with your prepared demo account.
+   Say: "This is the entry point to the application. Users must authenticate before accessing protected business operations."
+
+2. Dashboard
+   Show the overview cards, sales trend, recent invoices and shortcuts.
+   Say: "The dashboard gives a quick summary of business activity and provides shortcuts to common tasks."
+
+3. Products / Inventory
+   Open products and show a sample product with its GST and stock-related details.
+   Say: "Product information is maintained centrally and is used by both sales and purchase workflows."
+
+4. Customers and Suppliers
+   Show the customer and supplier lists.
+   Say: "These records are linked to invoices and purchase transactions, so the business can maintain transaction history."
+
+5. Create a Sale
+   Create a small demo invoice using sample data. Add a product and quantity, show the calculated values and save only if the demo database is ready.
+   Say: "The sales workflow creates an invoice and records the transaction. Payment can be recorded separately, including partial payments."
+
+6. Invoice payment
+   Open the invoice details and show the payment section/history if available in your demo data.
+   Say: "This helps distinguish the invoice total from the amount already received and the outstanding balance."
+
+7. Create a Purchase
+   Open Purchases and show the create-purchase modal. If possible, add a sample purchase.
+   Say: "Purchases record incoming goods from suppliers and support stock and supplier-payment tracking."
+
+8. Reports / GST
+   Show the reports section and switch between GSTR-1 and GSTR-3B.
+   Say: "The GST section organises the relevant sales and tax information into separate return-oriented views for review."
+
+9. WhatsApp
+   Show the WhatsApp page and explain the QR-based connection and consent controls. Only attempt live pairing or sending if you have already tested it with a consenting test account.
+   Say: "The integration is intended to reduce manual follow-up effort. The application checks the relevant consent before the corresponding communication workflow."
+
+10. Close
+    Return to the dashboard.
+    Say: "This completes the demonstration of the main modules and how they work together."
+
+If time is short, prioritise Dashboard, Products, Sales invoice, Payment tracking, Purchase and GST. Explain the remaining modules verbally.
+
+7. COMPLETE PRESENTATION SPEECH
+--------------------------------
+
+Good morning respected panel members.
+
+I am [Your Name], and I am here to present our project, IntelliBill.
+
+IntelliBill is a GST-enabled billing and business management application developed to simplify routine operations for small and medium-sized trading businesses.
+
+The problem we identified is that many businesses maintain sales, purchases, inventory, customer details, supplier details and payment records separately. This makes it difficult to keep information consistent and to get a clear view of the business.
+
+To address this, we developed IntelliBill as a centralised application where these workflows are connected.
+
+The frontend is developed using Next.js and React. We use TypeScript to improve type safety and Tailwind CSS for the user interface. The backend is developed using Node.js and Express. MongoDB is used as the database, and Mongoose is used to define and manage the database models.
+
+The application includes authentication, a dashboard, sales and invoicing, purchase management, inventory, customer and supplier management, payment tracking, expenses, reports and GST return views.
+
+In the sales module, users can create invoices with multiple products and GST details. The application also supports payment recording, including partial payments, so the received amount and outstanding balance can be tracked.
+
+In the purchase module, users can record supplier purchases and payments. Purchase transactions are connected to inventory so that stock information can be maintained along with business transactions.
+
+The inventory module stores product details such as category, GST rate, HSN code and reorder level. This information is used in the sales and purchase workflows.
+
+We have also included bill scanning and document-processing support. Tesseract.js is used for OCR of image-based text, while pdf-parse can extract text from supported PDF files. Since automatic extraction can contain errors, the extracted details need to be reviewed before saving.
+
+For reporting, the application provides sales, purchase and GST-related views, including GSTR-1 and GSTR-3B. These help organise the information for review and preparation.
+
+Another feature is WhatsApp connectivity using the Baileys library. It supports QR-based linking and communication workflows such as payment reminders and invoice PDF delivery. We have also considered customer consent and opt-out handling because business communication should respect customer preferences.
+
+The overall architecture follows a frontend, backend and database approach. The frontend sends requests to the Express REST API. The backend processes the request, performs validation and business logic, interacts with MongoDB through Mongoose, and sends the result back to the frontend.
+
+The main benefit of IntelliBill is that it brings several related business operations into one application, reduces dependence on scattered manual records and makes important business information easier to manage.
+
+The project is still being refined, and further improvements can include stronger production deployment, additional integrations, deeper reporting and more comprehensive testing.
+
+Thank you. I am happy to answer your questions.
+
+8. POSSIBLE VIVA QUESTIONS AND ANSWERS
+--------------------------------------
+
+PROJECT OVERVIEW
+
+Q1. What is IntelliBill?
+Answer: IntelliBill is a GST-enabled billing and business management application. It combines sales, purchases, inventory, customers, suppliers, payments and reports in one system.
+
+Q2. What problem does your project solve?
+Answer: It reduces scattered record keeping by connecting common business workflows. It helps maintain invoice records, stock information, payment status and business reports in one place.
+
+Q3. Who are the intended users?
+Answer: Small and medium-sized trading businesses such as retailers, wholesalers, distributors, supermarkets and medical stores.
+
+Q4. What is the main objective?
+Answer: To simplify routine billing and inventory operations, organise business records and make transaction information easier to access.
+
+Q5. What makes this more than a simple billing application?
+Answer: It includes related workflows such as purchase management, stock tracking, supplier payments, customer balances, expenses, reports and WhatsApp communication, in addition to sales invoices.
+
+ARCHITECTURE AND TECHNOLOGIES
+
+Q6. Explain your project architecture.
+Answer: It uses a frontend-backend-database architecture. Next.js and React provide the frontend. Node.js and Express provide REST APIs. MongoDB stores the data, and Mongoose handles database models and operations.
+
+Q7. Why did you use Next.js?
+Answer: Next.js provides a structured React framework with routing and application-level features. Its App Router helps organise the application into separate module pages.
+
+Q8. What is React?
+Answer: React is a JavaScript library for building user interfaces using reusable components and state-driven rendering.
+
+Q9. Why TypeScript?
+Answer: TypeScript adds static type checking. It helps identify type-related mistakes earlier and makes the code easier to maintain.
+
+Q10. What is Node.js?
+Answer: Node.js is a runtime that allows JavaScript to execute on the server side.
+
+Q11. What is Express?
+Answer: Express is a web framework for Node.js. It helps define API routes, middleware and request-response handling.
+
+Q12. What is an API?
+Answer: An API is an interface through which software components communicate. In our project, the frontend uses HTTP requests to communicate with backend endpoints.
+
+Q13. What is a REST API?
+Answer: REST is an architectural style for designing web APIs around resources and standard HTTP methods such as GET, POST, PUT, PATCH and DELETE.
+
+Q14. Why MongoDB?
+Answer: MongoDB is a document-oriented NoSQL database. It stores data as BSON documents and is suitable for data structures that can contain nested or evolving fields.
+
+Q15. What is Mongoose?
+Answer: Mongoose is an ODM library for MongoDB. It provides schemas, models, validation and convenient database operations.
+
+Q16. What is the difference between MongoDB and Mongoose?
+Answer: MongoDB is the database itself. Mongoose is a Node.js library used by our application to define and interact with MongoDB data.
+
+Q17. What is middleware in Express?
+Answer: Middleware is a function that runs during the request-response cycle. It can inspect or modify requests, verify authentication, handle security rules or pass control to the next function.
+
+Q18. What is JWT?
+Answer: JSON Web Token is a signed token used to carry claims about an authenticated user. The backend verifies the token before allowing access to protected routes.
+
+Q19. Why do you use bcryptjs?
+Answer: It hashes passwords before storage. This avoids storing plain-text passwords and allows password verification during login.
+
+Q20. Is JWT encryption?
+Answer: A typical signed JWT is not encrypted by default. Its signature helps verify integrity and authenticity, but its payload can generally be decoded. Sensitive information should not be placed in the payload.
+
+DATABASE AND BUSINESS LOGIC
+
+Q21. What is a schema?
+Answer: A schema defines the expected structure and validation rules for a type of database document. In our project, Mongoose schemas define models such as products, customers and invoices.
+
+Q22. What happens when a sale is created?
+Answer: The backend validates the request, processes the sale details, stores the invoice and its items, and updates the relevant stock information. The frontend then displays the result.
+
+Q23. How is stock maintained?
+Answer: Stock is adjusted through relevant business transactions. Purchases add incoming stock, sales reduce stock, and returns are handled through their corresponding workflows.
+
+Q24. How do you handle partial payments?
+Answer: The application records each payment against the relevant invoice or purchase. The total paid amount can be compared with the transaction total to determine the outstanding balance.
+
+Q25. What is the difference between invoice status and payment status?
+Answer: Invoice status describes the business state of the invoice, while payment status describes whether the amount is unpaid, partially paid or fully paid. They represent different concepts.
+
+Q26. What is data validation?
+Answer: Data validation checks whether incoming values meet expected rules before they are stored or processed. It helps prevent invalid or incomplete data from entering the system.
+
+GST AND REPORTING
+
+Q27. What is GST?
+Answer: GST stands for Goods and Services Tax. It is an indirect tax system applied to the supply of goods and services in India.
+
+Q28. What is HSN?
+Answer: HSN stands for Harmonized System of Nomenclature. It is used to classify goods for taxation and trade purposes.
+
+Q29. What is the difference between CGST, SGST and IGST?
+Answer: For an intra-state taxable supply, CGST and SGST generally apply together. For an inter-state taxable supply, IGST generally applies. The actual tax treatment depends on the nature and place of supply.
+
+Q30. What is GSTR-1?
+Answer: GSTR-1 is a return containing details of outward supplies made by a registered taxpayer, subject to the applicable reporting requirements.
+
+Q31. What is GSTR-3B?
+Answer: GSTR-3B is a summary return used to report outward tax liability, eligible input tax credit and tax payable, subject to applicable rules.
+
+Q32. Does IntelliBill directly file returns with the GST portal?
+Answer: The current project provides GST-oriented views and reporting support. Do not claim direct GST portal filing unless a verified GST portal integration has been implemented. The figures must be reviewed before filing.
+
+OCR AND DOCUMENTS
+
+Q33. What is OCR?
+Answer: OCR means Optical Character Recognition. It converts text present in images into machine-readable text.
+
+Q34. Why did you use Tesseract.js?
+Answer: It provides OCR capability in a JavaScript environment and can help extract text from scanned bill images.
+
+Q35. What is the role of pdf-parse?
+Answer: It extracts text from supported PDF files when the PDF contains selectable text. Image-only scanned PDFs generally need OCR.
+
+Q36. Is OCR always accurate?
+Answer: No. Accuracy depends on image quality, orientation, font, lighting and document layout. Extracted values should be reviewed and corrected before saving.
+
+WHATSAPP
+
+Q37. What is Baileys?
+Answer: Baileys is a Node.js library that provides WhatsApp Web connectivity. In this project it is used for QR-based linking and WhatsApp messaging workflows.
+
+Q38. Is Baileys the official WhatsApp Business API?
+Answer: No. Baileys is a third-party library that connects through WhatsApp Web functionality. It is different from Meta's official WhatsApp Business Platform or Cloud API.
+
+Q39. Why is customer consent important?
+Answer: Customers should understand and agree to the communication they receive. The project includes consent and opt-out handling, and reminder consent is separate from invoice-PDF delivery consent.
+
+Q40. What happens if the WhatsApp session disconnects?
+Answer: The connection needs to be restored through the supported pairing/session flow. The application should show the connection state and should not assume that a message was delivered just because a request was initiated.
+
+TESTING, LIMITATIONS AND FUTURE SCOPE
+
+Q41. How do you test the application?
+Answer: The project includes automated backend and frontend tests. Important workflows should also be tested manually, including login, invoice creation, purchase creation, stock changes, payment recording, report calculations and WhatsApp connection/delivery.
+
+Q42. What are the current limitations?
+Answer: OCR can require manual correction; WhatsApp live connectivity needs environment-specific testing; GST reports need verification before statutory filing; and production deployment requires additional monitoring, security review and integration testing.
+
+Q43. What improvements can be added in future?
+Answer: Possible improvements include deeper analytics, more export formats, stronger audit trails, role-based permissions, more automated reconciliation, additional integrations, improved OCR validation and production-grade monitoring.
+
+Q44. Why did you choose a web application?
+Answer: A web application can be accessed through a browser on supported devices without requiring a separate native installation for each platform. It also allows the frontend and backend to be updated centrally.
+
+Q45. What did you learn from this project?
+Answer: The project provided practical experience in frontend development, backend API design, database modelling, authentication, business workflow implementation, document processing, integration testing and debugging.
+
+9. IMPORTANT TERMS TO REMEMBER
+------------------------------
+
+- Frontend: The part of the application the user interacts with.
+- Backend: Server-side logic that processes requests and applies business rules.
+- Database: Persistent storage for application data.
+- API: Interface used by software components to communicate.
+- CRUD: Create, Read, Update and Delete.
+- REST: A common style for designing HTTP APIs.
+- JWT: Signed token used for authentication claims.
+- Hashing: One-way transformation used to store passwords more safely.
+- Middleware: Function that runs during request processing.
+- NoSQL: Database approach that does not require traditional relational tables.
+- ODM: Object Data Modeling library, such as Mongoose.
+- OCR: Extracting text from images.
+- HSN: Harmonized System of Nomenclature.
+- GST: Goods and Services Tax.
+- GSTR-1: Outward supply details return.
+- GSTR-3B: Summary GST return.
+- Baileys: Node.js library for WhatsApp Web connectivity.
+
+10. QUESTIONS YOU SHOULD BE READY TO ANSWER HONESTLY
+----------------------------------------------------
+
+1. Which exact parts did YOU implement?
+   Be prepared to separate your own contribution from work done by teammates or existing code. Give specific modules, files or tasks you personally handled. Never claim the entire project as your individual work if it was collaborative.
+
+2. Show one complete workflow.
+   Be ready to explain what happens in the frontend, API, controller/service and database when a user creates a sale or purchase.
+
+3. How do you prevent incorrect data?
+   Explain validation, authentication checks, database schema rules and user review of OCR results. Mention only controls that are actually present in the code.
+
+4. Is it production-ready?
+   A safe answer is: "The main workflows have been implemented, and we are continuing testing and hardening. Before production use, we need thorough integration testing, security review, deployment monitoring and validation of external integrations."
+
+5. Is the GST report guaranteed to be correct?
+   A safe answer is: "The application organises transaction data into GST-oriented reports. The output must be reconciled with source records and checked against current GST rules before filing."
+
+6. Is WhatsApp sending fully reliable?
+   A safe answer is: "The Baileys integration and messaging workflows are implemented, but live session pairing and delivery depend on the runtime environment and WhatsApp session. We test with a consenting account and do not treat an initiated request as proof of delivery."
+
+7. What happens if the internet or database connection is lost?
+   A safe answer is: "The application depends on connectivity to the backend and database for its normal operations. If a connection is lost, requests can fail; the user should retry after connectivity is restored. We should not claim offline support unless it has been implemented."
+
+11. FINAL TIPS FOR TOMORROW
+---------------------------
+
+- Start with the business problem, not the list of technologies.
+- Explain the project in simple language first; then explain the technical architecture.
+- Keep the demo data ready. Use sample customers, products and invoices.
+- Know the exact modules you personally worked on.
+- Do not say "AI-powered" for ordinary OCR. Explain OCR accurately.
+- Do not say that GSTR reports are filed automatically with the government unless that has been verified.
+- Do not claim that WhatsApp delivery is guaranteed. Explain the QR session and consent model.
+- If you do not know an answer, say: "I am not fully certain about that detail. I can verify it in the implementation." Do not guess.
+- If a demo feature fails, explain the intended workflow calmly and continue with the next module.
+- Keep answers direct. Give the definition, then connect it to how it is used in IntelliBill.
+- Close by summarising the value: one application connecting billing, purchases, stock, payments and reports.
+
+ONE-MINUTE REVISION
+-------------------
+
+Project: IntelliBill – GST-enabled billing and business management application.
+
+Problem: Business records are scattered across separate manual systems.
+
+Solution: One application for sales, purchases, inventory, customers, suppliers, payments, expenses and GST-oriented reports.
+
+Frontend: Next.js, React, TypeScript, Tailwind CSS.
+
+Backend: Node.js and Express REST APIs.
+
+Database: MongoDB with Mongoose.
+
+Security: JWT authentication, bcryptjs password hashing, middleware and request controls.
+
+Document processing: Tesseract.js OCR and pdf-parse for supported PDF text extraction.
+
+Communication: Baileys for WhatsApp Web connectivity, QR pairing and consent-aware messaging workflows.
+
+PDF: jsPDF for frontend PDF generation.
+
+Core flow: Browser -> REST API -> validation/business logic -> MongoDB -> response to browser.
+
+Main value: Connected business workflows, organised records and easier access to billing and stock information.
+
+END OF PRESENTATION NOTES
