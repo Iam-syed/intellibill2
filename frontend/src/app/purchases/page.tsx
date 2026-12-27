@@ -299,6 +299,7 @@ export default function PurchasesPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("create") === "1") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowForm(true);
       params.delete("create");
       const query = params.toString();
