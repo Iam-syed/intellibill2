@@ -50,7 +50,7 @@ test('product ObjectIds normalize and batches reject invalid/duplicate/excess pr
     for (const productIds of ['', `${PRODUCT},${PRODUCT}`, 'not-an-id', Array(21).fill(PRODUCT).join(',')])
         assert.throws(() => parseHistoryQuery({ productIds }, undefined, NOW), ProcurementError);
 });
-test('ownership query overrides, operators and unsupported query keys are rejected', () => {
+test('employee ownership overrides, operators and unsupported query keys are rejected', () => {
     for (const q of [{ user: OTHER }, { ownerId: OTHER }, { paymentStatus: 'PAID' }, { from: { $gte: '2026-01-01' } }, { minObservedDays: ['2'] }])
         assert.throws(() => parseHistoryQuery(q, PRODUCT, NOW), ProcurementError);
     for (const value of ['0', '-1', '1.5', '367', 'abc'])
@@ -120,7 +120,7 @@ test('service reads the shared company catalogue without employee ownership filt
     let productQuery, aggregates = 0;
     const service = createDemandHistoryService({ ProductModel: { find: q => { productQuery = q; return query([product]); } }, InvoiceModel: { aggregate: () => ({ option: async () => { aggregates++; return [{ invoiceScope: [{ count: 0 }], lineScope: [{ count: 0 }], history: [] }]; } }) } });
     await service.getHistory(range());
-    assert.deepEqual(productQuery, { _id: { $in: [PRODUCT] } });
+    assert.deepEqual(productQuery, { _id: { $in: [new mongoose.Types.ObjectId(PRODUCT)] } });
     assert.equal(aggregates, 1);
 });
 test('service uses bounded aggregation options and never fetches invoices into application memory', async () => {
