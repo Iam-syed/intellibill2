@@ -66,6 +66,7 @@ export default function SalesPage() {
     paymentStatus?: string;
   };
   const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
+  const [salesFilter, setSalesFilter] = useState<"all" | "pending">("all");
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
@@ -97,6 +98,12 @@ export default function SalesPage() {
   }, [router]);
 
   const selectedCustomer = useMemo(() => customers.find((customer) => customer._id === state.customerId), [customers, state.customerId]);
+  const filteredInvoices = useMemo(
+    () => salesFilter === "pending"
+      ? invoices.filter((invoice) => Number(invoice.balanceAmount || 0) > 0.01)
+      : invoices,
+    [invoices, salesFilter],
+  );
 
   async function loadData() {
     try {
@@ -320,13 +327,26 @@ export default function SalesPage() {
             <button type="button" className="ib-btn-primary" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
           </header>
           {error && <div className="error-message" role="alert">{error}</div>}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, margin: "0 0 12px" }}>
+            <label htmlFor="sales-status-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Show</label>
+            <select
+              id="sales-status-filter"
+              value={salesFilter}
+              onChange={(event) => setSalesFilter(event.target.value as "all" | "pending")}
+              aria-label="Filter sales by payment status"
+              style={{ minWidth: 150, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
+            >
+              <option value="all">All sales</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
           <section className="invoice-card" style={{ overflowX: "auto" }}>
-            {invoices.length === 0 ? <p>No sales recorded yet. Create your first sale to get started.</p> : (
+            {filteredInvoices.length === 0 ? <p>{invoices.length === 0 ? "No sales recorded yet. Create your first sale to get started." : "No pending sales found."}</p> : (
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead><tr>
                   {["Invoice", "Customer", "Date", "Total", "Paid", "Balance", "Status", "Action"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)", whiteSpace: "nowrap" }}>{label}</th>)}
                 </tr></thead>
-                <tbody>{invoices.map((invoice) => (
+                <tbody>{filteredInvoices.map((invoice) => (
                   <tr key={invoice._id}>
                     <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{invoice.invoiceNumber || "—"}</td>
                     <td style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e7eb)" }}>{invoice.customer?.name || invoice.walkInCustomer?.name || "Walk-in"}</td>
