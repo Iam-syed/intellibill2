@@ -14,6 +14,7 @@ const sessions = new Map();
 const startPromises = new Map();
 const queues = new Map();
 const lastDispatchAt = new Map();
+const pendingReceipts = new Map();
 const SEND_GAP_MS = 3000;
 
 function validOwner(ownerId) {
@@ -61,10 +62,17 @@ async function recordReceipt(ownerId, update) {
     if (!id || !status) return;
     const prior = status === "read" ? ["queued", "sent", "delivered"] : status === "delivered" ? ["queued", "sent"] : ["queued"];
     const at = new Date();
-    await Promise.all([
+    const results = await Promise.all([
         Reminder.updateOne({ user: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
         Delivery.updateOne({ user: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
     ]);
+    if (results.every(result => !result.matchedCount)) pendingReceipts.set(id, { ownerId: String(ownerId), update });
+}
+async function flushReceipt(ownerId, messageId) {
+    const pending = pendingReceipts.get(String(messageId));
+    if (!pending || pending.ownerId !== String(ownerId)) return;
+    pendingReceipts.delete(String(messageId));
+    await recordReceipt(ownerId, pending.update);
 }
 async function applyOptOut(ownerId, message) {
     if (message?.key?.fromMe) return;
@@ -207,4 +215,4 @@ async function logout(ownerId) {
     fs.rmSync(sessionPath(key), { recursive: true, force: true });
     return { ...publicStatus(key), connectionStatus: "logged-out", connected: false, qrCode: null };
 }
-module.exports = { start, status, disconnect, logout, sendText, sendDocument, publicStatus };
+module.exports = { start, status, disconnect, logout, sendText, sendDocument, publicStatus, flushReceipt };
