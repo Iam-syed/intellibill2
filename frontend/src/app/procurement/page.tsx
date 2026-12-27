@@ -198,7 +198,7 @@ export default function ProcurementPage() {
         <div className="procurement-note-title"><AlertTriangle size={17} /> Forecasting limitations</div>
         <ul>
           <li>ML training requires at least 25 consecutive weekly buckets with recorded sales. Weeks with no recorded sales are not filled with zero.</li>
-          <li>A Ridge Regression model is trained per product and selected only when it beats the 4-week moving-average baseline on held-out historical data.</li>
+          <li>A Ridge Regression model is fitted per product on each forecast request and selected only when it beats the 4-week moving-average baseline on held-out historical data.</li>
           <li>Stockout history, supplier lead times and incoming purchase orders are not yet tracked, so recommendations are estimates.</li>
           <li>Recommendations do not create purchase orders or modify inventory. Review quantities before placing an order.</li>
         </ul>
