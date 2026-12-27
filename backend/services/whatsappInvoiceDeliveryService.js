@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const Invoice = require("../models/Invoice"), Company = require("../models/CompanySettings"), User = require("../models/User");
+const Invoice = require("../models/Invoice"), Company = require("../models/CompanySettings");
 const Consent = require("../models/WhatsAppInvoiceConsent"), Delivery = require("../models/WhatsAppInvoiceDelivery");
 const { getInvoiceDeliveryConfig } = require("../config/whatsappInvoiceDelivery");
 const { normalizeIndianNumber } = require("../utils/whatsapp");
@@ -27,37 +27,37 @@ function invoiceEligibility(invoice, consent, { dryRun = false } = {}) {
     return null; // Paid invoices are eligible for delivery; this is not a payment reminder.
 }
 function createInvoiceDeliveryService(deps = {}) {
-    const db = { Invoice, Company, User, Consent, Delivery, ...deps };
+    const db = { Invoice, Company, Consent, Delivery, ...deps };
     const getConfig = deps.getConfig || getInvoiceDeliveryConfig;
     const render = deps.render || renderSavedInvoicePdf, transport = deps.transport || sendInvoiceDocument;
     const getConnection = deps.getConnection || (deps.transport ? async () => ({ connected: true }) : baileys.status);
-    async function snapshot(user, id) {
-        const invoice = await db.Invoice.findOne({ _id: id, user }).populate("customer").lean();
+    async function snapshot(workspaceId, id) {
+        const invoice = await db.Invoice.findOne({ _id: id }).populate("customer").lean();
         if (!invoice)
             throw new WhatsAppError("NOT_FOUND", "Invoice not found in your account.");
-        const consent = invoice.customer?._id ? await db.Consent.findOne({ user, customer: invoice.customer._id }) : null;
+        const consent = invoice.customer?._id ? await db.Consent.findOne({ workspaceId, customer: invoice.customer._id }) : null;
         return { invoice, consent };
     }
-    async function enqueue(user, id, source = "manual") {
-        const { invoice, consent } = await snapshot(user, id), config = getConfig();
+    async function enqueue(workspaceId, id, source = "manual") {
+        const { invoice, consent } = await snapshot(workspaceId, id), config = getConfig();
         const dryRun = config.mode === "dry-run";
-        const connection = !dryRun ? await getConnection(String(user)) : null;
+        const connection = !dryRun ? await getConnection(String(workspaceId)) : null;
         const reason = invoiceEligibility(invoice, consent, { dryRun }) || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
             || (config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
-        const data = { user, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", mode: config.mode, source,
+        const data = { workspaceId, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", mode: config.mode, source,
              };
         if (reason) {
             const delivery = await db.Delivery.create({ ...data, status: "failed", outcome: "skipped", error: { code: reason, message: reason.replaceAll("_", " ") } });
             return { queued: false, code: reason, delivery };
         }
         try {
-            return { queued: true, delivery: await db.Delivery.create({ ...data, ...(dryRun ? {} : { dedupeKey: `${user}:${id}:${config.mode}` }), status: "queued", outcome: "pending" }) };
+            return { queued: true, delivery: await db.Delivery.create({ ...data, ...(dryRun ? {} : { dedupeKey: `${workspaceId}:${id}:${config.mode}` }), status: "queued", outcome: "pending" }) };
         }
         catch (error) {
             if (error.code !== 11000)
                 throw error;
-            return { queued: false, code: "DUPLICATE_DELIVERY", delivery: await db.Delivery.findOne({ dedupeKey: `${user}:${id}:${config.mode}` }) };
+            return { queued: false, code: "DUPLICATE_DELIVERY", delivery: await db.Delivery.findOne({ dedupeKey: `${workspaceId}:${id}:${config.mode}` }) };
         }
     }
     async function dispatch(id) {
@@ -69,9 +69,7 @@ function createInvoiceDeliveryService(deps = {}) {
             const config = getConfig();
             if (config.mode !== job.mode)
                 throw new WhatsAppError("MODE_CHANGED", "Delivery mode changed. This job will not be sent.");
-            if (!await db.User.exists({ _id: job.user }))
-                throw new WhatsAppError("OWNER_NOT_FOUND", "Invoice owner no longer exists.");
-            const { invoice, consent } = await snapshot(job.user, job.invoice);
+                        const { invoice, consent } = await snapshot(job.workspaceId, job.invoice);
             const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run" });
             if (reason)
                 throw new WhatsAppError(reason, reason.replaceAll("_", " "));
@@ -97,12 +95,12 @@ function createInvoiceDeliveryService(deps = {}) {
                     throw new WhatsAppError("INVOICE_CHANGED", "Invoice/customer changed during PDF generation. No message was sent.");
             };
             const values = [invoice.customer?.name || invoice.customerName || "Walk-in customer", company.companyName, invoice.invoiceNumber, `INR ${Number(invoice.grandTotal).toFixed(2)}`].map(v => String(v).replace(/[\r\n\t]+/g, " ").slice(0, 300));
-            const result = await transport({ ownerId: job.user, recipient, pdf: generated.pdf, filename: generated.filename, values, callbackId: String(job._id), beforeSend }, { config });
+            const result = await transport({ ownerId: job.workspaceId, recipient, pdf: generated.pdf, filename: generated.filename, values, callbackId: String(job._id), beforeSend }, { config });
             if (result.simulated)
                 await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { outcome: "simulated" } });
             else {
                 await db.Delivery.updateOne({ _id: job._id }, { $set: { messageId: result.messageId, mediaId: result.mediaId, acceptedAt: new Date() } });
-                await baileys.flushReceipt(String(job.user), result.messageId);
+                await baileys.flushReceipt(String(job.workspaceId), result.messageId);
                 await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { outcome: "accepted" } });
             }
         }
@@ -110,7 +108,7 @@ function createInvoiceDeliveryService(deps = {}) {
             const known = error instanceof WhatsAppError, uncertain = !known || error.uncertain;
             await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { status: uncertain ? "queued" : "failed", outcome: uncertain ? "uncertain" : "failed", error: { code: known ? error.code : "DELIVERY_UNCERTAIN", message: known ? error.message : "Delivery state is uncertain. Reconcile before retrying." }, ...(uncertain ? {} : { failedAt: new Date() }) } });
         }
-        return db.Delivery.findOne({ _id: job._id, user: job.user });
+        return db.Delivery.findOne({ _id: job._id, workspaceId: job.workspaceId });
     }
     return { enqueue, dispatch, snapshot };
 }

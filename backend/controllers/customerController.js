@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { SHOP_WORKSPACE_ID } = require("../config/workspace");
 const Customer = require("../models/Customer");
 const Invoice = require("../models/Invoice");
 const WhatsAppContact = require("../models/WhatsAppContact");
@@ -11,7 +12,7 @@ const validId = id => mongoose.isValidObjectId(id);
 
 async function syncWhatsAppConsent(user, customer, optedIn) {
   const recipient = normalizeIndianNumber(customer.whatsappNumber) || "";
-  const filter = { user, customer: customer._id };
+  const filter = { workspaceId: user, customer: customer._id };
   for (const Model of [WhatsAppContact, WhatsAppInvoiceConsent]) {
     if (!optedIn) {
       await Model.updateOne(filter, {
@@ -42,7 +43,7 @@ async function syncWhatsAppConsent(user, customer, optedIn) {
 async function getWhatsAppConsentState(user, customer) {
   const recipient = normalizeIndianNumber(customer.whatsappNumber);
   if (!recipient) return false;
-  const filter = { user, customer: customer._id };
+  const filter = { workspaceId: user, customer: customer._id };
   const [contact, invoiceConsent] = await Promise.all([
     WhatsAppContact.findOne(filter).lean(),
     WhatsAppInvoiceConsent.findOne(filter).lean(),
@@ -75,8 +76,7 @@ exports.createCustomer = async (req, res) => {
       return res.status(400).json({ success: false, message: "Customer name and phone are required; provide a valid email if supplied." });
     }
     const customer = await Customer.create(data);
-    if (hasConsentSetting) await syncWhatsAppConsent(req.user.id, customer, optedIn);
-    else if (changes.isActive === false) await syncWhatsAppConsent(req.user.id, customer, false);
+    if (hasConsentSetting) await syncWhatsAppConsent(SHOP_WORKSPACE_ID, customer, optedIn);
     return res.status(201).json({
       success: true,
       customer: { ...customer.toObject(), whatsappRemindersOptIn: optedIn },
@@ -91,8 +91,8 @@ exports.getCustomers = async (req, res) => {
     const customers = await Customer.find().sort({ createdAt: -1 }).limit(1000).lean();
     const ids = customers.map(customer => customer._id);
     const [contacts, invoiceConsents] = await Promise.all([
-      WhatsAppContact.find({ user: req.user.id, customer: { $in: ids } }).lean(),
-      WhatsAppInvoiceConsent.find({ user: req.user.id, customer: { $in: ids } }).lean(),
+      WhatsAppContact.find({ workspaceId: SHOP_WORKSPACE_ID, customer: { $in: ids } }).lean(),
+      WhatsAppInvoiceConsent.find({ workspaceId: SHOP_WORKSPACE_ID, customer: { $in: ids } }).lean(),
     ]);
     const contactMap = new Map(contacts.map(record => [String(record.customer), record]));
     const invoiceMap = new Map(invoiceConsents.map(record => [String(record.customer), record]));
@@ -118,7 +118,7 @@ exports.getCustomer = async (req, res) => {
   try {
     const customer = await Customer.findById(req.params.id).lean();
     if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
-    const whatsappRemindersOptIn = await getWhatsAppConsentState(req.user.id, customer);
+    const whatsappRemindersOptIn = await getWhatsAppConsentState(SHOP_WORKSPACE_ID, customer);
     return res.json({
       success: true,
       customer: { ...customer, whatsappRemindersOptIn },
@@ -156,7 +156,7 @@ exports.updateCustomer = async (req, res) => {
       : existingCustomer;
 
     if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
-    if (hasConsentSetting) await syncWhatsAppConsent(req.user.id, customer, optedIn);
+    if (hasConsentSetting) await syncWhatsAppConsent(SHOP_WORKSPACE_ID, customer, optedIn);
 
     return res.json({
       success: true,
@@ -175,7 +175,7 @@ exports.deleteCustomer = async (req, res) => {
   try {
     const customer = await Customer.findByIdAndUpdate(req.params.id, { $set: { isActive: false } }, { new: true });
     if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
-    await syncWhatsAppConsent(req.user.id, customer, false);
+    await syncWhatsAppConsent(SHOP_WORKSPACE_ID, customer, false);
     return res.json({ success: true, customer, message: "Customer deactivated. Existing invoice and payment history has been preserved." });
   } catch {
     return res.status(500).json({ success: false, message: "Could not delete customer" });

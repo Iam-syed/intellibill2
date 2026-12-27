@@ -21,9 +21,9 @@ function validOwner(ownerId) {
     return typeof ownerId === "string" && mongoose.isValidObjectId(ownerId);
 }
 function sessionPath(ownerId) {
-    if (!validOwner(ownerId)) throw new WhatsAppError("INVALID_OWNER", "A valid owner account is required.");
+    if (!validOwner(ownerId)) throw new WhatsAppError("INVALID_OWNER", "A valid shared workspace identifier is required.");
     const resolved = path.resolve(SESSION_ROOT, ownerId);
-    if (!resolved.startsWith(SESSION_ROOT + path.sep)) throw new WhatsAppError("INVALID_OWNER", "Invalid session owner.");
+    if (!resolved.startsWith(SESSION_ROOT + path.sep)) throw new WhatsAppError("INVALID_OWNER", "Invalid shared workspace session identifier.");
     return resolved;
 }
 function getEntry(ownerId) { return sessions.get(String(ownerId)); }
@@ -63,7 +63,7 @@ async function recordReceipt(ownerId, update) {
     const prior = status === "read" ? ["queued", "sent", "delivered"] : status === "delivered" ? ["queued", "sent"] : ["queued"];
     const at = new Date();
     const results = await Promise.all([
-        Reminder.updateOne({ user: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
+        Reminder.updateOne({ workspaceId: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
         Delivery.updateOne({ user: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
     ]);
     if (results.every(result => !result.matchedCount)) pendingReceipts.set(id, { ownerId: String(ownerId), update });
@@ -88,7 +88,7 @@ async function applyOptOut(ownerId, message, socket) {
     if (!recipient) return;
     const at = new Date(Number(message.messageTimestamp || Math.floor(Date.now() / 1000)) * 1000);
     await Promise.all([
-        Contact.updateMany({ user: ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } }),
+        Contact.updateMany({ workspaceId: ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } }),
         InvoiceConsent.updateMany({ user: ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } }),
     ]);
 }

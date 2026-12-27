@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { SHOP_WORKSPACE_ID } = require("../config/workspace");
 const Invoice = require("../models/Invoice");
 const Settings = require("../models/WhatsAppSettings");
 const Contact = require("../models/WhatsAppContact");
@@ -25,26 +26,26 @@ function pageNumber(value) { const n = Number(value || 1); return Number.isInteg
 exports.status = safe(async (req, res) => {
     res.set("Cache-Control", "no-store");
     const config = getWhatsAppConfig();
-    const settings = await Settings.findOne({ user: req.user.id }).lean();
-    const connection = await baileys.status(String(req.user.id));
+    const settings = await Settings.findOne({ workspaceId: SHOP_WORKSPACE_ID }).lean();
+    const connection = await baileys.status(String(SHOP_WORKSPACE_ID));
     res.json({ success: true, ...publicConnection(config), ...connection, mode: config.mode,
         sendingEnabled: config.sendingEnabled, schedulerEnabled: config.schedulerEnabled,
         configured: config.missing.length === 0, missing: config.missing,
-        assignedToAccount: true, lastConnectionCheck: settings?.connectionCheck || null });
+        sharedBusinessConnection: true, lastConnectionCheck: settings?.connectionCheck || null });
 });
 exports.connect = safe(async (req, res) => {
     res.set("Cache-Control", "no-store");
-    const connection = await baileys.start(String(req.user.id));
+    const connection = await baileys.start(String(SHOP_WORKSPACE_ID));
     res.json({ success: true, ...connection, message: connection.connected ? "WhatsApp is connected." : "Scan the QR code using WhatsApp > Linked devices." });
 });
 exports.disconnect = safe(async (req, res) => {
-    res.json({ success: true, ...(await baileys.disconnect(String(req.user.id))) });
+    res.json({ success: true, ...(await baileys.disconnect(String(SHOP_WORKSPACE_ID))) });
 });
 exports.logout = safe(async (req, res) => {
-    res.json({ success: true, ...(await baileys.logout(String(req.user.id))) });
+    res.json({ success: true, ...(await baileys.logout(String(SHOP_WORKSPACE_ID))) });
 });
 exports.getSettings = safe(async (req, res) => {
-    const settings = await Settings.findOne({ user: req.user.id }).lean();
+    const settings = await Settings.findOne({ workspaceId: SHOP_WORKSPACE_ID }).lean();
     res.json({ success: true, settings: settings || DEFAULT_SETTINGS });
 });
 exports.saveSettings = safe(async (req, res) => {
@@ -57,50 +58,50 @@ exports.saveSettings = safe(async (req, res) => {
         || (b.timezone && b.timezone !== "Asia/Kolkata")) {
         return res.status(400).json({ success: false, message: "Provide a business name, weekday 0–6, and valid same-day business hours containing the reminder time (Asia/Kolkata)." });
     }
-    const settings = await Settings.findOneAndUpdate({ user: req.user.id }, { $set: { businessName: b.businessName.trim(), weeklyEnabled: b.weeklyEnabled, weekday: b.weekday, reminderTime: b.reminderTime, businessStart: b.businessStart, businessEnd: b.businessEnd, timezone: "Asia/Kolkata" } }, { upsert: true, returnDocument: "after", runValidators: true });
+    const settings = await Settings.findOneAndUpdate({ workspaceId: SHOP_WORKSPACE_ID }, { $set: { businessName: b.businessName.trim(), weeklyEnabled: b.weeklyEnabled, weekday: b.weekday, reminderTime: b.reminderTime, businessStart: b.businessStart, businessEnd: b.businessEnd, timezone: "Asia/Kolkata" } }, { upsert: true, returnDocument: "after", runValidators: true });
     res.json({ success: true, settings });
 });
 exports.invoices = safe(async (req, res) => {
     const page = pageNumber(req.query.page);
     if (!page)
         return res.status(400).json({ success: false, message: "Invalid page." });
-    const filter = { user: req.user.id, balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
+    const filter = { workspaceId: SHOP_WORKSPACE_ID, balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
     const invoices = await Invoice.find(filter).select("invoiceNumber customer customerName balanceAmount dueDate status cancelledAt paymentStatus").populate("customer", "name whatsappNumber").sort({ _id: -1 }).skip((page - 1) * 50).limit(50).lean();
-    const contacts = await Contact.find({ user: req.user.id, customer: { $in: invoices.map((i) => i.customer?._id).filter(Boolean) } }).lean();
+    const contacts = await Contact.find({ workspaceId: SHOP_WORKSPACE_ID, customer: { $in: invoices.map((i) => i.customer?._id).filter(Boolean) } }).lean();
     const map = new Map(contacts.map((c) => [String(c.customer), c]));
     res.json({ success: true, page, total: await Invoice.countDocuments(filter), invoices: invoices.map((invoice) => {
             const contact = map.get(String(invoice.customer?._id));
             return { ...invoice, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact) };
-        }), legacyNotice: "Invoices without a recorded owner are excluded. Existing records are never automatically assigned." });
+        }), workspaceNotice: "All shop invoices are shared across authorized staff accounts." });
 });
 exports.consent = safe(async (req, res) => {
     if (!validId(req.params.customerId))
         return res.status(400).json({ success: false, message: "Invalid customer ID." });
-    const invoice = await Invoice.findOne({ user: req.user.id, customer: req.params.customerId }).populate("customer", "whatsappNumber");
+    const invoice = await Invoice.findOne({ customer: req.params.customerId }).populate("customer", "whatsappNumber");
     if (!invoice?.customer)
         return res.status(404).json({ success: false, message: "Customer not found in your invoices." });
     const b = req.body || {};
     if (typeof b.optedIn !== "boolean" || (b.optedIn && (typeof b.consentSource !== "string" || !b.consentSource.trim() || b.consentSource.length > 300)))
         return res.status(400).json({ success: false, message: "Record explicit consent and its source before enabling reminders." });
-    const existing = await Contact.findOne({ user: req.user.id, customer: req.params.customerId });
+    const existing = await Contact.findOne({ workspaceId: SHOP_WORKSPACE_ID, customer: req.params.customerId });
     const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber) || existing?.recipient;
     if (!recipient)
         return res.status(400).json({ success: false, message: "Set a valid customer WhatsApp number in Customers first." });
     const update = { recipient, optedIn: b.optedIn, consentSource: b.optedIn ? b.consentSource.trim() : "Owner recorded opt-out", ...(b.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) };
-    const contact = await Contact.findOneAndUpdate({ user: req.user.id, customer: req.params.customerId }, { $set: update, ...(b.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
+    const contact = await Contact.findOneAndUpdate({ workspaceId: SHOP_WORKSPACE_ID, customer: req.params.customerId }, { $set: update, ...(b.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
     res.json({ success: true, contact });
 });
 exports.sendReminder = safe(async (req, res) => {
     if (!validId(req.params.invoiceId))
         return res.status(400).json({ success: false, message: "Invalid invoice ID." });
-    const result = await attempt(req.user.id, req.params.invoiceId, "manual");
+    const result = await attempt(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
     res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
 });
 exports.history = safe(async (req, res) => {
     const page = pageNumber(req.query.page);
     if (!page)
         return res.status(400).json({ success: false, message: "Invalid page." });
-    const filter = { user: req.user.id };
+    const filter = { workspaceId: SHOP_WORKSPACE_ID };
     if (req.query.invoiceId) {
         if (!validId(req.query.invoiceId))
             return res.status(400).json({ success: false, message: "Invalid invoice ID." });

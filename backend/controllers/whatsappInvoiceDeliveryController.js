@@ -1,4 +1,5 @@
 const Invoice = require("../models/Invoice"), Company = require("../models/CompanySettings");
+const { SHOP_WORKSPACE_ID } = require("../config/workspace");
 const Consent = require("../models/WhatsAppInvoiceConsent"), Delivery = require("../models/WhatsAppInvoiceDelivery");
 const service = require("../services/whatsappInvoiceDeliveryService");
 const invoiceWebhook = require("../services/whatsappInvoiceDeliveryWebhook");
@@ -17,39 +18,39 @@ const safe = handler => async (req, res) => {
         await handler(req, res);
     }
     catch (error) {
-        res.status(error.code === "NOT_FOUND" ? 404 : 503).json({ success: false, message: error.code === "NOT_FOUND" ? "Invoice not found in your account." : "Invoice delivery could not complete. Check history before retrying." });
+        res.status(error.code === "NOT_FOUND" ? 404 : 503).json({ success: false, message: error.code === "NOT_FOUND" ? "Invoice not found in this shop." : "Invoice delivery could not complete. Check history before retrying." });
     }
 };
 exports.details = safe(async (req, res) => {
-    const { invoice, consent } = await service.snapshot(req.user.id, req.params.invoiceId);
+    const { invoice, consent } = await service.snapshot(SHOP_WORKSPACE_ID, req.params.invoiceId);
     const config = getInvoiceDeliveryConfig();
     res.json({ success: true, invoice, settings: await Company.findOne().lean(), consent: consent ? { optedIn: consent.optedIn, optedOutAt: consent.optedOutAt, consentSource: consent.consentSource, numberMatches: consent.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null,
-        mode: config.mode, sendingEnabled: config.sendingEnabled, assignedToAccount: true, whatsapp: await baileys.status(String(req.user.id)), ineligibleReason: service.invoiceEligibility(invoice, consent),
-        deliveries: await Delivery.find({ user: req.user.id, invoice: req.params.invoiceId }).select("-dedupeKey -phoneNumberId -businessAccountId").sort({ createdAt: -1 }).limit(20).lean() });
+        mode: config.mode, sendingEnabled: config.sendingEnabled, sharedBusinessConnection: true, whatsapp: await baileys.status(String(SHOP_WORKSPACE_ID)), ineligibleReason: service.invoiceEligibility(invoice, consent),
+        deliveries: await Delivery.find({ workspaceId: SHOP_WORKSPACE_ID, invoice: req.params.invoiceId }).select("-dedupeKey -phoneNumberId -businessAccountId").sort({ createdAt: -1 }).limit(20).lean() });
 });
 exports.send = safe(async (req, res) => {
-    const result = await service.enqueue(req.user.id, req.params.invoiceId, "manual");
+    const result = await service.enqueue(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
     res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message: result.queued ? "Invoice PDF delivery queued. Dry runs do not send a WhatsApp message." : result.code });
 });
 exports.consent = safe(async (req, res) => {
-    const { invoice } = await service.snapshot(req.user.id, req.params.invoiceId);
+    const { invoice } = await service.snapshot(SHOP_WORKSPACE_ID, req.params.invoiceId);
     if (!invoice.customer?._id)
         return res.status(422).json({ success: false, message: "A linked customer is required." });
     const body = req.body || {};
     if (typeof body.optedIn !== "boolean" || (body.optedIn && (typeof body.consentSource !== "string" || !body.consentSource.trim() || body.consentSource.length > 300)))
         return res.status(400).json({ success: false, message: "Record explicit invoice-delivery consent and its source." });
-    const existing = await Consent.findOne({ user: req.user.id, customer: invoice.customer._id });
+    const existing = await Consent.findOne({ workspaceId: SHOP_WORKSPACE_ID, customer: invoice.customer._id });
     const recipient = normalizeIndianNumber(invoice.customer.whatsappNumber) || (!body.optedIn ? existing?.recipient : null);
     if (!recipient)
         return res.status(422).json({ success: false, message: "Set a valid customer WhatsApp number first." });
-    await Consent.findOneAndUpdate({ user: req.user.id, customer: invoice.customer._id }, { $set: { recipient, optedIn: body.optedIn, consentSource: body.optedIn ? body.consentSource.trim() : "Owner recorded opt-out", ...(body.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) }, ...(body.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
+    await Consent.findOneAndUpdate({ workspaceId: SHOP_WORKSPACE_ID, customer: invoice.customer._id }, { $set: { recipient, optedIn: body.optedIn, consentSource: body.optedIn ? body.consentSource.trim() : "Owner recorded opt-out", ...(body.optedIn ? { consentAt: new Date() } : { optedOutAt: new Date() }) }, ...(body.optedIn ? { $unset: { optedOutAt: 1 } } : {}) }, { upsert: true, returnDocument: "after", runValidators: true });
     res.json({ success: true });
 });
 exports.pdf = safe(async (req, res) => {
-    await service.snapshot(req.user.id, req.params.invoiceId);
+    await service.snapshot(SHOP_WORKSPACE_ID, req.params.invoiceId);
     if (!validId(req.params.deliveryId))
         return res.status(400).json({ success: false, message: "Invalid delivery ID." });
-    const job = await Delivery.findOne({ _id: req.params.deliveryId, user: req.user.id, invoice: req.params.invoiceId }).select("+pdf");
+    const job = await Delivery.findOne({ _id: req.params.deliveryId, workspaceId: SHOP_WORKSPACE_ID, invoice: req.params.invoiceId }).select("+pdf");
     if (!job?.pdf)
         return res.status(404).json({ success: false, message: "PDF has not been generated for this attempt." });
     res.set("Cache-Control", "no-store").set("Content-Disposition", `attachment; filename="${job.filename.replace(/[^a-zA-Z0-9._-]/g, "-")}"`).type("application/pdf").send(job.pdf);

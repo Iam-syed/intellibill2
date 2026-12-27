@@ -13,19 +13,19 @@ function createReminderService(deps = {}) {
     const configProvider = deps.getConfig || getWhatsAppConfig;
     const nowProvider = deps.now || (() => new Date());
     const getConnection = deps.getConnection || (deps.sendTemplate ? async () => ({ connected: true }) : baileys.status);
-    async function snapshot(user, invoiceId) {
-        const invoice = await db.Invoice.findOne({ _id: invoiceId, user }).populate("customer");
+    async function snapshot(workspaceId, invoiceId) {
+        const invoice = await db.Invoice.findOne({ _id: invoiceId }).populate("customer");
         if (!invoice)
             throw new WhatsAppError("NOT_FOUND", "Invoice not found in your account.");
-        const contact = invoice.customer?._id ? await db.Contact.findOne({ user, customer: invoice.customer._id }) : null;
-        const settings = await db.Settings.findOne({ user }) || { ...DEFAULT_SETTINGS };
+        const contact = invoice.customer?._id ? await db.Contact.findOne({ workspaceId, customer: invoice.customer._id }) : null;
+        const settings = await db.Settings.findOne({ workspaceId }) || { ...DEFAULT_SETTINGS };
         return { invoice, contact, settings };
     }
-    async function attempt(user, invoiceId, source = "manual") {
+    async function attempt(workspaceId, invoiceId, source = "manual") {
         const now = nowProvider(), config = configProvider();
-        let { invoice, contact, settings } = await snapshot(user, invoiceId);
-        const connection = config.mode !== "dry-run" ? await getConnection(String(user)) : null;
-        const baseKey = `${config.mode}:${user}:${invoiceId}:${weekKey(now, settings.timezone)}`;
+        let { invoice, contact, settings } = await snapshot(workspaceId, invoiceId);
+        const connection = config.mode !== "dry-run" ? await getConnection(String(workspaceId)) : null;
+        const baseKey = `${config.mode}:${workspaceId}:${invoiceId}:${weekKey(now, settings.timezone)}`;
         const reason = eligibility(invoice, contact)
             || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
             || (!inBusinessHours(settings, now) ? "OUTSIDE_BUSINESS_HOURS" : null)
@@ -34,7 +34,7 @@ function createReminderService(deps = {}) {
             || (config.mode !== "dry-run" && !connection?.connected ? "WHATSAPP_NOT_CONNECTED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const values = invoice.customer?.name ? templateValues(invoice, settings.businessName) : [];
-        const data = { user, invoice: invoice._id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber,
+        const data = { workspaceId, invoice: invoice._id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber,
             recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", businessName: settings.businessName,
             template: { name: config.templateName, language: config.templateLanguage, parameters: values },
             outstandingAmount: invoice.balanceAmount, dueDate: invoice.dueDate, source, mode: config.mode,
@@ -83,16 +83,16 @@ function createReminderService(deps = {}) {
             reminder.template.parameters = currentValues;
             reminder.dispatchStartedAt = nowProvider();
             await reminder.save();
-            const result = await send({ ownerId: user, recipient, values: currentValues, callbackId: String(reminder._id) }, { config });
+            const result = await send({ ownerId: workspaceId, recipient, values: currentValues, callbackId: String(reminder._id) }, { config });
             // Atomic update avoids overwriting an early delivered/read webhook.
             if (result.simulated)
                 await db.Reminder.updateOne({ _id: reminder._id, status: "queued" }, { $set: { outcome: "simulated" } });
             else {
                 await db.Reminder.updateOne({ _id: reminder._id }, { $set: { messageId: result.messageId, acceptedAt: nowProvider() } });
-                await baileys.flushReceipt(String(user), result.messageId);
+                await baileys.flushReceipt(String(workspaceId), result.messageId);
                 await db.Reminder.updateOne({ _id: reminder._id, status: "queued" }, { $set: { outcome: "accepted" } });
             }
-            reminder = await db.Reminder.findOne({ _id: reminder._id, user });
+            reminder = await db.Reminder.findOne({ _id: reminder._id, workspaceId });
             return { ok: true, simulated: result.simulated, reminder };
         }
         catch (error) {
@@ -104,7 +104,7 @@ function createReminderService(deps = {}) {
                     outcome: uncertain ? "uncertain" : "failed", status: uncertain ? "queued" : "failed",
                     error: { code, message }, ...(uncertain ? {} : { failedAt: nowProvider() }),
                 } });
-            const stored = await db.Reminder.findOne({ _id: reminder._id, user });
+            const stored = await db.Reminder.findOne({ _id: reminder._id, workspaceId });
             if (stored && ["sent", "delivered", "read"].includes(stored.status))
                 return { ok: true, simulated: false, reminder: stored };
             return { ok: false, code, reminder: stored };
