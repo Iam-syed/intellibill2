@@ -295,6 +295,7 @@ export default function AppShell({
   const active = visibleNavigation.find(
     (item) =>
       item.path === pathname ||
+      (item.label === "Sales" && pathname.startsWith("/invoices/")) ||
       (item.label === "GST" && pathname.startsWith("/gst-returns")) ||
       (item.path !== "/" && pathname.startsWith(item.path + "/"))
   );
