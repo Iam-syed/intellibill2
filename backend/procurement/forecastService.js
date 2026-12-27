@@ -35,25 +35,34 @@ function buildWeeklySeries(daily) {
     for (let start = 0; start + 7 <= daily.length; start += 7) {
         buckets.push(daily.slice(start, start + 7));
     }
-    const weeks = [];
-    let started = false;
-    for (let index = 0; index < buckets.length; index++) {
-        const bucket = buckets[index];
-        if (bucket.some(day => day.observation === "invalid" || day.observation === "partial")) return null;
+    if (!buckets.length) return [];
+    const lastBucket = buckets[buckets.length - 1];
+    if (lastBucket.some(day => day.observation === "invalid" || day.observation === "partial")) return null;
+    if (!lastBucket.some(day => day.observation === "observed"
+        && Number.isFinite(day.quantitySold) && day.quantitySold > 0)) return null;
+
+    // Use only the latest uninterrupted run of observed weeks. Earlier gaps reset
+    // the run; they are never converted to zero or bridged into the training set.
+    let latestRun = [];
+    for (const bucket of buckets) {
+        if (bucket.some(day => day.observation === "invalid" || day.observation === "partial")) {
+            latestRun = [];
+            continue;
+        }
         const observed = bucket.filter(day => day.observation === "observed"
             && Number.isFinite(day.quantitySold) && day.quantitySold > 0);
         if (!observed.length) {
-            // Ignore dates before a product's first recorded sale. Once its weekly
-            // series starts, an empty week is an unknown-demand gap, not zero demand.
-            if (started) return null;
+            latestRun = [];
             continue;
         }
-        started = true;
         const quantity = observed.reduce((sum, day) => sum + day.quantitySold, 0);
-        if (!Number.isFinite(quantity) || quantity <= 0 || quantity > Number.MAX_SAFE_INTEGER) return null;
-        weeks.push({ weekStart: bucket[0].date, quantitySold: quantity, salesDays: observed.length });
+        if (!Number.isFinite(quantity) || quantity <= 0 || quantity > Number.MAX_SAFE_INTEGER) {
+            latestRun = [];
+            continue;
+        }
+        latestRun.push({ weekStart: bucket[0].date, quantitySold: quantity, salesDays: observed.length });
     }
-    return weeks;
+    return latestRun;
 }
 
 function featuresAt(values, index, scale, seriesLength = values.length) {
