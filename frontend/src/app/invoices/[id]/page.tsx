@@ -21,12 +21,21 @@ type Details = {
     };
     settings: PdfCompanySettings | null;
 };
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const response = await fetch(`${API_URL}/whatsapp-invoice-delivery${path}`, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token") || ""}`, ...options.headers }, cache: "no-store" });
-    const body = await response.json();
-    if (!response.ok)
-        throw new Error(body.message || "Could not load invoice details.");
-    return body;
+async function loadInvoiceDetails(id: string): Promise<Details> {
+    const token = localStorage.getItem("token") || "";
+    const result = await invoiceRequest<{ invoice: Details["invoice"] }>(`/${id}`);
+    let settings: PdfCompanySettings | null = null;
+    try {
+        const response = await fetch(`${API_URL}/settings`, {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+        });
+        const body = await response.json();
+        if (response.ok) settings = body.settings || null;
+    } catch {
+        // Invoice details remain available even if company settings cannot be loaded.
+    }
+    return { invoice: result.invoice, settings };
 }
 async function invoiceRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
     const response = await fetch(`${API_URL}/invoices${path}`, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token") || ""}`, ...options.headers }, cache: "no-store" });
@@ -70,8 +79,8 @@ export default function InvoiceDetailsPage() {
     const [paymentAmount, setPaymentAmount] = useState("");
     const [paymentMethod, setPaymentMethod] = useState("cash");
     const [paymentReference, setPaymentReference] = useState("");
-    const refresh = useCallback(async () => { const updated = await request<Details>(`/invoices/${id}`); setData(updated); return updated; }, [id]);
-    useEffect(() => { const c = new AbortController(); void request<Details>(`/invoices/${id}`, { signal: c.signal }).then(loaded => { setData(loaded); setPaymentAmount((Number(loaded.invoice.balanceAmount) || 0).toFixed(2)); }).catch((e: unknown) => { if (!c.signal.aborted)
+    const refresh = useCallback(async () => { const updated = await loadInvoiceDetails(id); setData(updated); return updated; }, [id]);
+    useEffect(() => { const c = new AbortController(); void loadInvoiceDetails(id).then(loaded => { if (c.signal.aborted) return; setData(loaded); setPaymentAmount((Number(loaded.invoice.balanceAmount) || 0).toFixed(2)); }).catch((e: unknown) => { if (!c.signal.aborted)
         setError(e instanceof Error ? e.message : "Could not load invoice."); }); return () => c.abort(); }, [id]);
     const balance = Math.max(Number(data?.invoice.balanceAmount) || 0, 0);
     const isWalkIn = !!data && (data.invoice.isWalkIn === true || !data.invoice.customer);
