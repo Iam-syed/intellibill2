@@ -12,6 +12,7 @@ type Customer = {
   address?: string;
   gstNumber?: string;
   whatsappRemindersOptIn?: boolean;
+  isActive?: boolean;
   createdAt?: string;
 };
 
@@ -325,45 +326,31 @@ export default function CustomersPage() {
     }
   }
 
-  async function handleDelete(customer: Customer) {
-    const confirmed = window.confirm(
-      `Delete customer "${customer.name}"?`
-    );
-
+  async function toggleCustomerStatus(customer: Customer) {
+    const nextActive = customer.isActive === false;
+    const action = nextActive ? "reactivate" : "deactivate";
+    const confirmed = window.confirm(nextActive
+      ? `Reactivate "${customer.name}"? It will become available for new sales.`
+      : `Deactivate "${customer.name}"? Existing invoices, balances, and payment history will be preserved. WhatsApp reminders will be disabled.`);
     if (!confirmed) return;
-
     try {
       setError("");
       setSuccess("");
-
-      const response = await fetch(
-        `${API_URL}/customers/${customer._id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${getToken()}`,
-          },
-        }
-      );
-
+      const response = await fetch(`${API_URL}/customers/${customer._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ isActive: nextActive }),
+      });
       const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to delete customer");
-      }
-
-      if (selectedCustomer?._id === customer._id) {
+      if (!response.ok) throw new Error(data.message || `Failed to ${action} customer`);
+      if (selectedCustomer?._id === customer._id && !nextActive) {
         setSelectedCustomer(null);
         setSummary(null);
       }
-
       await loadCustomers();
-
-      setSuccess("Customer deleted successfully.");
+      setSuccess(`Customer ${nextActive ? "reactivated" : "deactivated"} successfully.`);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete customer"
-      );
+      setError(err instanceof Error ? err.message : `Failed to ${action} customer`);
     }
   }
 
@@ -486,6 +473,7 @@ export default function CustomersPage() {
                 <th>GSTIN</th>
                 <th>Email</th>
                 <th>Outstanding</th>
+                <th>Status</th>
                 <th>Added</th>
                 <th>Actions</th>
               </tr>
@@ -494,7 +482,7 @@ export default function CustomersPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="customers-empty">
+                  <td colSpan={8} className="customers-empty">
                     Loading customers...
                   </td>
                 </tr>
@@ -572,6 +560,8 @@ export default function CustomersPage() {
                       </strong>
                     </td>
 
+                    <td><span className={`customers-status ${customer.isActive === false ? "customers-status-inactive" : "customers-status-active"}`}>{customer.isActive === false ? "Inactive" : "Active"}</span></td>
+
                     <td>{formatDate(customer.createdAt)}</td>
 
                     <td>
@@ -580,7 +570,7 @@ export default function CustomersPage() {
                         items={[
                           { label: "View", onSelect: () => { void openCustomerDetails(customer); } },
                           { label: "Edit", onSelect: () => openEditForm(customer) },
-                          { label: "Delete", destructive: true, onSelect: () => { void handleDelete(customer); } },
+                          { label: customer.isActive === false ? "Reactivate" : "Deactivate", destructive: customer.isActive !== false, onSelect: () => { void toggleCustomerStatus(customer); } },
                         ]}
                       />
                     </td>
