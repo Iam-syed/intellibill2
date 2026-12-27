@@ -7196,11 +7196,12 @@ html[data-theme="dark"] .accounting-modal-backdrop {
 
 /* Compact, single-row Sales History filters */
 .sales-history-filters {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(105px, 0.85fr) auto minmax(125px, 1fr) auto minmax(125px, 1fr) auto minmax(100px, 0.8fr) auto;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: nowrap;
-  gap: 7px;
+  justify-content: stretch;
+  gap: 8px;
+  width: 100%;
   margin: 0 0 12px;
   overflow: visible;
   position: relative;
@@ -7266,8 +7267,9 @@ html[data-theme="dark"] .accounting-modal-backdrop {
   background: var(--muted, #f1f5f9);
   border-color: var(--muted-foreground, #94a3b8);
 }
-@media (max-width: 820px) {
+@media (max-width: 900px) {
   .sales-history-filters {
+    display: flex;
     justify-content: flex-start;
     flex-wrap: wrap;
   }
