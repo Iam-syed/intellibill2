@@ -10,7 +10,4 @@ router.get("/invoices/:invoiceId", c.details);
 router.post("/invoices/:invoiceId/send", rateLimit(5), c.send);
 router.put("/invoices/:invoiceId/consent", rateLimit(), c.consent);
 router.get("/invoices/:invoiceId/deliveries/:deliveryId/pdf", c.pdf);
-const webhookRouter = express.Router();
-webhookRouter.get("/", c.verifyWebhook);
-webhookRouter.post("/", express.raw({ type: "application/json", limit: "256kb" }), c.webhook);
-module.exports = { router, webhookRouter };
+module.exports = { router };
