@@ -118,7 +118,7 @@ async function main() {
   for(let i=0;i<customerRows.length;i++){
     const r=customerRows[i];
     customers.push(await Customer.findOneAndUpdate({name:r[0]},{ $set:{
-      name:r[0],phone:"0000000000",email:"customer"+(i+1)+"@metrotech-demo.example.com",
+      name:r[0],phone:"0000000000",whatsappNumber:"",email:"customer"+(i+1)+"@metrotech-demo.example.com",
       address:r[1]+", Bengaluru (fictional demo address)",gstNumber:r[2]
     }},{upsert:true,new:true,runValidators:true}));
   }
@@ -167,6 +167,16 @@ async function main() {
     }},{upsert:true,new:true,runValidators:true}));
   }
 
+  // Supplier payments are debits in the cash/bank ledger.
+  const supplierLedger = [];
+  for (const p of purchases) {
+    for (const payment of (p.payments || [])) supplierLedger.push({
+      type: "DEBIT", amount: payment.amount, paymentMethod: payment.method,
+      source: "Purchase Payment", sourceId: p._id,
+      description: marker + " Supplier payment for " + p.billNumber,
+      createdAt: payment.paidAt, updatedAt: payment.paidAt
+    });
+  }
   // Invoice item rate and amount are GST-inclusive in this application.
   const invoiceSpecs=[
     [0,"2026-04-14",[8,9,25],[3,4,10],"PAID","upi"],
@@ -188,7 +198,7 @@ async function main() {
     [6,"2026-12-16",[1,4,12,29],[1,1,2,1],"PAID","card"],
     [10,"2026-12-22",[9,13,14,23],[10,2,1,1],"PENDING",null]
   ];
-  const sold=Array(30).fill(0), invoices=[], ledger=[];
+  const sold=Array(30).fill(0), invoices=[], ledger=supplierLedger.slice();
   for(let i=0;i<invoiceSpecs.length;i++){
     const s=invoiceSpecs[i],when=dt(s[1]+"T11:00:00Z"),customer=customers[s[0]];
     const items=s[2].map((idx,j)=>{
@@ -228,6 +238,7 @@ async function main() {
       items:[{product:products[s[1]]._id,productName:p[0],quantity:qty,rate,gstRate:p[3],amount:round(rate*qty)}],
       totalAmount:round(rate*qty),reason:marker+" "+s[4],createdAt:dt(s[3]+"T12:00:00Z")
     }},{upsert:true,new:true,runValidators:true});
+    ledger.push({type:"DEBIT",amount:round(rate*qty),paymentMethod:"cash",source:"Sales Return",description:marker+" Refund for "+invoices[s[0]].invoiceNumber,createdAt:dt(s[3]+"T12:00:00Z")});
   }
 
   const purchaseReturnIndex=4, purchaseReturnQty=1, returnedPurchase=round(productRows[purchaseReturnIndex][2]*.72);
@@ -236,6 +247,7 @@ async function main() {
     items:[{product:products[purchaseReturnIndex]._id,productName:productRows[purchaseReturnIndex][0],quantity:purchaseReturnQty,rate:returnedPurchase,gstRate:18,amount:returnedPurchase}],
     totalAmount:returnedPurchase,reason:marker+" One printer returned to supplier",createdAt:dt("2026-05-15T12:00:00Z")
   }},{upsert:true,new:true,runValidators:true});
+  ledger.push({type:"CREDIT",amount:returnedPurchase,paymentMethod:"credit",source:"Purchase Return",sourceId:purchases[1]._id,description:marker+" Supplier credit for purchase return",createdAt:dt("2026-05-15T12:00:00Z")});
 
   for(let i=0;i<30;i++){
     const stock=productRows[i][5]+purchased[i]-sold[i]+returnedSales[i]-(i===purchaseReturnIndex?purchaseReturnQty:0);
@@ -247,6 +259,7 @@ async function main() {
     customer:customers[0]._id,amount:8000,remainingAmount:3500,paymentMethod:"upi",
     reference:"MTS-ADV-001",notes:marker+" Customer advance",createdAt:dt("2026-07-05T10:00:00Z")
   }},{upsert:true,new:true,runValidators:true});
+  ledger.push({type:"CREDIT",amount:8000,paymentMethod:"upi",source:"Customer Advance",description:marker+" Customer advance received",createdAt:dt("2026-07-05T10:00:00Z")});
 
   const expenseRows=[
     ["Shop rent - April","Rent",18000,"bank","2026-04-05"],
