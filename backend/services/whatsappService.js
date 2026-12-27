@@ -10,7 +10,6 @@ function buildReminderText(values) {
         "Outstanding amount: " + outstanding + ".",
         "Due date: " + dueDate + ".",
         "If you have already paid, please ignore this message.",
-        "Reply STOP to opt out of future payment reminders.",
     ].join("\n");
 }
 async function sendTemplate({ ownerId, recipient, values }, { config = getWhatsAppConfig(), sendText = baileys.sendText } = {}) {
