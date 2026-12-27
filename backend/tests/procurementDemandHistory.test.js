@@ -145,6 +145,19 @@ test('service uses bounded aggregation options and never fetches invoices into a
     assert.equal(result.source.matchedItemCount, 3);
     assert.equal(result.products[0].productId, PRODUCT);
 });
+test('history service loads isolated demo fixtures separately from invoice aggregation', async () => {
+    const fixture = { product: PRODUCT, dateKey: '2026-11-01', quantitySold: 9 };
+    const service = createDemandHistoryService({
+        ProductModel: { find: () => query([product]) },
+        InvoiceModel: { aggregate: () => ({ option: async () => [{ invoiceScope: [{ count: 0 }], lineScope: [{ count: 0 }], history: [] }] }) },
+        DemoDemandModel: { find: q => { assert.deepEqual(q.product.$in.map(String), [PRODUCT]); return query([fixture]); } }
+    });
+    const result = await service.getHistory(range());
+    assert.equal(result.source.matchedInvoiceCount, 0);
+    assert.deepEqual(result.source.demoForecastFixtures, { included: true, recordCount: 1, isolatedFromFinancialRecords: true });
+    assert.equal(result.products[0].daily[0].quantitySold, 9);
+    assert.equal(result.products[0].dataQuality.demoFixturesIncluded, true);
+});
 test('source-volume caps reject requests rather than returning silently truncated data', async () => {
     for (const scope of [{ invoiceScope: [{ count: MAX_SOURCE_INVOICES + 1 }] }, { lineScope: [{ count: MAX_SOURCE_LINES + 1 }] }]) {
         const service = createDemandHistoryService({ ProductModel: { find: () => query([product]) }, InvoiceModel: { aggregate: () => ({ option: async () => [scope] }) } });
