@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const Purchase = require("../models/Purchase");
 const Product = require("../models/Product");
 const Supplier = require("../models/Supplier");
@@ -7,6 +8,15 @@ const ocrService = require("../services/ocrService");
 const matchingService = require("../services/matchingService");
 
 const VALID_PAYMENT_METHODS = ["cash", "upi", "bank", "card"];
+
+const generatePurchaseBillNumber = async () => {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const billNumber = `PUR-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+    const existing = await Purchase.exists({ billNumber });
+    if (!existing) return billNumber;
+  }
+  throw new Error("Unable to generate a unique purchase bill number. Please try again.");
+};
 
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -225,12 +235,6 @@ exports.createPurchase = async (req, res) => {
       });
     }
 
-    if (!billNumber || !billNumber.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Bill number is required",
-      });
-    }
 
     if (!purchaseDate) {
       return res.status(400).json({
@@ -401,7 +405,7 @@ exports.createPurchase = async (req, res) => {
     const purchase = await Purchase.create({
       createdBy: req.user.id,
       supplier,
-      billNumber: billNumber.trim(),
+      billNumber: billNumber?.trim().startsWith("PUR-") ? billNumber.trim() : await generatePurchaseBillNumber(),
       purchaseDate,
       items,
       additionalCharges: Array.isArray(additionalCharges)
@@ -442,7 +446,7 @@ exports.createPurchase = async (req, res) => {
         paymentMethod: payment.method,
         source: "Purchase Payment",
         sourceId: purchase._id,
-        description: `Payment for Purchase ${billNumber}`,
+        description: `Payment for Purchase ${purchase.billNumber}`,
       });
     }
 
@@ -569,12 +573,6 @@ exports.confirmOcrPurchase = async (req, res) => {
 
 
     // 1. Basic validation
-    if (!billNumber || !billNumber.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Bill / Invoice number is required",
-      });
-    }
 
     if (!purchaseDate) {
       return res.status(400).json({
@@ -897,7 +895,7 @@ exports.confirmOcrPurchase = async (req, res) => {
     const purchase = await Purchase.create({
       createdBy: req.user.id,
       supplier: finalSupplierId,
-      billNumber: billNumber.trim(),
+      billNumber: await generatePurchaseBillNumber(),
       purchaseDate,
       items: processedItems,
       additionalCharges: processedAdditionalCharges,
@@ -928,7 +926,7 @@ exports.confirmOcrPurchase = async (req, res) => {
         paymentMethod: payment.method,
         source: "Purchase Payment",
         sourceId: purchase._id,
-        description: `Payment for Purchase ${billNumber.trim()}`,
+        description: `Payment for Purchase ${purchase.billNumber}`,
       });
     }
 
