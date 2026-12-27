@@ -1061,3 +1061,11 @@ PHASE 12  Testing & Production    🔴 Pending
 - Added payment history showing payment date, method, reference and amount. Fully paid purchases no longer show the payment form.
 - Uses the existing authenticated `POST /api/purchases/:id/payment` endpoint; the backend continues to update the purchase balance/status and create the corresponding ledger debit.
 - No backend, database schema, migration or seed changes. Frontend lint/build and live payment verification are pending.
+
+
+## 2026-12-27 — Scroll to invalid required form fields
+- Added shared native form-validation handling in the authenticated app shell.
+- When a form submission is blocked by required/invalid browser-validated fields, the first invalid field receives focus, is smoothly scrolled into view, and is briefly highlighted.
+- Scrolling is confined to the nearest scrollable modal/panel when present, avoiding unnecessary background-page movement; regular page forms scroll the page.
+- Applies across pages and modal forms using native HTML constraint validation. Forms that use only custom JavaScript validation without marking/focusing invalid fields may need field-specific validation wiring.
+- Frontend-only change; no API, backend, database, migration, or seed changes. Frontend lint/build verification is pending.
