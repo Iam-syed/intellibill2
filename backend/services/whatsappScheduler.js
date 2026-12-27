@@ -12,6 +12,7 @@ function createScheduler(deps = {}) {
     const send = deps.attempt || attempt;
     const getConfig = deps.getConfig || getWhatsAppConfig;
     const recover = deps.reconcile || reconcile;
+    const getConnection = deps.getConnection || (deps.attempt ? async () => ({ connected: true }) : baileys.status);
     let running = false;
     async function tick(now = new Date()) {
         if (running)
@@ -27,7 +28,7 @@ function createScheduler(deps = {}) {
             for (const setting of settings) {
                 if (!weeklySlot(setting, now))
                     continue;
-                if (config.mode !== "dry-run" && !((await baileys.status(String(setting.user))).connected))
+                if (config.mode !== "dry-run" && !((await getConnection(String(setting.user))).connected))
                     continue;
                 if (!await db.User.exists({ _id: setting.user }))
                     continue;
