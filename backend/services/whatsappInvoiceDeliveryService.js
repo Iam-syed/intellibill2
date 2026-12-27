@@ -78,7 +78,7 @@ function createInvoiceDeliveryService(deps = {}) {
             const { invoice, consent } = await snapshot(job.workspaceId, job.invoice);
             const normalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
             const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
-            const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run", allowInvalidNumberSimulation: testSimulationOnly });
+            const reason = invoiceEligibility(invoice, consent, { dryRun: config.mode === "dry-run", allowTestSimulation: testSimulationOnly });
             if (reason)
                 throw new WhatsAppError(reason, reason.replaceAll("_", " "));
             const company = await db.Company.findOne().lean();
