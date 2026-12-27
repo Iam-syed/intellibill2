@@ -984,3 +984,15 @@ PHASE 12  Testing & Production    🔴 Pending
 - Added `npm run seed:procurement-forecast-demo`. It creates 25 weeks for 5 products, 16 weeks for 8 products and 5 weeks for 5 products, aligned to the default 180-day forecast range. It replaces only its own fixture records and does not alter invoices, GST, payments, stock, purchases, customers or ledger entries.
 - Added unit coverage for each forecast tier, missing-week handling, pre-sales gaps and isolated demo fixture handling.
 - Code and docs committed; local backend tests, frontend lint/build and execution of the dedicated demo seed remain pending.
+
+
+## 2026-12-27 — Predictive Procurement simplified to two methods
+
+- Replaced the former three-tier/fallback logic with exactly two forecasting methods: Ridge Regression for 25+ usable consecutive weeks and Weighted Moving Average for 8–24 weeks.
+- Products with fewer than 8 usable consecutive weeks now return `INSUFFICIENT_DATA`; no recent-average estimate or purchase recommendation is generated.
+- Removed Simple Moving Average as a competing validation baseline. Ridge Regression is independently evaluated on a chronological holdout, then refitted on all usable weeks for its forecast.
+- Kept Weighted Moving Average as the sole statistical forecasting method.
+- Updated Procurement UI method labels and KPI counts. Ridge Regression is displayed in green; Weighted Moving Average is displayed in blue.
+- Updated demo seed output, backend tests and procurement documentation. Existing 5-week demo fixtures now intentionally demonstrate the insufficient-data state.
+- No database migration or reseeding is required; existing isolated demo observations remain valid and untouched.
+- Local backend tests, frontend lint and production build must be run after pulling.
