@@ -18,6 +18,7 @@ exports.createSupplier = async (req, res) => {
     if (data.creditDays !== undefined && (!Number.isFinite(Number(data.creditDays)) || Number(data.creditDays) < 0)) {
       return res.status(400).json({ success: false, message: "Credit days must be a non-negative number." });
     }
+    data.createdBy = req.user.id;
     const supplier = await Supplier.create(data);
     return res.status(201).json({ success: true, supplier });
   } catch {

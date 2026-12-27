@@ -67,10 +67,15 @@ async function main() {
   console.log("Connected to", mongoose.connection.name);
 
   const ownershipResults = {};
-  for (const [name, Model] of [["Invoice", Invoice], ["Purchase", Purchase], ["Supplier", Supplier], ["Product", Product]]) {
-    const result = await Model.collection.updateMany({ user: { $exists: true } }, { $unset: { user: "" } });
+  for (const [name, Model] of [["Invoice", Invoice], ["Purchase", Purchase], ["Supplier", Supplier]]) {
+    const result = await Model.collection.updateMany(
+      { user: { $exists: true } },
+      [{ $set: { createdBy: { $ifNull: ["$createdBy", "$user"] } } }, { $unset: "user" }]
+    );
     ownershipResults[name] = result.modifiedCount || 0;
   }
+  const productResult = await Product.collection.updateMany({ user: { $exists: true } }, { $unset: { user: "" } });
+  ownershipResults.Product = productResult.modifiedCount || 0;
 
   const settingsMigrated = await consolidateSettings();
   const contactCustomers = await consolidateConsent(Contact);
@@ -81,7 +86,7 @@ async function main() {
   for (const Model of [Settings, Contact, InvoiceConsent, Reminder, Delivery]) await Model.syncIndexes();
 
   console.log("Shared-shop migration complete.");
-  console.log("Legacy business ownership fields removed:", ownershipResults);
+  console.log("Legacy ownership removed; creator attribution preserved where supported:", ownershipResults);
   console.log("WhatsApp settings consolidated:", settingsMigrated);
   console.log("Customer reminder consents consolidated:", contactCustomers);
   console.log("Invoice-delivery consents consolidated:", invoiceConsentCustomers);

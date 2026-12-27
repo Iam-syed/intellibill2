@@ -399,6 +399,7 @@ exports.createPurchase = async (req, res) => {
     // --------------------------------------------------
 
     const purchase = await Purchase.create({
+      createdBy: req.user.id,
       supplier,
       billNumber: billNumber.trim(),
       purchaseDate,
@@ -641,6 +642,7 @@ exports.confirmOcrPurchase = async (req, res) => {
         finalSupplierName = existingSupplier.name;
       } else {
         const createdSupplier = await Supplier.create({
+          createdBy: req.user.id,
           name: sName,
           phone:
             supplier.phone && supplier.phone.trim()
@@ -893,6 +895,7 @@ exports.confirmOcrPurchase = async (req, res) => {
 
     // 6. Create Purchase
     const purchase = await Purchase.create({
+      createdBy: req.user.id,
       supplier: finalSupplierId,
       billNumber: billNumber.trim(),
       purchaseDate,

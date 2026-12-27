@@ -79,6 +79,8 @@ const purchaseAdditionalChargeSchema = new mongoose.Schema({
 
 const purchaseSchema = new mongoose.Schema(
   {
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+
     supplier: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Supplier",

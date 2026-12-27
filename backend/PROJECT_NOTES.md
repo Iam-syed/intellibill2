@@ -205,8 +205,8 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 
 **Implemented**
 - IntelliBill is a single-shop, multi-user application. Authorized Admin, Manager, and Staff accounts share the same customers, suppliers, products, invoices, purchases, inventory, payments, reports, and ledgers.
-- Staff identity is used for authentication, role-based permissions, and audit attribution—not to partition business records.
-- New invoices, purchases, and suppliers are not assigned to the staff member who created them. Legacy ownership fields are removed by the shared-shop migration.
+- Staff identity is used for authentication and role-based permissions, not to partition business records. Invoice, purchase, and supplier `createdBy` fields retain creator attribution without restricting visibility.
+- New invoices, purchases, and suppliers are not assigned to the staff member who created them. Legacy `user` ownership fields are migrated to `createdBy` where supported, then removed by the shared-shop migration.
 - WhatsApp connection, settings, customer consent, reminder history, and invoice-PDF delivery use one reserved shop workspace identifier, not a staff account ID.
 - The shared-shop migration consolidates old per-user WhatsApp data. A later opt-out is preserved over an earlier opt-in.
 

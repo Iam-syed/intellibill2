@@ -515,6 +515,7 @@ exports.createInvoice = async (req, res) => {
     // ------------------------------------------------
 
     const invoice = await Invoice.create({
+      createdBy: req.user.id,
       invoiceNumber,
 
       customer: customer?._id,
