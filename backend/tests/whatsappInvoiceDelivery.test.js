@@ -18,7 +18,7 @@ function matches(row, q) { return Object.entries(q).every(([k, v]) => { if (k ==
         return (row[k] !== undefined) === v.$exists;
 } return String(row[k]) === String(v); }); }
 function harness(options = {}) {
-    const invoice = { _id: ID, user: USER, invoiceNumber: 'INV-TEST', grandTotal: 118, paidAmount: 118, balanceAmount: 0, paymentStatus: 'PAID', status: 'ISSUED', updatedAt: new Date('2026-11-29T10:00:00Z'), customer: { _id: CUSTOMER, name: 'Test customer', whatsappNumber: '9876543210' } };
+    const invoice = { _id: ID, invoiceNumber: 'INV-TEST', grandTotal: 118, paidAmount: 118, balanceAmount: 0, paymentStatus: 'PAID', status: 'ISSUED', updatedAt: new Date('2026-11-29T10:00:00Z'), customer: { _id: CUSTOMER, name: 'Test customer', whatsappNumber: '9876543210' } };
     const consent = { optedIn: true, recipient: '919876543210' };
     const records = [];
     let sends = 0, renders = 0;
@@ -29,7 +29,7 @@ function harness(options = {}) {
             for (const key of Object.keys(u.$unset || {}))
                 delete row[key];
         } } };
-    const service = createInvoiceDeliveryService({ Delivery, Invoice: { findOne(q) { assert.equal(String(q._id), ID); return query(String(q.user) === USER ? invoice : null); } }, Consent: { findOne: () => query(consent) }, Company: { findOne: () => query({ companyName: 'Test business' }) }, User: { exists: async () => true }, getConfig: () => options.config || CONFIG,
+    const service = createInvoiceDeliveryService({ Delivery, Invoice: { findOne(q) { assert.equal(String(q._id), ID); return query(q._id === ID ? invoice : null); } }, Consent: { findOne: () => query(consent) }, Company: { findOne: () => query({ companyName: 'Test business' }) }, User: { exists: async () => true }, getConfig: () => options.config || CONFIG,
         render: async (saved, settings) => { renders++; assert.equal(saved.invoiceNumber, 'INV-TEST'); assert.equal(settings.companyName, 'Test business'); if (options.renderError)
             throw Error('Render failed'); return { pdf: PDF, filename: 'Invoice-INV-TEST.pdf' }; }, transport: async (payload) => { sends++; if (options.onTransport)
             await options.onTransport(payload); await payload.beforeSend(); if (options.error)
@@ -207,7 +207,7 @@ test('existing GST renderer generates real PDF bytes server-side', async () => {
     assert.ok(result.pdf.toString('latin1').includes('PDF TEST SELLER'));
 });
 function webhookHarness() {
-    const jobs = [{ _id: ID, user: USER, mode: 'test', recipient: '919876543210', phoneNumberId: '123', businessAccountId: '456', status: 'queued', outcome: 'accepted', dispatchStartedAt: new Date(), messageId: 'wamid.INVOICE_MOCK' }], events = [], stops = [];
+    const jobs = [{ _id: ID, workspaceId: USER, mode: 'test', recipient: '919876543210', phoneNumberId: '123', businessAccountId: '456', status: 'queued', outcome: 'accepted', dispatchStartedAt: new Date(), messageId: 'wamid.INVOICE_MOCK' }], events = [], stops = [];
     const Delivery = { findOne: q => query(jobs.find(j => matches(j, q))), exists: async (q) => jobs.some(j => matches(j, q)), async updateOne(q, u) { const row = jobs.find(j => matches(j, q)); if (row) {
             Object.assign(row, u.$set);
             for (const key of Object.keys(u.$unset || {}))
@@ -261,7 +261,7 @@ test('signed STOP processing revokes only the configured invoice-consent owner',
     p.entry[0].changes[0].value.messages = [{ from: '919876543210', timestamp: '1795950000', text: { body: 'STOP' } }];
     await h.service.handle(p, CONFIG);
     assert.equal(h.stops.length, 1);
-    assert.equal(h.stops[0].q.user, USER);
+    assert.equal(h.stops[0].q.workspaceId, USER);
     assert.equal(h.stops[0].u.$set.optedIn, false);
 });
 test('invoice routes require JWT and a still-existing user', () => {

@@ -11,8 +11,8 @@ const USER = '507f1f77bcf86cd799439011', OTHER = '507f1f77bcf86cd799439012', ID 
 const NOW = new Date('2026-11-28T04:30:00Z'); // Saturday 10:00 IST
 const config = { mode: 'test', sendingEnabled: true, ownerId: USER, phoneNumberId: '123', businessAccountId: '456', apiVersion: 'v27.0', accessToken: 'TEST_ONLY_NOT_A_REAL_TOKEN', templateName: 'payment_reminder', templateLanguage: 'en', testRecipients: ['919876543210'] };
 const customer = { _id: CUSTOMER, name: 'Test customer', whatsappNumber: '+91 98765 43210' };
-const invoice = () => ({ _id: ID, user: USER, customer: { ...customer }, invoiceNumber: '1/2026-27', balanceAmount: 500, paymentStatus: 'PARTIAL', status: 'ISSUED', dueDate: '2026-12-01' });
-const contact = () => ({ user: USER, customer: CUSTOMER, recipient: '919876543210', optedIn: true, consentAt: NOW });
+const invoice = () => ({ _id: ID, customer: { ...customer }, invoiceNumber: '1/2026-27', balanceAmount: 500, paymentStatus: 'PARTIAL', status: 'ISSUED', dueDate: '2026-12-01' });
+const contact = () => ({ workspaceId: USER, customer: CUSTOMER, recipient: '919876543210', optedIn: true, consentAt: NOW });
 const settings = () => ({ ...DEFAULT_SETTINGS, businessName: 'IntelliBill Demo', weeklyEnabled: true });
 function query(value) { return { populate() { return this; }, select() { return this; }, sort() { return this; }, skip() { return this; }, limit() { return this; }, lean() { return this; }, then(resolve, reject) { return Promise.resolve(value).then(resolve, reject); } }; }
 function matches(row, q) {
@@ -31,9 +31,9 @@ function matches(row, q) {
 function harness(options = {}) {
     let current = invoice(), currentContact = contact(), currentSettings = settings(), reads = 0, sends = 0, lastPayload = null;
     const records = [];
-    const Invoice = { findOne(q) { assert.deepEqual(Object.keys(q).sort(), ['_id', 'user']); reads++; if (options.payBeforeDispatch && reads > 1)
-            current.balanceAmount = 0; return query(q.user === current.user && q._id === current._id ? current : null); } };
-    const Contact = { findOne(q) { assert.equal(q.user, USER); return query(currentContact); } };
+    const Invoice = { findOne(q) { assert.deepEqual(Object.keys(q).sort(), ['_id']); reads++; if (options.payBeforeDispatch && reads > 1)
+            current.balanceAmount = 0; return query(q._id === current._id ? current : null); } };
+    const Contact = { findOne(q) { assert.equal(q.workspaceId, USER); return query(currentContact); } };
     const Settings = { findOne(q) { assert.equal(q.user, USER); return query(currentSettings); } };
     const Reminder = { async create(data) { if (data.dedupeKey && records.some(r => r.dedupeKey === data.dedupeKey))
             throw Object.assign(new Error('duplicate'), { code: 11000 }); const record = { ...data, _id: String(records.length + 1).padStart(24, '0'), save: async () => { } }; records.push(record); return record; }, async updateOne(q, update) { const row = records.find(r => matches(r, q)); if (row)
@@ -155,13 +155,7 @@ test('opt-out and missing number block actual reminder service', async () => {
     assert.equal((await h.service.attempt(USER, ID)).code, 'INVALID_WHATSAPP_NUMBER');
     assert.equal(h.sends, 0);
 });
-test('ownership isolation rejects another user before creating history or sending', async () => {
-    const h = harness();
-    await assert.rejects(() => h.service.attempt(OTHER, ID), e => e.code === 'NOT_FOUND');
-    assert.equal(h.sends, 0);
-    assert.equal(h.records.length, 0);
-});
-test('dispatch selects the authenticated owner session rather than a global Meta account', async () => {
+test('shared invoice lookup does not depend on which staff member created it', async () => {\n    const h = harness();\n    const result = await h.service.attempt(USER, ID);\n    assert.equal(result.ok, true);\n    assert.equal(h.sends, 1);\n});\ntest('dispatch uses the shared shop workspace session for every staff member', async () => {
     const h = harness({ config: { ...config, ownerId: OTHER } });
     const result = await h.service.attempt(USER, ID);
     assert.equal(result.ok, true);
@@ -285,7 +279,7 @@ test('customer STOP revokes only configured owner and consent older than event',
     p.entry[0].changes[0].value.messages = [{ from: '919876543210', timestamp: '1795840200', text: { body: 'STOP' } }];
     await h.service.handle(p, config);
     assert.equal(h.stops.length, 1);
-    assert.equal(h.stops[0].q.user, USER);
+    assert.equal(h.stops[0].q.workspaceId, USER);
     assert.equal(h.stops[0].u.$set.optedIn, false);
     assert.ok(h.stops[0].q.$or);
 });
@@ -333,13 +327,13 @@ test('rate limiter bounds manual sends per authenticated account', () => {
 test('schema defines database-enforced unique claims and consent ownership', () => {
     const R = require('../models/WhatsAppReminder'), C = require('../models/WhatsAppContact');
     assert.ok(R.schema.indexes().some(([keys, options]) => keys.dedupeKey === 1 && options.unique));
-    assert.ok(C.schema.indexes().some(([keys, options]) => keys.user === 1 && keys.customer === 1 && options.unique));
+    assert.ok(C.schema.indexes().some(([keys, options]) => keys.workspaceId === 1 && keys.customer === 1 && options.unique));
 });
 test('scheduler respects global disable and enabled weekly slot', async () => {
     let sends = 0, scans = 0;
-    const setting = { ...settings(), user: USER };
+    const setting = { ...settings(), workspaceId: USER };
     const inv = invoice();
-    const deps = { Settings: { find: async () => { scans++; return [setting]; } }, User: { exists: async () => true }, Invoice: { find: () => ({ sort() { return this; }, cursor() { return { async *[Symbol.asyncIterator]() { yield inv; }, close: async () => { } }; } }) }, Reminder: { exists: async () => false }, reconcile: async () => { }, attempt: async (user, id, source) => { assert.equal(user, USER); assert.equal(id, ID); assert.equal(source, 'weekly'); sends++; return { reminder: {} }; }, getConfig: () => ({ ...config, schedulerEnabled: false }) };
+    const deps = { Settings: { find: async () => { scans++; return [setting]; } }, Invoice: { find: () => ({ sort() { return this; }, cursor() { return { async *[Symbol.asyncIterator]() { yield inv; }, close: async () => { } }; } }) }, Reminder: { exists: async () => false }, reconcile: async () => { }, attempt: async (user, id, source) => { assert.equal(user, USER); assert.equal(id, ID); assert.equal(source, 'weekly'); sends++; return { reminder: {} }; }, getConfig: () => ({ ...config, schedulerEnabled: false }) };
     await createScheduler(deps).tick(NOW);
     assert.equal(scans, 0);
     deps.getConfig = () => ({ ...config, schedulerEnabled: true });
@@ -371,7 +365,7 @@ test('invalid settings and malformed invoice IDs fail before database writes', a
 });
 test('consent endpoint rejects customer outside owned invoices', async (t) => {
     const Invoice = require('../models/Invoice');
-    t.mock.method(Invoice, 'findOne', q => { assert.equal(q.user, USER); assert.equal(q.customer, CUSTOMER); return query(null); });
+    t.mock.method(Invoice, 'findOne', q => { assert.equal(q.workspaceId, USER); assert.equal(q.customer, CUSTOMER); return query(null); });
     const c = require('../controllers/whatsappController');
     let code;
     await c.consent({ params: { customerId: CUSTOMER }, user: { id: USER }, body: { optedIn: true, consentSource: 'Test' } }, { status(n) { code = n; return this; }, json() { } });
