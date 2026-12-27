@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
     forecastProducts, fitRidge, metrics, MIN_TRAINING_WEEKS,
-    MIN_STATISTICAL_WEEKS, MIN_SIMPLE_WEEKS
+    MIN_STATISTICAL_WEEKS, MIN_SIMPLE_WEEKS, buildWeeklySeries
 } = require("../procurement/forecastService");
 
 function productWithSeries(weekCount = 30) {
@@ -68,6 +68,20 @@ test("fewer than three usable weeks remain insufficient", () => {
     assert.equal(result.confidence, "INSUFFICIENT");
 });
 
+test("weeks before the first recorded sale are ignored without filling them with zero", () => {
+    const product = productWithSeries(16);
+    const leading = [];
+    for (let index = 0; index < 9 * 7; index++) {
+        const date = new Date(Date.UTC(2025, 10, 3 + index)).toISOString().slice(0, 10);
+        leading.push({ date, quantitySold: null, observation: "missing" });
+    }
+    product.daily = [...leading, ...product.daily];
+    const weeks = buildWeeklySeries(product.daily);
+    assert.equal(weeks.length, 16);
+    const result = forecastProducts([product], 7).products[0];
+    assert.equal(result.status, "FORECAST_READY");
+    assert.equal(result.selectedMethod, "WEIGHTED_MOVING_AVERAGE");
+});
 test("a week with no recorded sales is not zero-filled or bridged", () => {
     const product = productWithSeries(30);
     for (let index = 7 * 10; index < 7 * 11; index++) {
