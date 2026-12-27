@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   FileText,
   Package,
@@ -128,6 +129,7 @@ function statusClass(status?: string) {
 }
 
 export default function PurchasesPage() {
+  const searchParams = useSearchParams();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -297,18 +299,20 @@ export default function PurchasesPage() {
   }, [fetchData]);
 
   useEffect(() => {
+    if (searchParams.get("create") !== "1") return;
+
+    resetForm();
+    setShowForm(true);
+
+    // Remove the one-time command after opening the modal.
     const params = new URLSearchParams(window.location.search);
-    if (params.get("create") === "1") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setShowForm(true);
-      params.delete("create");
-      const query = params.toString();
-      const nextUrl = query
-        ? `${window.location.pathname}?${query}`
-        : window.location.pathname;
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
-  }, []);
+    params.delete("create");
+    const query = params.toString();
+    const nextUrl = query
+      ? `${window.location.pathname}?${query}`
+      : window.location.pathname;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }, [searchParams]);
 
   // =====================================================
   // SELECTED SUPPLIER
