@@ -5,7 +5,7 @@ const WhatsAppContact = require("../models/WhatsAppContact");
 const WhatsAppInvoiceConsent = require("../models/WhatsAppInvoiceConsent");
 const { normalizeIndianNumber } = require("../utils/whatsapp");
 
-const FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumber"];
+const FIELDS = ["name", "phone", "whatsappNumber", "email", "address", "gstNumber", "isActive"];
 const pickFields = body => Object.fromEntries(FIELDS.filter(key => Object.prototype.hasOwnProperty.call(body || {}, key)).map(key => [key, body[key]]));
 const validId = id => mongoose.isValidObjectId(id);
 
@@ -172,9 +172,10 @@ exports.updateCustomer = async (req, res) => {
 exports.deleteCustomer = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid customer ID" });
   try {
-    const customer = await Customer.findByIdAndDelete(req.params.id);
+    const customer = await Customer.findByIdAndUpdate(req.params.id, { $set: { isActive: false } }, { new: true });
     if (!customer) return res.status(404).json({ success: false, message: "Customer not found" });
-    return res.json({ success: true, message: "Customer deleted successfully" });
+    await syncWhatsAppConsent(req.user.id, customer, false);
+    return res.json({ success: true, customer, message: "Customer deactivated. Existing invoice and payment history has been preserved." });
   } catch {
     return res.status(500).json({ success: false, message: "Could not delete customer" });
   }
