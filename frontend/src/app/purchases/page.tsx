@@ -296,6 +296,19 @@ export default function PurchasesPage() {
     fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("create") === "1") {
+      setShowForm(true);
+      params.delete("create");
+      const query = params.toString();
+      const nextUrl = query
+        ? `${window.location.pathname}?${query}`
+        : window.location.pathname;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, []);
+
   // =====================================================
   // SELECTED SUPPLIER
   // =====================================================
