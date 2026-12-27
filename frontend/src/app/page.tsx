@@ -24,6 +24,9 @@ type Invoice = {
   totalAmount?: number;
   grandTotal?: number;
   status?: string;
+  paymentStatus?: string;
+  paidAmount?: number;
+  balanceAmount?: number;
   createdAt?: string;
 };
 
@@ -845,16 +848,17 @@ export default function DashboardPage() {
                             0
                         );
 
-                      const status =
-                        String(
-                          invoice.status ||
-                            "Pending"
-                        ).toLowerCase();
-
-                      const paid =
-                        status === "paid" ||
-                        status ===
-                          "completed";
+                      const invoiceState = String(invoice.status || "").toUpperCase();
+                      const paymentState = String(invoice.paymentStatus || "").toUpperCase();
+                      const isCancelled = invoiceState === "CANCELLED";
+                      const statusLabel = isCancelled
+                        ? "Cancelled"
+                        : paymentState === "PAID"
+                          ? "Paid"
+                          : paymentState === "PARTIAL"
+                            ? "Partially paid"
+                            : "Pending";
+                      const statusTone = paymentState === "PAID" && !isCancelled ? "paid" : "pending";
 
                       return (
                         <tr
@@ -874,15 +878,8 @@ export default function DashboardPage() {
 
                           <td>
                             <span
-                              className={`ib-status ${
-                                paid
-                                  ? "paid"
-                                  : "pending"
-                              }`}
-                            >
-                              {paid
-                                ? "Paid"
-                                : "Pending"}
+                              className={`ib-status ${statusTone}`}>
+                              {statusLabel}
                             </span>
                           </td>
 
