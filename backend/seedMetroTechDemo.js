@@ -267,7 +267,7 @@ async function main() {
   }
 
   // Replace only this script's own ledger rows; never clear unrelated ledger data.
-  await Ledger.deleteMany({description:{ $regex:"^\\\\[METROTECH-DEMO\\\\]" }});
+  await Ledger.deleteMany({description:{ $regex:"^\\[METROTECH-DEMO\\]" }});
   for(const e of expenses)ledger.push({type:"DEBIT",amount:e.amount,paymentMethod:e.paymentMethod,source:"EXPENSE",sourceId:e._id,description:marker+" Expense payment: "+e.title,createdAt:e.createdAt,updatedAt:e.updatedAt});
   if(ledger.length)await Ledger.insertMany(ledger);
 
