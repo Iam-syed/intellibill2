@@ -2,7 +2,6 @@ const MIN_TRAINING_WEEKS = 25;
 const FEATURE_WINDOW = 8;
 const HOLDOUT_FRACTION = 0.2;
 const RIDGE_LAMBDA = 0.15;
-const DAY_MS = 86400000;
 
 function mean(values) {
     return values.reduce((sum, value) => sum + value, 0) / values.length;
