@@ -77,9 +77,9 @@ exports.updateSupplier = async (req, res) => {
 exports.deleteSupplier = async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid supplier ID" });
   try {
-    const supplier = await Supplier.findOneAndDelete({ _id: req.params.id, ...supplierScope(req.user.id) });
+    const supplier = await Supplier.findOneAndUpdate({ _id: req.params.id, ...supplierScope(req.user.id) }, { $set: { isActive: false } }, { new: true });
     if (!supplier) return res.status(404).json({ success: false, message: "Supplier not found" });
-    return res.json({ success: true, message: "Supplier deleted successfully" });
+    return res.json({ success: true, supplier, message: "Supplier deactivated. Existing purchase and payment history has been preserved." });
   } catch {
     return res.status(500).json({ success: false, message: "Could not delete supplier" });
   }
