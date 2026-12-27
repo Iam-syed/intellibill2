@@ -203,4 +203,4 @@ function forecastProducts(products, horizon = 30) {
     };
 }
 
-module.exports = { forecastProducts, forecastOneProduct, fitRidge, metrics, buildWeeklySeries, MIN_TRAINING_WEEKS, DAY_MS };
+module.exports = { forecastProducts, forecastOneProduct, fitRidge, metrics, buildWeeklySeries, MIN_TRAINING_WEEKS };
