@@ -33,7 +33,14 @@ exports.details = safe(async (req, res) => {
 });
 exports.send = safe(async (req, res) => {
     const result = await service.enqueue(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
-    res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message: result.queued ? "Invoice PDF delivery queued. Dry runs do not send a WhatsApp message." : result.code });
+    const config = getInvoiceDeliveryConfig();
+    const normalizedRecipient = normalizeIndianNumber(result.delivery?.recipient || "");
+    const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
+    const message = !result.queued ? result.code
+        : config.mode === "dry-run" ? "Invoice PDF dry run queued. No WhatsApp message will be sent."
+        : testSimulationOnly ? "Invoice PDF test simulation queued. This recipient will not receive a WhatsApp message."
+        : "Invoice PDF delivery queued for an approved test recipient.";
+    res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message });
 });
 exports.consent = safe(async (req, res) => {
     const { invoice } = await service.snapshot(SHOP_WORKSPACE_ID, req.params.invoiceId);
