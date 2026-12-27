@@ -76,6 +76,7 @@ exports.createCustomer = async (req, res) => {
     }
     const customer = await Customer.create(data);
     if (hasConsentSetting) await syncWhatsAppConsent(req.user.id, customer, optedIn);
+    else if (changes.isActive === false) await syncWhatsAppConsent(req.user.id, customer, false);
     return res.status(201).json({
       success: true,
       customer: { ...customer.toObject(), whatsappRemindersOptIn: optedIn },
