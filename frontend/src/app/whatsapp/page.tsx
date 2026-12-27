@@ -223,10 +223,16 @@ export default function WhatsAppPage() {
                 const optedIn = invoice.consent?.optedIn && invoice.consent.numberMatches && !invoice.consent.optedOutAt;
                 return <tr key={invoice._id}><td><strong>{invoice.invoiceNumber}</strong><span>{invoice.customer?.name || invoice.customerName || "Walk-in"}</span></td>
           <td><strong>{currency(invoice.balanceAmount)}</strong><span>{date(invoice.dueDate)}</span></td>
-          <td><span>{invoice.customer?.whatsappNumber || "No WhatsApp number"}</span>{customerId && (optedIn ? <div><small>Consent recorded: {invoice.consent?.consentSource}</small><button className={styles.subtle} disabled={!!busy} onClick={() => void consent(invoice, false)}>Record opt-out</button></div> : <div className={styles.consent}>
-            <label className={styles.checkbox}><input type="checkbox" checked={!!consentConfirmed[customerId]} onChange={e => setConsentConfirmed({ ...consentConfirmed, [customerId]: e.target.checked })}/> Customer explicitly agreed to payment reminders</label>
-            <input aria-label={`Consent source for ${invoice.customer?.name}`} maxLength={300} placeholder="Consent source and date" value={consentSources[customerId] || ""} onChange={e => setConsentSources({ ...consentSources, [customerId]: e.target.value })}/>
-            <button className={styles.subtle} disabled={!!busy || !invoice.customer?.whatsappNumber} onClick={() => void consent(invoice, true)}>Record consent</button></div>)}</td>
+          <td><span>{invoice.customer?.whatsappNumber || "No WhatsApp number"}</span>{customerId && <div className={styles.consent}>
+            <label className={styles.checkbox}><input type="checkbox" checked={!!optedIn || !!consentConfirmed[customerId]} disabled={!!busy || !invoice.customer?.whatsappNumber} onChange={e => {
+              if (optedIn && !e.target.checked) void consent(invoice, false);
+              else setConsentConfirmed(current => ({ ...current, [customerId]: e.target.checked }));
+            }}/> Customer has agreed to receive WhatsApp payment reminders</label>
+            {optedIn ? <small>Consent recorded: {invoice.consent?.consentSource} · Uncheck to record opt-out</small> : <>
+              <input aria-label={`Consent source for ${invoice.customer?.name}`} maxLength={300} placeholder="Consent source and date" value={consentSources[customerId] || ""} onChange={e => setConsentSources({ ...consentSources, [customerId]: e.target.value })}/>
+              <button className={styles.subtle} disabled={!!busy || !invoice.customer?.whatsappNumber || !consentConfirmed[customerId] || !consentSources[customerId]?.trim()} onClick={() => void consent(invoice, true)}>Save consent</button>
+            </>}
+          </div>}</td>
           <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && (!connection?.connected || !connection?.sendingEnabled || !connection.assignedToAccount))} onClick={() => {
                         if (!dryRun && !window.confirm(`Send a real ${connection?.mode} WhatsApp reminder to ${invoice.customer?.whatsappNumber}?`))
                             return;
