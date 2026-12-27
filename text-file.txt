@@ -62,7 +62,7 @@ The purchase module records goods purchased from suppliers. The user can select 
 
 Purchase records are important because incoming stock should be reflected in inventory. Supplier payment records also help track how much has been paid and how much remains outstanding.
 
-The purchase workflow also includes bill scanning/review support. Scanned information should be checked and corrected by the user before saving, because OCR can make mistakes.
+The purchase workflow also includes bill scanning and review support. OCR processing handles multiple tax-rate rows by accumulating relevant CGST, SGST or IGST amounts, and supports discounted invoice lines where the line amount may differ from quantity multiplied by rate. Extracted information must still be checked and corrected by the user before saving, because OCR can make mistakes.
 
 D. Inventory and products
 
@@ -100,13 +100,13 @@ Explain this as an implemented integration that still requires live pairing and 
 
 I. Predictive procurement and demand forecasting
 
-The predictive procurement module analyses historical sales quantities recorded in invoices. It groups the recorded sales into weekly buckets and trains a separate Ridge Regression model for each eligible product. It also calculates a four-week moving-average baseline.
+The predictive procurement module analyses historical sales quantities recorded in invoices. It groups the recorded sales into weekly buckets and trains a separate Ridge Regression model for each eligible product. It also calculates a Weighted Moving Average (WMA) for shorter history.
 
-The model is evaluated using a chronological holdout: earlier weeks are used for training and later weeks are used to check prediction accuracy. We compare the model and baseline using Mean Absolute Error (MAE) and Weighted Absolute Percentage Error (WAPE). The application selects Ridge Regression only when it performs better than the baseline on the validation period.
+Ridge Regression is evaluated using a chronological holdout: earlier weeks are used for training and later weeks for validation. WAPE is used to evaluate the Ridge model. For shorter histories, the application uses WMA rather than claiming a validated Ridge forecast.
 
 The module converts the selected demand forecast into a suggested replenishment quantity using the product's current stock and existing reorder level. It does not automatically create a purchase order or change stock.
 
-Be transparent about the current limitations: model fitting happens when a forecast is requested, not through a scheduled training pipeline; at least 25 consecutive weekly buckets with recorded sales are required; weeks without recorded sales are not filled with zero; stockout history, supplier lead times and incoming purchase orders are not yet included. Treat the output as a recommendation for review, not a guaranteed prediction.
+Be transparent about the current limitations: model fitting happens when a forecast is requested, not through a scheduled training pipeline; at least 8 consecutive usable weekly buckets are required; Ridge Regression is used for 25 or more weeks, WMA for 8–24 weeks, and fewer than 8 weeks produce no forecast; weeks without recorded sales are not filled with zero; stockout history, supplier lead times and incoming purchase orders are not yet included. Treat the output as a recommendation for review, not a guaranteed prediction.
 
 4. TECHNOLOGY STACK – WHAT EACH TECHNOLOGY DOES
 ------------------------------------------------
@@ -435,13 +435,13 @@ Answer: The connection needs to be restored through the supported pairing/sessio
 TESTING, LIMITATIONS AND FUTURE SCOPE
 
 Q41. How do you test the application?
-Answer: The project includes automated backend and frontend tests. Important workflows should also be tested manually, including login, invoice creation, purchase creation, stock changes, payment recording, report calculations and WhatsApp connection/delivery.
+Answer: The repository includes automated tests for selected backend and frontend behavior, but this does not mean every workflow has complete end-to-end coverage. Important workflows should also be tested manually, including login, invoice creation, purchase creation, stock changes, payment recording, report calculations, OCR review and WhatsApp connection/delivery. State which tests you actually ran and their results.
 
 Q42. What are the current limitations?
 Answer: OCR can require manual correction; WhatsApp live connectivity needs environment-specific testing; GST reports need verification before statutory filing; and production deployment requires additional monitoring, security review and integration testing.
 
 Q43. What improvements can be added in future?
-Answer: Possible improvements include deeper analytics, more export formats, stronger audit trails, role-based permissions, more automated reconciliation, additional integrations, improved OCR validation and production-grade monitoring.
+Answer: Possible improvements include deeper analytics, more export formats, stronger audit trails, more automated reconciliation, additional integrations, improved OCR validation and production-grade monitoring.
 
 Q44. Why did you choose a web application?
 Answer: A web application can be accessed through a browser on supported devices without requiring a separate native installation for each platform. It also allows the frontend and backend to be updated centrally.
