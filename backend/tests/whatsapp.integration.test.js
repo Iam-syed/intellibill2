@@ -24,7 +24,7 @@ test('isolated MongoDB: shared workspace visibility, unique dispatch claims, con
         const config = { mode: 'test', sendingEnabled: true, ownerId: SHOP_WORKSPACE_ID, phoneNumberId: '123', businessAccountId: '456', templateName: 'test_template', templateLanguage: 'en', testRecipients: ['919876543210'] };
         let calls = 0;
         const service = createReminderService({ getConfig: () => config, now: () => now, sendTemplate: async () => { calls++; return { simulated: false, messageId: 'wamid.LOCAL_DATABASE_TEST_ONLY' }; } });
-        const result = await Promise.all([service.attempt(SHOP_WORKSPACE_ID, String(invoice._id)), service.attempt(String(user._id), String(invoice._id), 'weekly')]);
+        const result = await Promise.all([service.attempt(SHOP_WORKSPACE_ID, String(invoice._id)), service.attempt(SHOP_WORKSPACE_ID, String(invoice._id), 'weekly')]);
         assert.equal(calls, 1);
         assert.equal(result.filter(r => r.ok).length, 1);
         assert.ok(result.some(r => r.code === 'DUPLICATE_REMINDER'));
@@ -44,12 +44,12 @@ test('isolated MongoDB: shared workspace visibility, unique dispatch claims, con
         await webhooks.handle(payload, config);
         assert.equal((await Reminder.findById(saved._id)).status, 'read');
         await Invoice.updateOne({ _id: invoice._id }, { $set: { balanceAmount: 0, paymentStatus: 'PAID' } });
-        const paid = await service.attempt(String(user._id), String(invoice._id));
+        const paid = await service.attempt(SHOP_WORKSPACE_ID, String(invoice._id));
         assert.equal(paid.code, 'INVOICE_PAID');
         assert.equal(calls, 1);
         await Invoice.updateOne({ _id: invoice._id }, { $set: { balanceAmount: 100, paymentStatus: 'PARTIAL' } });
         await Contact.updateOne({ workspaceId: new mongoose.Types.ObjectId(SHOP_WORKSPACE_ID), customer: customer._id }, { $set: { optedIn: false, optedOutAt: now } });
-        const optedOut = await service.attempt(String(user._id), String(invoice._id));
+        const optedOut = await service.attempt(SHOP_WORKSPACE_ID, String(invoice._id));
         assert.equal(optedOut.code, 'CONSENT_REQUIRED');
         assert.equal(calls, 1);
         const doc = await Reminder.findOne({ outcome: 'accepted' }).lean();

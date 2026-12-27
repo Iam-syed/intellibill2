@@ -21,7 +21,7 @@ test('isolated MongoDB/HTTP: automatic PDF queue, private attachment, manual ded
         envBefore.WHATSAPP_OWNER_ID = process.env.WHATSAPP_OWNER_ID;
         process.env.WHATSAPP_OWNER_ID = String(user._id);
         const customer = await Customer.create({ name: 'PDF Buyer', phone: '9876543210', whatsappNumber: '9876543210', gstNumber: '29AAAAA0000A1Z5' });
-        const product = await Product.create({ name: 'Soap', category: 'Test', price: 30, stock: 5, gstRate: 5, user: user._id });
+        const product = await Product.create({ name: 'Soap', category: 'Test', price: 30, stock: 5, gstRate: 5, });
         await Company.create({ companyName: 'PDF Test Business', currentInvoiceNumber: 1, financialYear: '2026-27' });
         await Consent.create({ workspaceId: new mongoose.Types.ObjectId(SHOP_WORKSPACE_ID), customer: customer._id, recipient: '919876543210', optedIn: true, consentAt: new Date(), consentSource: 'INTEGRATION FIXTURE ONLY' });
         const express = require('express'), jwt = require('jsonwebtoken'), crypto = require('node:crypto');
@@ -80,7 +80,7 @@ test('isolated MongoDB/HTTP: automatic PDF queue, private attachment, manual ded
         assert.equal(verification.status, 200);
         assert.equal(await verification.text(), '4321');
         const raceInvoice = await Invoice.create({ invoiceNumber: 'RACE-INVOICE', customer: customer._id, items: [{ product: product._id, productName: 'Soap', quantity: 1, rate: 30, gstRate: 5, amount: 30 }], taxableAmount: 28.57, totalTax: 1.43, grandTotal: 30, balanceAmount: 0, paymentStatus: 'PAID' });
-        const race = await Promise.all([require('../services/whatsappInvoiceDeliveryService').enqueue(SHOP_WORKSPACE_ID, String(raceInvoice._id), 'automatic'), require('../services/whatsappInvoiceDeliveryService').enqueue(String(user._id), String(raceInvoice._id), 'manual')]);
+        const race = await Promise.all([require('../services/whatsappInvoiceDeliveryService').enqueue(SHOP_WORKSPACE_ID, String(raceInvoice._id), 'automatic'), require('../services/whatsappInvoiceDeliveryService').enqueue(SHOP_WORKSPACE_ID, String(raceInvoice._id), 'manual')]);
         assert.equal(race.filter(result => result.queued).length, 1);
         assert.equal(race.find(result => !result.queued).code, 'DUPLICATE_DELIVERY');
         const optout = await fetch(`${path}/consent`, { method: 'PUT', headers, body: JSON.stringify({ optedIn: false }) });

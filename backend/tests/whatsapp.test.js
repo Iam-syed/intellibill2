@@ -34,7 +34,7 @@ function harness(options = {}) {
     const Invoice = { findOne(q) { assert.deepEqual(Object.keys(q).sort(), ['_id']); reads++; if (options.payBeforeDispatch && reads > 1)
             current.balanceAmount = 0; return query(q._id === current._id ? current : null); } };
     const Contact = { findOne(q) { assert.equal(q.workspaceId, USER); return query(currentContact); } };
-    const Settings = { findOne(q) { assert.equal(q.user, USER); return query(currentSettings); } };
+    const Settings = { findOne(q) { assert.equal(q.workspaceId, USER); return query(currentSettings); } };
     const Reminder = { async create(data) { if (data.dedupeKey && records.some(r => r.dedupeKey === data.dedupeKey))
             throw Object.assign(new Error('duplicate'), { code: 11000 }); const record = { ...data, _id: String(records.length + 1).padStart(24, '0'), save: async () => { } }; records.push(record); return record; }, async updateOne(q, update) { const row = records.find(r => matches(r, q)); if (row)
             Object.assign(row, update.$set); }, findOne(q) { return query(records.find(r => matches(r, q)) || null); } };
@@ -363,9 +363,9 @@ test('invalid settings and malformed invoice IDs fail before database writes', a
     await c.sendReminder({ params: { invoiceId: 'invalid' }, user: { id: USER } }, b);
     assert.equal(b.code, 400);
 });
-test('consent endpoint rejects customer outside owned invoices', async (t) => {
+test('consent endpoint rejects a customer with no shop invoice', async (t) => {
     const Invoice = require('../models/Invoice');
-    t.mock.method(Invoice, 'findOne', q => { assert.equal(q.workspaceId, USER); assert.equal(q.customer, CUSTOMER); return query(null); });
+    t.mock.method(Invoice, 'findOne', q => { assert.deepEqual(q, { customer: CUSTOMER }); return query(null); });
     const c = require('../controllers/whatsappController');
     let code;
     await c.consent({ params: { customerId: CUSTOMER }, user: { id: USER }, body: { optedIn: true, consentSource: 'Test' } }, { status(n) { code = n; return this; }, json() { } });
