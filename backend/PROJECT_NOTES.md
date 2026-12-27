@@ -1022,3 +1022,9 @@ PHASE 12  Testing & Production    🔴 Pending
 - Replaced the full-screen global search modal with a compact, always-visible typable search field in the topbar and an anchored dropdown for matching invoices, customers, products, suppliers, and purchases.
 - Preserved Ctrl/Cmd+K focus shortcut, outside-click/Escape dismissal, result navigation, and list-page search handoff.
 - Frontend-only change; no database or migration changes.
+
+## 2026-12-27 — Sales history payment filter
+- Added a Sales History filter with All sales as the default and Pending as the alternative.
+- Pending includes invoices with an outstanding balance, including partially paid invoices; fully paid invoices are excluded.
+- Filtering is client-side over the already loaded invoice list. No API, backend, database, or migration changes.
+- Frontend lint and production build verification are pending.
