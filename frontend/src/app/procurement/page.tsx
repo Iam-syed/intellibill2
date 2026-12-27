@@ -150,7 +150,7 @@ export default function ProcurementPage() {
         <article className="procurement-kpi">
           <span><TrendingUp size={16} /> Forecasts ready</span>
           <strong>{loading ? "…" : ready.length}</strong>
-          <small>Products with sufficient weekly sales history</small>
+          <small>Products with at least 3 usable consecutive weeks</small>
         </article>
         <article className="procurement-kpi">
           <span><BrainCircuit size={16} /> ML selected</span>
@@ -214,7 +214,7 @@ export default function ProcurementPage() {
         <ul>
           <li>25+ consecutive usable weeks: Ridge Regression is compared with a moving-average baseline on a chronological holdout. The better method is selected.</li>
           <li>8–24 weeks: weighted moving average. 3–7 weeks: recent average with low confidence. Fewer than 3 weeks: no forecast. Statistical estimates do not display fabricated ML accuracy.</li>
-          <li>Weeks before a product’s first recorded sale are ignored. An empty week after its history begins breaks the sequence; missing sales are never treated as zero.</li>
+          <li>Only the latest uninterrupted run of observed weeks is used. A gap resets the run, and a missing latest week blocks forecasting; missing sales are never treated as zero.</li>
           <li>Synthetic procurement demo observations are stored separately from invoices and do not change GST, sales, payment, inventory or ledger records.</li>
           <li>Stockout history, supplier lead times and incoming purchase orders are not yet tracked, so recommendations are estimates.</li>
           <li>Recommendations do not create purchase orders or modify inventory. Review quantities before placing an order.</li>
