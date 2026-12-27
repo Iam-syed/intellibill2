@@ -145,8 +145,8 @@ export default function SalesPage() {
       if (!productsResponse.ok) throw new Error(productsData.message || "Failed to load products");
       if (!invoicesResponse.ok) throw new Error(invoicesData.message || "Failed to load sales history");
       setInvoices(invoicesData.invoices || []);
-      setCustomers((customersData.customers || customersData.data || []).map(normalizeCustomer));
-      setProducts(productsData.products || productsData.data || []);
+      setCustomers((customersData.customers || customersData.data || []).filter((customer: { isActive?: boolean }) => customer.isActive !== false).map(normalizeCustomer));
+      setProducts((productsData.products || productsData.data || []).filter((product: { isActive?: boolean }) => product.isActive !== false));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load data");
     } finally {
