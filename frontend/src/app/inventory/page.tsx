@@ -16,6 +16,7 @@ type Product = {
   reorderLevel?: number;
   gstRate: number;
   hsnCode?: string;
+  isActive?: boolean;
   createdAt?: string;
 };
 
@@ -377,45 +378,30 @@ export default function InventoryPage() {
     }
   }
 
-  async function deleteProduct(product: Product) {
-    const confirmed = window.confirm(
-      `Delete "${product.name}"? This cannot be undone.`
-    );
-
+  async function toggleProductStatus(product: Product) {
+    const nextActive = product.isActive === false;
+    const action = nextActive ? "reactivate" : "deactivate";
+    const confirmed = window.confirm(nextActive
+      ? `Reactivate "${product.name}"? It will become available for new sales and purchases.`
+      : `Deactivate "${product.name}"? Existing invoices and purchase history will be preserved.`);
     if (!confirmed) return;
-
     try {
       setDeletingId(product._id);
       setError("");
       setMessage("");
-
-      const token = localStorage.getItem("token");
-
-      const response = await fetch(
-        `${API_URL}/products/${product._id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
+      const response = await fetch(`${API_URL}/products/${product._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
+        body: JSON.stringify({ isActive: nextActive }),
+      });
       const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to delete product");
-      }
-
-      setProducts((previous) =>
-        previous.filter((item) => item._id !== product._id)
-      );
-
-      setMessage("Product deleted successfully.");
+      if (!response.ok) throw new Error(data.message || `Failed to ${action} product`);
+      const saved = getProduct(data);
+      if (saved) setProducts(previous => previous.map(item => item._id === saved._id ? saved : item));
+      else await loadProducts();
+      setMessage(`Product ${nextActive ? "reactivated" : "deactivated"} successfully.`);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete product"
-      );
+      setError(err instanceof Error ? err.message : `Failed to ${action} product`);
     } finally {
       setDeletingId("");
     }
@@ -778,7 +764,7 @@ export default function InventoryPage() {
                             <div>
                               <strong>{product.name}</strong>
                               <span>
-                                {product._id.slice(-6).toUpperCase()}
+                                {product._id.slice(-6).toUpperCase()} · {product.isActive === false ? "Inactive" : "Active"}
                               </span>
                             </div>
                           </div>
@@ -814,7 +800,7 @@ export default function InventoryPage() {
                             disabled={deletingId === product._id}
                             items={[
                               { label: "Edit", onSelect: () => openEditForm(product) },
-                              { label: "Delete", destructive: true, disabled: deletingId === product._id, onSelect: () => { void deleteProduct(product); } },
+                              { label: product.isActive === false ? "Reactivate" : "Deactivate", destructive: product.isActive !== false, disabled: deletingId === product._id, onSelect: () => { void toggleProductStatus(product); } },
                             ]}
                           />
                         </td>
