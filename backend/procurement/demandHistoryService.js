@@ -59,15 +59,14 @@ function formatProductHistory(product, aggregation, range) {
             notes: ["Null quantity means unknown or invalid, not zero demand.", "Partial quantities include valid source lines only and may understate recorded sales.", "No transaction on a date does not establish that the business was open or the product was available.", "Invoice history is mutable; payment and invoice edits can affect source records."] } };
 }
 function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Invoice } = {}) {
-    async function getHistory(ownerId, range) {
-        const owner = new mongoose.Types.ObjectId(String(ownerId));
+    async function getHistory(range) {
         const ids = range.productIds.map(id => new mongoose.Types.ObjectId(id));
-        const products = await ProductModel.find({ _id: { $in: ids }, user: owner }).select("_id name stock reorderLevel").limit(ids.length).maxTimeMS(MAX_TIME_MS).lean();
+        const products = await ProductModel.find({ _id: { $in: ids } }).select("_id name stock reorderLevel").limit(ids.length).maxTimeMS(MAX_TIME_MS).lean();
         if (products.length !== ids.length)
-            throw new ProcurementError("PRODUCT_NOT_FOUND", "One or more products were not found in your account. Ownerless products are excluded.", 404);
+            throw new ProcurementError("PRODUCT_NOT_FOUND", "One or more products were not found in the company catalogue.", 404);
         let raw;
         try {
-            raw = await InvoiceModel.aggregate(buildHistoryPipeline(owner, ids, range)).option({ maxTimeMS: MAX_TIME_MS, allowDiskUse: false });
+            raw = await InvoiceModel.aggregate(buildHistoryPipeline(ids, range)).option({ maxTimeMS: MAX_TIME_MS, allowDiskUse: false });
         }
         catch (error) {
             if ([50, 292, 16819, 4031700].includes(error.code))
@@ -81,8 +80,8 @@ function createDemandHistoryService({ ProductModel = Product, InvoiceModel = Inv
         const byId = new Map(products.map(product => [String(product._id), product]));
         return { range: { from: range.from, to: range.to, timezone: range.timezone, asOf: range.asOf.toISOString(), endExclusive: range.endExclusive.toISOString() },
             source: { matchedInvoiceCount: invoiceCount, matchedItemCount: lineCount, includesPaymentStatuses: ["PAID", "PARTIAL", "PENDING"],
-                cancelledInvoicesExcluded: true, ownership: "Exact Product.user and Invoice.user match to verified authenticated user; ownerless records excluded.",
-                scope: "Counts cover only requested products in owner-scoped, typed invoiceDate range. Missing/mistyped invoice dates cannot be assigned to the range and are not globally audited.",
+                cancelledInvoicesExcluded: true, ownership: "Company-wide catalogue and invoice history; employee identity does not restrict business records.",
+                scope: "Counts cover all company invoices for requested products in the typed invoiceDate range. Missing/mistyped invoice dates cannot be assigned to the range and are not globally audited.",
                 unassignableInvoiceDateAudit: { performed: false, count: null, reason: "Missing/mistyped invoiceDate records cannot be placed in the requested range; createdAt is never substituted." },
                 limits: { maxDays: 366, maxProducts: 20, maxSourceInvoices: MAX_SOURCE_INVOICES, maxSourceItems: MAX_SOURCE_LINES, maxTimeMS: MAX_TIME_MS } },
             products: range.productIds.map(id => formatProductHistory(byId.get(id), byProduct.get(id), range)) };
