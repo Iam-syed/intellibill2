@@ -89,7 +89,10 @@ export default function ProcurementPage() {
   }, [horizon, refreshKey]);
 
   useEffect(() => {
-    void loadForecast();
+    const frame = window.requestAnimationFrame(() => {
+      void loadForecast();
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [loadForecast]);
 
   const ready = products.filter(product => product.status === "FORECAST_READY");
