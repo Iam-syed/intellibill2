@@ -29,7 +29,7 @@ function weekKey(now = new Date(), timezone = "Asia/Kolkata") {
     monday.setUTCDate(monday.getUTCDate() - ((clock.weekday + 6) % 7));
     return monday.toISOString().slice(0, 10);
 }
-function eligibility(invoice, contact) {
+function eligibility(invoice, contact, { allowInvalidNumberSimulation = false } = {}) {
     if (!invoice)
         return "INVOICE_NOT_FOUND";
     if (invoice.status === "CANCELLED" || invoice.cancelledAt || invoice.cancelled === true)
@@ -38,11 +38,15 @@ function eligibility(invoice, contact) {
         return "INVOICE_PAID";
     if (!invoice.customer || typeof invoice.customer !== "object" || !invoice.customer.name)
         return "CUSTOMER_REQUIRED";
+    const normalized = normalizeIndianNumber(invoice.customer.whatsappNumber);
+    // Test-mode demo numbers are simulated only; they never reach the WhatsApp transport.
+    if (allowInvalidNumberSimulation && !normalized)
+        return null;
     if (!contact?.optedIn || contact.optedOutAt)
         return "CONSENT_REQUIRED";
-    if (!normalizeIndianNumber(invoice.customer.whatsappNumber))
+    if (!normalized)
         return "INVALID_WHATSAPP_NUMBER";
-    if (contact.recipient !== normalizeIndianNumber(invoice.customer.whatsappNumber))
+    if (contact.recipient !== normalized)
         return "NUMBER_CHANGED_RECONSENT_REQUIRED";
     return null;
 }
