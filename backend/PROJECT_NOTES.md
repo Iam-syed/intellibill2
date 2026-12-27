@@ -1076,3 +1076,12 @@ PHASE 12  Testing & Production    🔴 Pending
 - After the payment API confirms success and the purchase list refresh completes, the Purchase Details modal closes automatically.
 - Failed payments keep the modal open and display the existing error message.
 - Frontend-only behavior change; no API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
+
+
+## 2026-12-27 — Context-aware topbar search
+- The shared topbar search is now shown only on list pages with supported searchable collections: Customers, Suppliers, Inventory and Purchases.
+- Its placeholder and accessible label now match the active page, and typing filters only that page's corresponding list instead of searching unrelated ERP modules.
+- Removed the all-module record preloading and global result dropdown; this avoids fetching unrelated collections and keeps search behavior scoped to the current module.
+- The Ctrl/Cmd+K shortcut focuses the contextual search when it is available. The topbar search is hidden on pages where it is not useful, including Dashboard, Sales, Reports, Accounting, Settings and detail/other pages.
+- Added the topbar search event listener to Purchases; Customers, Suppliers and Inventory already support it. Existing in-page filters remain available.
+- Frontend-only change; no API, backend, database, migration or seed changes. Frontend lint/build verification is pending.
