@@ -364,6 +364,7 @@ Entries below summarize material changes recorded on the current development bra
 ### 2026-12-27 — Sales history and invoice navigation
 - Added All sales and Pending filters; Pending includes partially paid invoices with an outstanding balance.
 - Added All Time and This Month presets plus always-visible From/To fields using the shared DatePicker component; selecting both dates applies a custom range without a Custom option in the dropdown. Date and payment-status filters combine.
+- Kept the Sales filter row overflow visible with a stacking context so the shared calendar popovers are not clipped by a horizontal scroll container.
 - Kept the Sales sidebar item active on invoice detail routes and added a sticky Back to sales action.
 
 ### 2026-12-27 — Predictive Procurement
