@@ -29,7 +29,7 @@ function weekKey(now = new Date(), timezone = "Asia/Kolkata") {
     monday.setUTCDate(monday.getUTCDate() - ((clock.weekday + 6) % 7));
     return monday.toISOString().slice(0, 10);
 }
-function eligibility(invoice, contact, { allowTestSimulation = false } = {}) {
+function eligibility(invoice, contact) {
     if (!invoice)
         return "INVOICE_NOT_FOUND";
     if (invoice.status === "CANCELLED" || invoice.cancelledAt || invoice.cancelled === true)
@@ -38,15 +38,11 @@ function eligibility(invoice, contact, { allowTestSimulation = false } = {}) {
         return "INVOICE_PAID";
     if (!invoice.customer || typeof invoice.customer !== "object" || !invoice.customer.name)
         return "CUSTOMER_REQUIRED";
-    const normalized = normalizeIndianNumber(invoice.customer.whatsappNumber);
-    // Test-mode recipients outside the approved real-send allowlist are simulated only.
-    if (allowTestSimulation)
-        return null;
     if (!contact?.optedIn || contact.optedOutAt)
         return "CONSENT_REQUIRED";
-    if (!normalized)
+    if (!normalizeIndianNumber(invoice.customer.whatsappNumber))
         return "INVALID_WHATSAPP_NUMBER";
-    if (contact.recipient !== normalized)
+    if (contact.recipient !== normalizeIndianNumber(invoice.customer.whatsappNumber))
         return "NUMBER_CHANGED_RECONSENT_REQUIRED";
     return null;
 }

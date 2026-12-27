@@ -24,23 +24,13 @@ const safe = handler => async (req, res) => {
 exports.details = safe(async (req, res) => {
     const { invoice, consent } = await service.snapshot(SHOP_WORKSPACE_ID, req.params.invoiceId);
     const config = getInvoiceDeliveryConfig();
-    const normalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
-    const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
-    res.json({ success: true, invoice, settings: await Company.findOne().lean(), consent: consent ? { optedIn: consent.optedIn, optedOutAt: consent.optedOutAt, consentSource: consent.consentSource, numberMatches: consent.recipient === normalizedRecipient } : null,
-        mode: config.mode, sendingEnabled: config.sendingEnabled, sharedBusinessConnection: true, whatsapp: await baileys.status(String(SHOP_WORKSPACE_ID)),
-        ineligibleReason: service.invoiceEligibility(invoice, consent, { allowTestSimulation: testSimulationOnly }),
+    res.json({ success: true, invoice, settings: await Company.findOne().lean(), consent: consent ? { optedIn: consent.optedIn, optedOutAt: consent.optedOutAt, consentSource: consent.consentSource, numberMatches: consent.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null,
+        mode: config.mode, sendingEnabled: config.sendingEnabled, sharedBusinessConnection: true, whatsapp: await baileys.status(String(SHOP_WORKSPACE_ID)), ineligibleReason: service.invoiceEligibility(invoice, consent),
         deliveries: await Delivery.find({ workspaceId: SHOP_WORKSPACE_ID, invoice: req.params.invoiceId }).select("-dedupeKey -phoneNumberId -businessAccountId").sort({ createdAt: -1 }).limit(20).lean() });
 });
 exports.send = safe(async (req, res) => {
     const result = await service.enqueue(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
-    const config = getInvoiceDeliveryConfig();
-    const normalizedRecipient = normalizeIndianNumber(result.delivery?.recipient || "");
-    const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
-    const message = !result.queued ? result.code
-        : config.mode === "dry-run" ? "Invoice PDF dry run queued. No WhatsApp message will be sent."
-        : testSimulationOnly ? "Invoice PDF test simulation queued. This recipient will not receive a WhatsApp message."
-        : config.mode === "test" ? "Invoice PDF delivery queued for an approved test recipient." : "Invoice PDF delivery queued.";
-    res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message });
+    res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message: result.queued ? "Invoice PDF delivery queued. Dry runs do not send a WhatsApp message." : result.code });
 });
 exports.consent = safe(async (req, res) => {
     const { invoice } = await service.snapshot(SHOP_WORKSPACE_ID, req.params.invoiceId);

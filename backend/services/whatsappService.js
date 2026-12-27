@@ -14,11 +14,7 @@ function buildReminderText(values) {
     ].join("\n");
 }
 async function sendTemplate({ ownerId, recipient, values }, { config = getWhatsAppConfig(), sendText = baileys.sendText } = {}) {
-    const normalizedRecipient = normalizeIndianNumber(recipient);
-    // Only explicitly approved test recipients can trigger a real send. Every other test recipient is simulated.
-    if (config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient)))
-        return { simulated: true, simulationReason: normalizedRecipient ? "NOT_ALLOWLISTED_TEST_RECIPIENT" : "INVALID_DEMO_NUMBER" };
-    if (!normalizedRecipient)
+    if (!normalizeIndianNumber(recipient))
         throw new WhatsAppError("INVALID_WHATSAPP_NUMBER", "A valid Indian WhatsApp mobile number is required.");
     if (config.mode === "dry-run") return { simulated: true };
     if (!config.sendingEnabled)

@@ -66,15 +66,12 @@ exports.invoices = safe(async (req, res) => {
     if (!page)
         return res.status(400).json({ success: false, message: "Invalid page." });
     const filter = { balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } };
-    const config = getWhatsAppConfig();
     const invoices = await Invoice.find(filter).select("invoiceNumber customer customerName balanceAmount dueDate status cancelledAt paymentStatus").populate("customer", "name whatsappNumber").sort({ _id: -1 }).skip((page - 1) * 50).limit(50).lean();
     const contacts = await Contact.find({ workspaceId: SHOP_WORKSPACE_ID, customer: { $in: invoices.map((i) => i.customer?._id).filter(Boolean) } }).lean();
     const map = new Map(contacts.map((c) => [String(c.customer), c]));
     res.json({ success: true, page, total: await Invoice.countDocuments(filter), invoices: invoices.map((invoice) => {
             const contact = map.get(String(invoice.customer?._id));
-            const normalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
-            const testSimulationOnly = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
-            return { ...invoice, testSimulationOnly, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact, { allowTestSimulation: testSimulationOnly }) };
+            return { ...invoice, consent: contact ? { optedIn: contact.optedIn, consentSource: contact.consentSource, consentAt: contact.consentAt, optedOutAt: contact.optedOutAt, numberMatches: contact.recipient === normalizeIndianNumber(invoice.customer?.whatsappNumber) } : null, ineligibleReason: eligibility(invoice, contact) };
         }), workspaceNotice: "All shop invoices are shared across authorized staff accounts." });
 });
 exports.consent = safe(async (req, res) => {
@@ -98,7 +95,7 @@ exports.sendReminder = safe(async (req, res) => {
     if (!validId(req.params.invoiceId))
         return res.status(400).json({ success: false, message: "Invalid invoice ID." });
     const result = await attempt(SHOP_WORKSPACE_ID, req.params.invoiceId, "manual");
-    res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? result.reminder?.mode === "test" ? "Test simulation recorded. No WhatsApp message was sent." : "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
+    res.status(result.ok ? 200 : result.code === "DUPLICATE_REMINDER" ? 409 : 422).json({ success: result.ok, ...result, message: result.ok ? result.simulated ? "Dry run recorded. Nothing was sent." : "WhatsApp accepted the message. Delivery status will update from the linked session." : result.reminder?.error?.message || result.code });
 });
 exports.history = safe(async (req, res) => {
     const page = pageNumber(req.query.page);

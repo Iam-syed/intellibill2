@@ -43,10 +43,10 @@ Use `whatsapp.env.example` as the reference. All settings belong in the backend 
 
 - `WHATSAPP_MODE=dry-run|test|production`; default `dry-run`.
 - `WHATSAPP_SENDING_ENABLED=true` is additionally required for test/production sending.
-- `WHATSAPP_TEST_RECIPIENTS=919XXXXXXXXX,...` is required for real sending in test mode and is an IntelliBill-side allowlist. If it is empty, all test-mode recipients are simulated.
+- `WHATSAPP_TEST_RECIPIENTS=919XXXXXXXXX,...` is mandatory in test mode and is an IntelliBill-side allowlist.
 - `WHATSAPP_SCHEDULER_ENABLED=true` enables weekly processing; default false.
 
-The QR connection can be established while in dry-run. Dry-run never sends a message. In test mode, only recipients on the local allowlist can trigger real WhatsApp sends; every other recipient (including valid-looking demo numbers) is recorded as simulated and never reaches Baileys. IntelliBill does not check whether an unapproved number is registered on WhatsApp. Production mode sends to consented eligible customers after the owner has connected a session. Keep the sending flag false until the owner has reviewed the setup.
+The QR connection can be established while in dry-run. Dry-run never sends a message. Test mode sends real WhatsApp messages, but only to the local allowlist. Production mode sends to consented eligible customers after the owner has connected a session. Keep the sending flag false until the owner has reviewed the setup.
 
 Node.js 20 or later is required. This branch pins Baileys `^7.3.1`; v7 is ESM-only, so the existing CommonJS backend loads it with dynamic `import()`. Version 7.3.1 is the current security release and should not be downgraded to earlier 7.x releases. Run `npm install` in `backend` after pulling this branch to install the new dependencies and update the lockfile.
 
@@ -58,7 +58,7 @@ Node.js 20 or later is required. This branch pins Baileys `^7.3.1`; v7 is ESM-on
 4. Record explicit customer agreement and its source/date. A phone number alone is not consent.
 5. The invoice details page also retains a **Share on WhatsApp** — a free `wa.me` click-to-chat preview. It opens a draft for the owner to review and send manually; it does not auto-send.
 6. Use **Record dry run** first. It creates a simulation record and sends nothing.
-6. For live testing, use test mode and a verified, consenting recipient on the backend allowlist. Other test-mode recipients are simulated only.
+6. For live testing, use test mode and a recipient on the backend allowlist. Test mode still sends a real message.
 7. Review history. The message ID is stored after WhatsApp accepts the send; Baileys status events may update sent/delivered/read. If the status is unavailable, do not assume delivery.
 
 ## Modes
@@ -66,7 +66,7 @@ Node.js 20 or later is required. This branch pins Baileys `^7.3.1`; v7 is ESM-on
 | Mode | Behaviour |
 |---|---|
 | dry-run | No WhatsApp message is sent. A simulation is recorded. |
-| test | Real sends only to the backend allowlist, with sending flag enabled and an owner's QR session connected. All other recipients are simulated and never sent. |
+| test | Sends a real message only to the backend test allowlist, with sending flag enabled and an owner's QR session connected. |
 | production | Sends real messages to eligible, consented customers when the sending flag is enabled and the owner's session is connected. |
 
 A timeout or ambiguous send result is recorded as uncertain and is not automatically retried. Check the linked WhatsApp chat and history before any separately reviewed retry.

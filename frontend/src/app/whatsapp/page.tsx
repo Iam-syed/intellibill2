@@ -50,7 +50,6 @@ type Invoice = {
     balanceAmount: number;
     dueDate?: string;
     ineligibleReason?: string | null;
-    testSimulationOnly?: boolean;
     consent?: {
         optedIn: boolean;
         numberMatches: boolean;
@@ -224,7 +223,7 @@ export default function WhatsAppPage() {
                 const optedIn = invoice.consent?.optedIn && invoice.consent.numberMatches && !invoice.consent.optedOutAt;
                 return <tr key={invoice._id}><td><strong>{invoice.invoiceNumber}</strong><span>{invoice.customer?.name || invoice.customerName || "Walk-in"}</span></td>
           <td><strong>{currency(invoice.balanceAmount)}</strong><span>{date(invoice.dueDate)}</span></td>
-          <td><span>{invoice.customer?.whatsappNumber || "No WhatsApp number"}</span>{customerId && (invoice.testSimulationOnly ? <div className={styles.consent}><small>Demo recipient: this test reminder will be simulated only. Nothing will be sent and no consent is recorded.</small></div> : <div className={styles.consent}>
+          <td><span>{invoice.customer?.whatsappNumber || "No WhatsApp number"}</span>{customerId && <div className={styles.consent}>
             <label className={styles.checkbox}><input type="checkbox" checked={!!optedIn || !!consentConfirmed[customerId]} disabled={!!busy || !invoice.customer?.whatsappNumber} onChange={e => {
               if (optedIn && !e.target.checked) void consent(invoice, false);
               else setConsentConfirmed(current => ({ ...current, [customerId]: e.target.checked }));
@@ -233,14 +232,14 @@ export default function WhatsAppPage() {
               <input aria-label={`Consent source for ${invoice.customer?.name}`} maxLength={300} placeholder="Consent source and date" value={consentSources[customerId] || ""} onChange={e => setConsentSources({ ...consentSources, [customerId]: e.target.value })}/>
               <button className={styles.subtle} disabled={!!busy || !invoice.customer?.whatsappNumber || !consentConfirmed[customerId] || !consentSources[customerId]?.trim()} onClick={() => void consent(invoice, true)}>Save consent</button>
             </>}
-          </div>)}</td>
-          <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && !invoice.testSimulationOnly && (!connection?.connected || !connection?.sendingEnabled || !connection.sharedBusinessConnection))} onClick={() => {
-                        if (!dryRun && !invoice.testSimulationOnly && !window.confirm(`Send a real ${connection?.mode} WhatsApp reminder to ${invoice.customer?.whatsappNumber}?`))
+          </div>}</td>
+          <td>{invoice.ineligibleReason && <small className={styles.reason}>{label(invoice.ineligibleReason)}</small>}<button disabled={!!busy || !!invoice.ineligibleReason || (!dryRun && (!connection?.connected || !connection?.sendingEnabled || !connection.sharedBusinessConnection))} onClick={() => {
+                        if (!dryRun && !window.confirm(`Send a real ${connection?.mode} WhatsApp reminder to ${invoice.customer?.whatsappNumber}?`))
                             return;
                         void action(invoice._id, async () => { const response = await api<{
                             message: string;
                         }>(`/invoices/${invoice._id}/remind`, { method: "POST", body: "{}" }); setNotice(response.message); });
-                    }}><Send size={15}/>{busy === invoice._id ? "Processing…" : dryRun ? "Record dry run" : invoice.testSimulationOnly ? "Simulate reminder" : "Send reminder"}</button></td></tr>;
+                    }}><Send size={15}/>{busy === invoice._id ? "Processing…" : dryRun ? "Record dry run" : "Send reminder"}</button></td></tr>;
             })}</tbody></table></div>}
       <div className={styles.pagination}><button disabled={!!busy || invoicePage <= 1} onClick={() => setInvoicePage(invoicePage - 1)}>Previous</button><span>Page {invoicePage}</span><button disabled={!!busy || invoicePage * 50 >= invoiceTotal} onClick={() => setInvoicePage(invoicePage + 1)}>Next</button></div>
     </section>
@@ -249,7 +248,7 @@ export default function WhatsAppPage() {
       <p className={styles.muted}>A dry run never means sent. “Accepted” means the linked WhatsApp session accepted the message; sent, delivered, and read are updated from Baileys message events when available. Uncertain attempts are not automatically retried.</p>
       {!reminders.length ? <div className={styles.empty}>No reminder attempts recorded.</div> : <div className={styles.tableWrap}><table><thead><tr><th>Invoice / recipient</th><th>Amount / mode</th><th>Outcome / delivery</th><th>Recorded</th></tr></thead><tbody>{reminders.map(reminder => <tr key={reminder._id}>
         <td><strong>{reminder.invoiceNumber}</strong><span>{reminder.recipient || "No valid recipient"}</span></td><td><strong>{currency(reminder.outstandingAmount)}</strong><span>{reminder.mode} · {reminder.source}</span></td>
-        <td><span className={styles.badge}>{reminder.outcome === "simulated" ? reminder.mode === "test" ? "Test simulation — not sent" : "Dry run — not sent" : reminder.outcome === "uncertain" ? "Uncertain — reconcile" : `${reminder.outcome} / ${reminder.status}`}</span>{reminder.messageId && <small className={styles.messageId}>{reminder.messageId}</small>}{reminder.error && <small className={styles.reason}>{reminder.error.code}: {reminder.error.message}</small>}</td><td>{date(reminder.createdAt)}</td></tr>)}</tbody></table></div>}
+        <td><span className={styles.badge}>{reminder.outcome === "simulated" ? "Dry run — not sent" : reminder.outcome === "uncertain" ? "Uncertain — reconcile" : `${reminder.outcome} / ${reminder.status}`}</span>{reminder.messageId && <small className={styles.messageId}>{reminder.messageId}</small>}{reminder.error && <small className={styles.reason}>{reminder.error.code}: {reminder.error.message}</small>}</td><td>{date(reminder.createdAt)}</td></tr>)}</tbody></table></div>}
       <div className={styles.pagination}><button disabled={!!busy || historyPage <= 1} onClick={() => setHistoryPage(historyPage - 1)}>Previous</button><span>Page {historyPage}</span><button disabled={!!busy || historyPage * 50 >= historyTotal} onClick={() => setHistoryPage(historyPage + 1)}>Next</button></div>
     </section>
   </main>;

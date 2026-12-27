@@ -6,12 +6,11 @@ const baileys = require("./whatsappBaileysService");
 async function sendInvoiceDocument({ ownerId, recipient, pdf, filename, values, beforeSend = async () => {} }, { config = getInvoiceDeliveryConfig(), sendDocument = baileys.sendDocument } = {}) {
     if (!Buffer.isBuffer(pdf) || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
         throw new WhatsAppError("INVALID_PDF", "A generated PDF under 5 MB is required.");
-    const normalizedRecipient = normalizeIndianNumber(recipient);
-    if (config.mode === "dry-run" || (config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient)))) {
+    if (config.mode === "dry-run") {
         await beforeSend();
-        return { simulated: true, ...(config.mode === "test" ? { simulationReason: normalizedRecipient ? "NOT_ALLOWLISTED_TEST_RECIPIENT" : "INVALID_DEMO_NUMBER" } : {}) };
+        return { simulated: true };
     }
-    if (!normalizedRecipient)
+    if (!normalizeIndianNumber(recipient))
         throw new WhatsAppError("INVALID_NUMBER", "A valid customer WhatsApp number is required.");
     if (!config.sendingEnabled)
         throw new WhatsAppError("SENDING_DISABLED", "Invoice sending is disabled or configuration is incomplete.");

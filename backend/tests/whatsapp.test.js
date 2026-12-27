@@ -41,7 +41,7 @@ function harness(options = {}) {
             Object.assign(row, update.$set); }, findOne(q) { return query(records.find(r => matches(r, q)) || null); } };
     const service = createReminderService({ Invoice, Contact, Settings, Reminder, getConfig: () => options.config || config, now: () => NOW, sendTemplate: async (payload) => { sends++; lastPayload = payload; if (options.onSend)
             await options.onSend(records[0], payload); if (options.sendError)
-            throw options.sendError; const normalized = normalizeIndianNumber(payload.recipient); return options.config?.mode === 'dry-run' || (options.config?.mode === 'test' && (!normalized || !(options.config.testRecipients || config.testRecipients).includes(normalized))) ? { simulated: true } : { simulated: false, messageId: 'wamid.MOCK_ONLY' }; } });
+            throw options.sendError; return options.config?.mode === 'dry-run' ? { simulated: true } : { simulated: false, messageId: 'wamid.MOCK_ONLY' }; } });
     return { service, records, get sends() { return sends; }, get lastPayload() { return lastPayload; }, current, currentContact, currentSettings };
 }
 test('Indian mobile normalization accepts local, +91 and leading zero formats', () => {
@@ -62,8 +62,6 @@ test('eligibility blocks paid, cancelled, no customer, no number and opt-out', (
     assert.equal(eligibility(invoice(), { ...contact(), optedIn: false }), 'CONSENT_REQUIRED');
     assert.equal(eligibility(invoice(), { ...contact(), optedOutAt: NOW }), 'CONSENT_REQUIRED');
     assert.equal(eligibility(invoice(), null), 'CONSENT_REQUIRED');
-    assert.equal(eligibility({ ...invoice(), customer: { ...customer, whatsappNumber: 'DEMO-NUMBER' } }, null, { allowTestSimulation: true }), null);
-    assert.equal(eligibility({ ...invoice(), status: 'CANCELLED', customer: { ...customer, whatsappNumber: 'DEMO-NUMBER' } }, null, { allowTestSimulation: true }), 'INVOICE_CANCELLED');
 });
 test('partially paid invoice uses the outstanding amount and changed numbers need new consent', () => {
     assert.equal(eligibility(invoice(), contact()), null);
@@ -99,16 +97,6 @@ test('dry-run never calls the linked WhatsApp sender or invents a message ID', a
     assert.equal(calls, 0);
     assert.deepEqual(result, { simulated: true });
 });
-test('invalid demo recipients in test mode are simulated and never reach Baileys', async () => {
-    let calls = 0;
-    const result = await sendTemplate({ ownerId: USER, recipient: 'DEMO-NUMBER-NOT-ON-WHATSAPP', values: [] }, {
-        config: { ...config, sendingEnabled: false, testRecipients: [] },
-        sendText: async () => { calls++; throw Error('Invalid demo number must never be sent'); },
-    });
-    assert.equal(result.simulated, true);
-    assert.equal(result.simulationReason, 'INVALID_DEMO_NUMBER');
-    assert.equal(calls, 0);
-});
 test('live reminder uses the authenticated owner session and readable message text', async () => {
     let call;
     const result = await sendTemplate({ ownerId: USER, recipient: '919876543210', values: ['A', 'B', 'C', 'INR 500.00', 'Tomorrow'] }, {
@@ -129,12 +117,10 @@ test('uncertain Baileys send result is propagated without retry', async () => {
     }), error => error.code === 'DELIVERY_UNCERTAIN' && error.uncertain);
     assert.equal(calls, 1);
 });
-test('disabled transport blocks approved recipients while non-allowlisted test recipients are simulated', async () => {
+test('disabled transport and non-allowlisted test recipients do not call Baileys', async () => {
     const unexpected = async () => assert.fail('Sender must not run');
     await assert.rejects(() => sendTemplate({ ownerId: USER, recipient: '919876543210', values: [] }, { config: { ...config, sendingEnabled: false }, sendText: unexpected }), e => e.code === 'SENDING_DISABLED');
-    const demo = await sendTemplate({ ownerId: USER, recipient: '919999999999', values: [] }, { config, sendText: unexpected });
-    assert.equal(demo.simulated, true);
-    assert.equal(demo.simulationReason, 'NOT_ALLOWLISTED_TEST_RECIPIENT');
+    await assert.rejects(() => sendTemplate({ ownerId: USER, recipient: '919999999999', values: [] }, { config, sendText: unexpected }), e => e.code === 'TEST_RECIPIENT_NOT_ALLOWED');
 });
 test('successful reminder stores the Baileys message ID and acceptance snapshot', async () => {
     const h = harness();
@@ -146,27 +132,6 @@ test('successful reminder stores the Baileys message ID and acceptance snapshot'
     assert.equal(r.reminder.outcome, 'accepted');
     assert.equal(r.reminder.messageId, 'wamid.MOCK_ONLY');
     assert.equal(JSON.stringify(r.reminder).includes(config.accessToken), false);
-});
-test('invalid demo customer numbers pass test workflow but are recorded as simulated only', async () => {
-    const h = harness({ config: { ...config, sendingEnabled: false, testRecipients: [] } });
-    h.current.customer.whatsappNumber = 'DEMO-NOT-A-REAL-NUMBER';
-    h.currentContact.optedIn = false;
-    const result = await h.service.attempt(USER, ID);
-    assert.equal(result.ok, true);
-    assert.equal(result.simulated, true);
-    assert.equal(result.reminder.outcome, 'simulated');
-    assert.equal(result.reminder.messageId, undefined);
-    assert.equal(result.reminder.recipient, 'DEMO-NOT-A-REAL-NUMBER');
-});
-test('valid-format but unapproved demo recipients are simulated instead of sent', async () => {
-    const h = harness({ config: { ...config, testRecipients: ['919876543210'] } });
-    h.current.customer.whatsappNumber = '919333333333';
-    h.currentContact.optedIn = false;
-    const result = await h.service.attempt(USER, ID);
-    assert.equal(result.ok, true);
-    assert.equal(result.simulated, true);
-    assert.equal(result.reminder.outcome, 'simulated');
-    assert.equal(result.reminder.messageId, undefined);
 });
 test('paid invoice is logged as skipped and no sender executes', async () => {
     const h = harness();
