@@ -1,4 +1,5 @@
 // Read at call time so dotenv may load after modules are imported.
+const { SHOP_WORKSPACE_ID } = require("./workspace");
 function getWhatsAppConfig(env = process.env) {
     const requestedMode = env.WHATSAPP_MODE || "dry-run";
     const validMode = ["dry-run", "test", "production"].includes(requestedMode);
@@ -15,8 +16,8 @@ function getWhatsAppConfig(env = process.env) {
         sendingEnabled: ["test", "production"].includes(mode)
             && env.WHATSAPP_SENDING_ENABLED === "true" && missing.length === 0,
         schedulerEnabled: env.WHATSAPP_SCHEDULER_ENABLED === "true",
-        // Sessions are selected by the authenticated owner, never by a global account ID.
-        ownerId: env.WHATSAPP_OWNER_ID || "",
+        // One shop has one shared WhatsApp connection, independent of the staff member logged in.
+        ownerId: SHOP_WORKSPACE_ID,
         accessToken: env.WHATSAPP_ACCESS_TOKEN || "",
         phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID || "",
         businessAccountId: env.WHATSAPP_BUSINESS_ACCOUNT_ID || "",

@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+    workspaceId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
     connectionCheck: { status: String, checkedAt: Date, code: String, message: String },
     businessName: { type: String, trim: true, default: "", maxlength: 120 },
     weeklyEnabled: { type: Boolean, default: false },

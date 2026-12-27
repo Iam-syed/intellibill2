@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    workspaceId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     invoice: { type: mongoose.Schema.Types.ObjectId, ref: "Invoice", required: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: "Customer" }, invoiceNumber: String,
     recipient: String, mode: { type: String, enum: ["dry-run", "test", "production", "disabled"], required: true },
@@ -15,5 +15,5 @@ const schema = new mongoose.Schema({
 schema.index({ dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $type: "string" } } });
 schema.index({ messageId: 1 }, { unique: true, partialFilterExpression: { messageId: { $type: "string" } } });
 schema.index({ status: 1, outcome: 1, dispatchStartedAt: 1, createdAt: 1 });
-schema.index({ user: 1, invoice: 1, createdAt: -1 });
+schema.index({ workspaceId: 1, invoice: 1, createdAt: -1 });
 module.exports = mongoose.model("WhatsAppInvoiceDelivery", schema);

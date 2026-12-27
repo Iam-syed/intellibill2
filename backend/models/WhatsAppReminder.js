@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    workspaceId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: "Customer" },
     invoice: { type: mongoose.Schema.Types.ObjectId, ref: "Invoice", required: true },
     invoiceNumber: String,
@@ -27,5 +27,5 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 schema.index({ dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $type: "string" } } });
 schema.index({ messageId: 1 }, { unique: true, partialFilterExpression: { messageId: { $type: "string" } } });
-schema.index({ user: 1, createdAt: -1 });
+schema.index({ workspaceId: 1, createdAt: -1 });
 module.exports = mongoose.model("WhatsAppReminder", schema);

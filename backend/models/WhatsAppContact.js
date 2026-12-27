@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 // Consent metadata only. Customer identity and WhatsApp number remain in Customer.
 const schema = new mongoose.Schema({
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    workspaceId: { type: mongoose.Schema.Types.ObjectId, required: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: "Customer", required: true },
     recipient: { type: String, required: true },
     optedIn: { type: Boolean, default: false },
@@ -9,5 +9,5 @@ const schema = new mongoose.Schema({
     consentAt: Date,
     optedOutAt: Date,
 }, { timestamps: true });
-schema.index({ user: 1, customer: 1 }, { unique: true });
+schema.index({ workspaceId: 1, customer: 1 }, { unique: true });
 module.exports = mongoose.model("WhatsAppContact", schema);
