@@ -173,6 +173,7 @@ exports.addPayment = async (req, res) => {
     }
 
     await purchase.save();
+    await purchase.populate("supplier");
 
     res.status(200).json({
       success: true,
