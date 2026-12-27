@@ -495,15 +495,6 @@ export default function AppShell({
               <Icon name="theme" />
             </button>
 
-            <button
-              className="ib-icon-btn"
-              type="button"
-              title="Notifications"
-            >
-              <Icon name="bell" />
-              <span className="ib-dot" />
-            </button>
-
             <div className="ib-avatar">
               <div className="ib-avatar-circle">IQ</div>
 
