@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const { parseHistoryQuery, ProcurementError } = require('../procurement/validation');
 const { buildHistoryPipeline, MAX_SOURCE_INVOICES, MAX_SOURCE_LINES } = require('../procurement/aggregation');
 const { formatProductHistory, createDemandHistoryService } = require('../procurement/demandHistoryService');
-const { createVerifyOwner } = require('../procurement/auth');
 const { createProcurementRouter } = require('../procurement/routes');
 const mongoose = require('mongoose');
 const OWNER = '507f1f77bcf86cd799439011', OTHER = '507f1f77bcf86cd799439012', PRODUCT = '507f1f77bcf86cd799439013', P2 = '507f1f77bcf86cd799439014';
@@ -57,9 +56,9 @@ test('ownership query overrides, operators and unsupported query keys are reject
     for (const value of ['0', '-1', '1.5', '367', 'abc'])
         assert.throws(() => range({ minObservedDays: value }), e => e.code === 'INVALID_THRESHOLD');
 });
-test('pipeline matches exact owner, product ObjectIds and date before grouping; payment status is never filtered', () => {
-    const owner = new mongoose.Types.ObjectId(OWNER), id = new mongoose.Types.ObjectId(PRODUCT), pipeline = buildHistoryPipeline(owner, [id], range());
-    assert.equal(String(pipeline[0].$match.user), OWNER);
+test('pipeline matches company-wide invoices, product ObjectIds and date before grouping; payment status is never filtered', () => {
+    const id = new mongoose.Types.ObjectId(PRODUCT), pipeline = buildHistoryPipeline([id], range());
+    assert.equal(Object.hasOwn(pipeline[0].$match, 'user'), false);
     assert.equal(String(pipeline[0].$match['items.product'].$in[0]), PRODUCT);
     const text = JSON.stringify(pipeline);
     assert.equal(text.includes('paymentStatus'), false);
@@ -117,16 +116,17 @@ test('nonfinite or unsafe aggregates are not returned as credible totals', () =>
     assert.equal(result.summary.knownQuantitySold, null);
     assert.ok(result.dataQuality.flags.includes('QUANTITY_SUM_UNSAFE'));
 });
-test('service refuses unowned/ownerless products before reading invoices', async () => {
-    let aggregates = 0;
-    const service = createDemandHistoryService({ ProductModel: { find: q => { assert.equal(String(q.user), OWNER); return query([]); } }, InvoiceModel: { aggregate: () => { aggregates++; } } });
-    await assert.rejects(() => service.getHistory(OWNER, range()), e => e.code === 'PRODUCT_NOT_FOUND');
-    assert.equal(aggregates, 0);
+test('service reads the shared company catalogue without employee ownership filters', async () => {
+    let productQuery, aggregates = 0;
+    const service = createDemandHistoryService({ ProductModel: { find: q => { productQuery = q; return query([product]); } }, InvoiceModel: { aggregate: () => ({ option: async () => { aggregates++; return [{ invoiceScope: [{ count: 0 }], lineScope: [{ count: 0 }], history: [] }]; } }) } });
+    await service.getHistory(range());
+    assert.deepEqual(productQuery, { _id: { $in: [PRODUCT] } });
+    assert.equal(aggregates, 1);
 });
 test('service uses bounded aggregation options and never fetches invoices into application memory', async () => {
     let pipeline, options;
     const service = createDemandHistoryService({ ProductModel: { find: () => query([product]) }, InvoiceModel: { aggregate: p => { pipeline = p; return { option: async (o) => { options = o; return [{ invoiceScope: [{ count: 2 }], lineScope: [{ count: 3 }], history: [{ _id: PRODUCT, daily: [daily('2026-11-01', { validItemCount: 3, quantitySold: 8 })] }] }]; } }; } } });
-    const result = await service.getHistory(OWNER, range());
+    const result = await service.getHistory(range());
     assert.ok(pipeline[3].$facet);
     assert.deepEqual(options, { maxTimeMS: 5000, allowDiskUse: false });
     assert.equal(result.source.matchedInvoiceCount, 2);
@@ -136,29 +136,14 @@ test('service uses bounded aggregation options and never fetches invoices into a
 test('source-volume caps reject requests rather than returning silently truncated data', async () => {
     for (const scope of [{ invoiceScope: [{ count: MAX_SOURCE_INVOICES + 1 }] }, { lineScope: [{ count: MAX_SOURCE_LINES + 1 }] }]) {
         const service = createDemandHistoryService({ ProductModel: { find: () => query([product]) }, InvoiceModel: { aggregate: () => ({ option: async () => [scope] }) } });
-        await assert.rejects(() => service.getHistory(OWNER, range()), e => e.code === 'SOURCE_LIMIT_EXCEEDED' && e.status === 422);
+        await assert.rejects(() => service.getHistory(range()), e => e.code === 'SOURCE_LIMIT_EXCEEDED' && e.status === 422);
     }
 });
 test('aggregation timeout is actionable and unrelated DB errors do not expose internals through routes', async () => {
     const service = createDemandHistoryService({ ProductModel: { find: () => query([product]) }, InvoiceModel: { aggregate: () => ({ option: async () => { throw Object.assign(Error('PRIVATE_DB_URI'), { code: 50 }); } }) } });
-    await assert.rejects(() => service.getHistory(OWNER, range()), e => e.code === 'QUERY_RESOURCE_LIMIT' && !e.message.includes('PRIVATE_DB_URI'));
+    await assert.rejects(() => service.getHistory(range()), e => e.code === 'QUERY_RESOURCE_LIMIT' && !e.message.includes('PRIVATE_DB_URI'));
 });
-test('owner verification rejects invalid/deleted users and obtains ID from persisted User', async () => {
-    const response = () => ({ status(n) { this.code = n; return this; }, json(body) { this.body = body; } });
-    let passed = 0;
-    const verify = createVerifyOwner({ UserModel: { findById: id => { assert.equal(id, OWNER); return query({ _id: new mongoose.Types.ObjectId(OWNER) }); } } });
-    const req = { user: { id: OWNER } };
-    await verify(req, response(), () => passed++);
-    assert.equal(String(req.procurementOwnerId), OWNER);
-    assert.equal(passed, 1);
-    const invalid = response();
-    await verify({ user: { id: 'bad' } }, invalid, () => assert.fail());
-    assert.equal(invalid.code, 401);
-    const deleted = response();
-    await createVerifyOwner({ UserModel: { findById: () => query(null) } })({ user: { id: OWNER } }, deleted, () => assert.fail());
-    assert.equal(deleted.code, 401);
-});
-test('authenticated HTTP routes validate inputs, use verified owner and sanitize errors', async (t) => {
+test('authenticated HTTP routes validate inputs and sanitize errors for shared company demand', async (t) => {
     const express = require('express'), jwt = require('jsonwebtoken');
     const before = process.env.JWT_SECRET;
     process.env.JWT_SECRET = 'PROCUREMENT_TEST_SECRET_FOR_AUTH_TESTS_32_BYTES';
@@ -166,7 +151,7 @@ test('authenticated HTTP routes validate inputs, use verified owner and sanitize
     t.mock.method(User, 'findById', () => ({ select() { return this; }, lean: async () => ({ _id: new mongoose.Types.ObjectId(OWNER), role: 'ADMIN' }) }));
     let calls = 0, fail = false;
     const app = express();
-    app.use('/api/procurement', createProcurementRouter({ now: () => NOW, verifyOwner: createVerifyOwner({ UserModel: { findById: id => query({ _id: new mongoose.Types.ObjectId(id) }) } }), history: async (owner, parsed) => { calls++; assert.equal(String(owner), OWNER); assert.deepEqual(parsed.productIds, [PRODUCT]); if (fail)
+    app.use('/api/procurement', createProcurementRouter({ now: () => NOW, history: async (parsed) => { calls++; assert.deepEqual(parsed.productIds, [PRODUCT]); if (fail)
             throw Error('PRIVATE_DATABASE_DETAILS'); return { products: [] }; } }));
     const server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
