@@ -26,6 +26,7 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [notice, setNotice] = useState("");
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
@@ -67,11 +68,19 @@ export default function UsersPage() {
         body: JSON.stringify({ name, email, password, role }),
       });
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.message || "Could not create user");
+      if (!response.ok || !data.success) {
+        if (response.status === 409 && /email|account.*exists/i.test(data.message || "")) {
+          setEmailError("Email is already in use.");
+          return;
+        }
+        throw new Error(data.message || "Could not create user");
+      }
       setName("");
       setEmail("");
       setPassword("");
       setRole("staff");
+      setShowPassword(false);
+      setEmailError("");
       setIsAddUserOpen(false);
       setNotice("User created successfully.");
       await loadUsers();
@@ -182,7 +191,7 @@ export default function UsersPage() {
             </p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => { setIsAddUserOpen(open => !open); setError(""); setNotice(""); }} aria-expanded={isAddUserOpen}
+            <button type="button" onClick={() => { setIsAddUserOpen(open => !open); setError(""); setNotice(""); setEmailError(""); }} aria-expanded={isAddUserOpen}
               style={{ padding: "10px 16px", borderRadius: 8, border: 0, background: "#2563eb", color: "white", fontWeight: 600, cursor: "pointer" }}>
               {isAddUserOpen ? "Close" : "+ Add User"}
             </button>
@@ -291,7 +300,8 @@ export default function UsersPage() {
             <input style={field} value={name} onChange={e => setName(e.target.value)} required />
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Email
-            <input style={field} type="email" name="new-user-email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} required />
+            <input style={{ ...field, borderColor: emailError ? "#dc2626" : "var(--border, #d1d5db)" }} type="email" name="new-user-email" autoComplete="off" value={email} aria-invalid={Boolean(emailError)} aria-describedby={emailError ? "add-user-email-error" : undefined} onChange={e => { setEmail(e.target.value); setEmailError(""); }} required />
+            {emailError && <span id="add-user-email-error" role="alert" style={{ color: "#b91c1c", fontSize: 12, fontWeight: 600 }}>{emailError}</span>}
           </label>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>Temporary password
             <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
