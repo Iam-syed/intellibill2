@@ -354,8 +354,8 @@ export default function SalesPage() {
             <button type="button" className="ib-btn-primary" onClick={() => { setShowInvoiceForm(true); setError(""); setMessage(""); }}>+ Create Sale</button>
           </header>
           {error && <div className="error-message" role="alert">{error}</div>}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "nowrap", gap: 10, margin: "0 0 12px", overflow: "visible", position: "relative", zIndex: 20, whiteSpace: "nowrap" }}>
-            <label htmlFor="sales-date-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Date</label>
+          <div className="sales-history-filters">
+            <label htmlFor="sales-date-filter">Date</label>
             <select
               id="sales-date-filter"
               value={hasCustomDateFilter ? "all" : dateRange}
@@ -365,30 +365,40 @@ export default function SalesPage() {
                 setCustomEndDate("");
               }}
               aria-label="Filter sales by date range"
-              style={{ minWidth: 140, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
             >
               <option value="all">All time</option>
               <option value="month">This month</option>
             </select>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>
+            <label className="sales-date-filter-label">
               <span>From</span>
-              <DatePicker value={customStartDate} onChange={setCustomStartDate} placeholder="Start date" ariaLabel="Sales start date" clearable max={customEndDate || undefined} />
+              <DatePicker className="sales-history-date-picker" value={customStartDate} onChange={setCustomStartDate} placeholder="Start date" ariaLabel="Sales start date" clearable max={customEndDate || undefined} />
             </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>
+            <label className="sales-date-filter-label">
               <span>To</span>
-              <DatePicker value={customEndDate} onChange={setCustomEndDate} placeholder="End date" ariaLabel="Sales end date" clearable min={customStartDate || undefined} />
+              <DatePicker className="sales-history-date-picker" value={customEndDate} onChange={setCustomEndDate} placeholder="End date" ariaLabel="Sales end date" clearable min={customStartDate || undefined} />
             </label>
-            <label htmlFor="sales-status-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Show</label>
+            <label htmlFor="sales-status-filter">Show</label>
             <select
               id="sales-status-filter"
               value={salesFilter}
               onChange={(event) => setSalesFilter(event.target.value as "all" | "pending")}
               aria-label="Filter sales by payment status"
-              style={{ minWidth: 130, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
             >
               <option value="all">All sales</option>
               <option value="pending">Pending</option>
             </select>
+            <button
+              type="button"
+              className="sales-history-clear-filters"
+              onClick={() => {
+                setDateRange("all");
+                setCustomStartDate("");
+                setCustomEndDate("");
+                setSalesFilter("all");
+              }}
+            >
+              Clear filters
+            </button>
           </div>
           {customRangeIncomplete && <p style={{ margin: "0 0 12px", color: "var(--muted-foreground, #64748b)", fontSize: 13 }}>Select both dates to apply the custom range.</p>}
           {customRangeInvalid && <p role="alert" style={{ margin: "0 0 12px", color: "var(--danger, #dc2626)", fontSize: 13 }}>The end date must be on or after the start date.</p>}
