@@ -349,10 +349,12 @@ export default function SalesPage() {
   return (
     <main className="sales-page pos-sales-page">
       <div className="pos-sales-shell">
+        <div className="sales-back-sticky-row">
+          <button type="button" className="invoice-soft-btn sales-back-btn" onClick={() => { if (!state.dirty || window.confirm("Discard this unsaved sale?")) { resetInvoiceForm(); setShowInvoiceForm(false); setError(""); setMessage(""); } }}>← Back to sales</button>
+        </div>
         <header className="pos-sales-header">
           <div>
             <div className="title-row"><h1>Create Sale</h1></div>
-            <button type="button" className="invoice-soft-btn sales-back-btn" onClick={() => { if (!state.dirty || window.confirm("Discard this unsaved sale?")) { resetInvoiceForm(); setShowInvoiceForm(false); setError(""); setMessage(""); } }}>← Back to sales</button>
             <p>Build a GST-inclusive invoice quickly from customer, product and payment details.</p>
           </div>
           <div className="shortcut-hints" aria-label="Keyboard shortcuts">
