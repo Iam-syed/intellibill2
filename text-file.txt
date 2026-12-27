@@ -56,6 +56,8 @@ The application calculates invoice values and keeps the invoice record available
 
 For example, if a customer pays only part of an invoice amount, the received amount can be recorded and the remaining balance can be tracked.
 
+The Sales History screen includes date filters for All Time, This Month and a Custom range with start and end dates. These date filters can be combined with the All Sales/Pending payment-status filter. The date filter uses the invoice date, falling back to the record creation date when an invoice date is unavailable.
+
 C. Purchases and suppliers
 
 The purchase module records goods purchased from suppliers. The user can select a supplier, add products, quantities, rates, discounts and GST details, and record supplier payments.
