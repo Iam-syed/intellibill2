@@ -24,10 +24,11 @@ function createReminderService(deps = {}) {
     async function attempt(workspaceId, invoiceId, source = "manual") {
         const now = nowProvider(), config = configProvider();
         let { invoice, contact, settings } = await snapshot(workspaceId, invoiceId);
-        const demoSimulation = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
+        const normalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
+        const demoSimulation = config.mode === "test" && (!normalizedRecipient || !config.testRecipients.includes(normalizedRecipient));
         const connection = config.mode !== "dry-run" && !demoSimulation ? await getConnection(String(workspaceId)) : null;
         const baseKey = `${config.mode}:${workspaceId}:${invoiceId}:${weekKey(now, settings.timezone)}`;
-        const reason = eligibility(invoice, contact, { allowInvalidNumberSimulation: demoSimulation })
+        const reason = eligibility(invoice, contact, { allowTestSimulation: demoSimulation })
             || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
             || (!inBusinessHours(settings, now) ? "OUTSIDE_BUSINESS_HOURS" : null)
             || (source === "weekly" && (!settings.weeklyEnabled || !weeklySlot(settings, now)) ? "SCHEDULE_NOT_DUE" : null)
@@ -69,8 +70,9 @@ function createReminderService(deps = {}) {
             // Refresh after the unique claim, immediately before dispatch: payments, cancellation,
             // opt-outs, changed phone numbers and settings must take effect on queued work.
             ({ invoice, contact, settings } = await snapshot(workspaceId, invoiceId));
-            const currentDemoSimulation = config.mode === "test" && !normalizeIndianNumber(invoice.customer?.whatsappNumber);
-            const changed = eligibility(invoice, contact, { allowInvalidNumberSimulation: currentDemoSimulation })
+            const currentNormalizedRecipient = normalizeIndianNumber(invoice.customer?.whatsappNumber);
+            const currentDemoSimulation = config.mode === "test" && (!currentNormalizedRecipient || !config.testRecipients.includes(currentNormalizedRecipient));
+            const changed = eligibility(invoice, contact, { allowTestSimulation: currentDemoSimulation })
                 || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
                 || (!inBusinessHours(settings, nowProvider()) ? "OUTSIDE_BUSINESS_HOURS" : null)
                 || (source === "weekly" && (!settings.weeklyEnabled || !weeklySlot(settings, nowProvider())) ? "SCHEDULE_NOT_DUE" : null);
