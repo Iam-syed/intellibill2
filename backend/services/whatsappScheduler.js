@@ -26,8 +26,6 @@ function createScheduler(deps = {}) {
             for (const setting of settings) {
                 if (!weeklySlot(setting, now))
                     continue;
-                if (config.mode !== "dry-run" && String(setting.user) !== config.ownerId)
-                    continue;
                 if (!await db.User.exists({ _id: setting.user }))
                     continue;
                 const cursor = db.Invoice.find({ user: setting.user, balanceAmount: { $gt: 0 }, paymentStatus: { $ne: "PAID" } }).sort({ _id: 1 }).cursor();
