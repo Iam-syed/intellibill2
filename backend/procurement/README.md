@@ -135,7 +135,7 @@ This section supersedes older statements above that describe the procurement mod
 - **3–7 consecutive usable weekly buckets:** 3-week recent average, explicitly marked low confidence.
 - **Fewer than 3 usable weeks:** `INSUFFICIENT_DATA`; no forecast or purchase recommendation is returned.
 
-Weeks before a product's first recorded sale are ignored. Once its weekly sequence starts, an empty, partial or invalid week breaks the sequence. Missing dates are never filled with zero. The history range is divided into consecutive 7-day buckets from its requested start date.
+Only the latest uninterrupted run of observed weeks is used. Empty, partial or invalid weeks reset the run; older runs are discarded rather than bridged. The latest full bucket must contain recorded sales or the product remains insufficient. Missing dates are never filled with zero. The history range is divided into consecutive 7-day buckets from its requested start date.
 
 ### Isolated procurement demo observations
 
