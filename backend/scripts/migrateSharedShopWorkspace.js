@@ -31,6 +31,7 @@ async function consolidateConsent(Model) {
     const newest = group.slice().sort((a, b) => dateValue(b.updatedAt || b.createdAt) - dateValue(a.updatedAt || a.createdAt))[0];
     const source = keepOptIn ? optIn : (optOut || newest);
     const merged = {
+      _id: source._id,
       workspaceId,
       customer: group[0].customer,
       recipient: source.recipient || newest.recipient || "",
@@ -61,6 +62,14 @@ async function consolidateSettings() {
   return true;
 }
 
+async function dropLegacyUserIndex(Model) {
+  try {
+    await Model.collection.dropIndex("user_1");
+  } catch (error) {
+    if (![26, 27].includes(error.code)) throw error;
+  }
+}
+
 async function main() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI not found in backend/.env");
   await mongoose.connect(process.env.MONGODB_URI);
@@ -76,6 +85,7 @@ async function main() {
   }
   const productResult = await Product.collection.updateMany({ user: { $exists: true } }, { $unset: { user: "" } });
   ownershipResults.Product = productResult.modifiedCount || 0;
+  for (const Model of [Invoice, Purchase, Supplier, Product]) await dropLegacyUserIndex(Model);
 
   const settingsMigrated = await consolidateSettings();
   const contactCustomers = await consolidateConsent(Contact);
