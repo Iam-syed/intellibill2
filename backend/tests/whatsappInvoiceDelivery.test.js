@@ -54,7 +54,7 @@ test('paid invoices are eligible; cancelled, walk-in, invalid number, opt-out an
     assert.equal(invoiceEligibility({ ...h.invoice, customer: { name: 'A', whatsappNumber: 'bad' } }, null, { dryRun: true }), null);
 });
 test('reminder consent alone never grants invoice PDF consent', () => { const h = harness(); assert.equal(invoiceEligibility(h.invoice, null), 'INVOICE_CONSENT_REQUIRED'); });
-test('live invoice PDF is sent as an attachment through the owner's Baileys session', async () => {
+test("live invoice PDF is sent as an attachment through the owner's Baileys session", async () => {
     let call, beforeSend = 0;
     const result = await sendInvoiceDocument({
         ownerId: USER, recipient: '919876543210', pdf: PDF, filename: 'Invoice.pdf',
