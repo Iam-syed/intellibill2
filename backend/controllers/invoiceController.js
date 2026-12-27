@@ -234,10 +234,10 @@ exports.createInvoice = async (req, res) => {
     const customer = customerId ? await Customer.findById(customerId) : null;
 
     if (customerId && !customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Customer not found",
-      });
+      return res.status(404).json({ success: false, message: "Customer not found" });
+    }
+    if (customer && customer.isActive === false) {
+      return res.status(400).json({ success: false, message: "This customer is inactive. Reactivate the customer before creating a new sale." });
     }
 
     // Company settings
@@ -281,10 +281,10 @@ exports.createInvoice = async (req, res) => {
       const product = await Product.findById(item.productId);
 
       if (!product) {
-        return res.status(404).json({
-          success: false,
-          message: `Product not found: ${item.productId}`,
-        });
+        return res.status(404).json({ success: false, message: `Product not found: ${item.productId}` });
+      }
+      if (product.isActive === false) {
+        return res.status(400).json({ success: false, message: `${product.name} is inactive. Reactivate it before adding it to a new sale.` });
       }
 
       // Check stock
