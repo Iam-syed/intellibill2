@@ -82,22 +82,28 @@ test("weeks before the first recorded sale are ignored without filling them with
     assert.equal(result.status, "FORECAST_READY");
     assert.equal(result.selectedMethod, "WEIGHTED_MOVING_AVERAGE");
 });
-test("a week with no recorded sales is not zero-filled or bridged", () => {
+test("an internal missing week resets the series; only the latest uninterrupted run is used", () => {
     const product = productWithSeries(30);
     for (let index = 7 * 10; index < 7 * 11; index++) {
         product.daily[index].observation = "missing";
         product.daily[index].quantitySold = null;
     }
     const result = forecastProducts([product], 7).products[0];
-    assert.equal(result.status, "INSUFFICIENT_DATA");
-    assert.equal(result.model.trained, false);
+    assert.equal(result.status, "FORECAST_READY");
+    assert.equal(result.selectedMethod, "WEIGHTED_MOVING_AVERAGE");
+    assert.equal(result.observedSalesWeeks, 19);
 });
 
-test("invalid or partial weeks prevent a reliable consecutive series", () => {
-    const product = productWithSeries(12);
-    product.daily[3].observation = "partial";
-    const result = forecastProducts([product], 7).products[0];
-    assert.equal(result.status, "INSUFFICIENT_DATA");
+test("a missing latest week or a partial latest week prevents a stale forecast", () => {
+    const missing = productWithSeries(12);
+    for (let index = 11 * 7; index < 12 * 7; index++) {
+        missing.daily[index].observation = "missing";
+        missing.daily[index].quantitySold = null;
+    }
+    assert.equal(forecastProducts([missing], 7).products[0].status, "INSUFFICIENT_DATA");
+    const partial = productWithSeries(12);
+    partial.daily[11 * 7 + 3].observation = "partial";
+    assert.equal(forecastProducts([partial], 7).products[0].status, "INSUFFICIENT_DATA");
 });
 
 test("ridge fitter and error metrics handle simple numeric samples", () => {
