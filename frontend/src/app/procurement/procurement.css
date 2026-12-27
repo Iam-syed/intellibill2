@@ -143,40 +143,40 @@
 .procurement-table-wrap { width: 100%; overflow-x: auto; }
 .procurement-table {
   width: 100%;
-  min-width: 880px;
+  min-width: 940px;
   border-collapse: collapse;
   text-align: left;
 }
 .procurement-table th {
-  padding: 12px 14px;
+  padding: 14px 16px;
   background: var(--ib-bg, #f6f4ef);
   color: var(--ib-ink-soft, #5b6560);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   white-space: nowrap;
 }
 .procurement-table td {
-  padding: 14px;
+  padding: 17px 16px;
   border-top: 1px solid var(--ib-line, #eeeae2);
   color: var(--ib-ink, #1c2321);
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
-.procurement-table td:first-child { min-width: 160px; }
+.procurement-table td:first-child { min-width: 180px; }
 .procurement-table td strong { font-weight: 720; }
 .procurement-table td small {
   display: block;
-  margin-top: 4px;
+  margin-top: 5px;
   color: var(--ib-ink-soft, #7b837f);
-  font-size: 9px;
+  font-size: 10px;
 }
 .procurement-status-ready,
 .procurement-status-warn {
   display: inline-flex;
   align-items: center;
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .procurement-status-ready { background: rgba(47, 107, 79, .09); color: #2f6b4f; }
@@ -184,9 +184,9 @@
 .procurement-method-wma {
   display: inline-flex;
   align-items: center;
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
 }
 .procurement-method-regression { background: rgba(34, 139, 82, .12); color: #21834d; }
