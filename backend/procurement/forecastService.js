@@ -1,7 +1,8 @@
-const MIN_TRAINING_DAYS = 45;
-const FEATURE_WINDOW = 14;
+const MIN_TRAINING_WEEKS = 25;
+const FEATURE_WINDOW = 8;
 const HOLDOUT_FRACTION = 0.2;
 const RIDGE_LAMBDA = 0.15;
+const DAY_MS = 86400000;
 
 function mean(values) {
     return values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -28,11 +29,26 @@ function solveLinearSystem(matrix, vector) {
     return rows.map(row => row[size]);
 }
 
-function featuresAt(values, index, scale) {
-    const recent7 = values.slice(index - 7, index);
-    const recent14 = values.slice(index - 14, index);
-    return [1, index / Math.max(values.length, 1), values[index - 1] / scale,
-        values[index - 7] / scale, mean(recent7) / scale, mean(recent14) / scale];
+function buildWeeklySeries(daily) {
+    const weeks = [];
+    for (let start = 0; start + 7 <= daily.length; start += 7) {
+        const bucket = daily.slice(start, start + 7);
+        if (bucket.some(day => day.observation === "invalid" || day.observation === "partial")) return null;
+        const observed = bucket.filter(day => day.observation === "observed"
+            && Number.isFinite(day.quantitySold) && day.quantitySold > 0);
+        if (!observed.length) return null;
+        const quantity = observed.reduce((sum, day) => sum + day.quantitySold, 0);
+        if (!Number.isFinite(quantity) || quantity <= 0 || quantity > Number.MAX_SAFE_INTEGER) return null;
+        weeks.push({ weekStart: bucket[0].date, quantitySold: quantity, salesDays: observed.length });
+    }
+    return weeks;
+}
+
+function featuresAt(values, index, scale, seriesLength = values.length) {
+    const recent4 = values.slice(index - 4, index);
+    const recent8 = values.slice(index - 8, index);
+    return [1, index / Math.max(seriesLength, 1), values[index - 1] / scale,
+        values[index - 4] / scale, mean(recent4) / scale, mean(recent8) / scale];
 }
 
 function makeSamples(values, endIndex, scale) {
@@ -51,9 +67,7 @@ function fitRidge(samples) {
     for (const sample of samples) {
         for (let row = 0; row < columns; row++) {
             vector[row] += sample.x[row] * sample.y;
-            for (let column = 0; column < columns; column++) {
-                matrix[row][column] += sample.x[row] * sample.x[column];
-            }
+            for (let column = 0; column < columns; column++) matrix[row][column] += sample.x[row] * sample.x[column];
         }
     }
     for (let index = 1; index < columns; index++) matrix[index][index] += RIDGE_LAMBDA;
@@ -76,35 +90,29 @@ function metrics(actual, predicted) {
     };
 }
 
-function movingAverage(values, window = 7) {
+function movingAverage(values, window = 4) {
     return mean(values.slice(-window));
 }
 
 function forecastOneProduct(product, horizon) {
     const daily = product.daily || [];
-    const complete = product.summary?.quantityComplete === true
-        && daily.length >= MIN_TRAINING_DAYS
-        && daily.every((day, index) => day.observation === "observed"
-            && Number.isFinite(day.quantitySold)
-            && day.quantitySold > 0
-            && (!index || new Date(day.date) - new Date(daily[index - 1].date) === 86400000));
+    const weeks = buildWeeklySeries(daily);
     const inventory = product.inventory || {};
     const currentStock = Number.isFinite(inventory.stock) && inventory.stock >= 0 ? inventory.stock : null;
     const reorderLevel = Number.isFinite(inventory.reorderLevel) && inventory.reorderLevel >= 0 ? inventory.reorderLevel : 0;
 
-    if (!complete) {
+    if (!weeks || weeks.length < MIN_TRAINING_WEEKS) {
         return {
             productId: product.productId, productName: product.productName,
-            status: "INSUFFICIENT_DATA", forecast: null, dailyForecast: null,
-            model: { name: "Ridge Regression", trained: false, reason: "At least 45 consecutive complete days with recorded sales are required. Missing days are not treated as zero." },
-            baseline: { name: "7-day moving average", available: false },
+            status: "INSUFFICIENT_DATA", forecast: null, weeklyForecast: null,
+            model: { name: "Ridge Regression", trained: false, reason: `At least ${MIN_TRAINING_WEEKS} consecutive complete weekly sales buckets are required. Weeks with no recorded sales are not filled with zero.` },
+            baseline: { name: "4-week moving average", available: false },
             accuracy: null, inventory: { currentStock, reorderLevel, incomingStock: null, incomingStockKnown: false },
-            recommendation: null,
-            dataQuality: product.dataQuality
+            recommendation: null, dataQuality: product.dataQuality
         };
     }
 
-    const values = daily.map(day => day.quantitySold);
+    const values = weeks.map(week => week.quantitySold);
     const scale = Math.max(mean(values), 1);
     const holdoutSize = Math.max(5, Math.floor(values.length * HOLDOUT_FRACTION));
     const split = values.length - holdoutSize;
@@ -117,9 +125,9 @@ function forecastOneProduct(product, horizon) {
     if (!model || validationSamples.length < 5) {
         return {
             productId: product.productId, productName: product.productName,
-            status: "INSUFFICIENT_DATA", forecast: null, dailyForecast: null,
+            status: "INSUFFICIENT_DATA", forecast: null, weeklyForecast: null,
             model: { name: "Ridge Regression", trained: false, reason: "Not enough training samples after the chronological validation split." },
-            baseline: { name: "7-day moving average", available: false },
+            baseline: { name: "4-week moving average", available: false },
             accuracy: null, inventory: { currentStock, reorderLevel, incomingStock: null, incomingStockKnown: false },
             recommendation: null, dataQuality: product.dataQuality
         };
@@ -128,31 +136,37 @@ function forecastOneProduct(product, horizon) {
     const actual = validationSamples.map(item => item.actual);
     const mlPredictions = validationSamples.map(item => predict(model, item.features, scale));
     const baselinePredictions = [];
-    for (let index = split; index < values.length; index++) baselinePredictions.push(movingAverage(values.slice(0, index), 7));
+    for (let index = split; index < values.length; index++) baselinePredictions.push(movingAverage(values.slice(0, index), 4));
     const mlMetrics = metrics(actual, mlPredictions);
     const baselineMetrics = metrics(actual, baselinePredictions);
     const useML = mlMetrics.wape !== null && baselineMetrics.wape !== null && mlMetrics.wape < baselineMetrics.wape;
     const selectedMethod = useML ? "RIDGE_REGRESSION" : "MOVING_AVERAGE";
     const selectedModel = useML ? model : null;
-    let rolling = values.slice();
-    const dailyForecasts = [];
-    for (let step = 0; step < horizon; step++) {
+    const forecastWeeks = Math.ceil(horizon / 7);
+    const rolling = values.slice();
+    const weeklyForecasts = [];
+    for (let step = 0; step < forecastWeeks; step++) {
         const next = selectedModel
-            ? predict(selectedModel, featuresAt(rolling, rolling.length, scale), scale)
-            : movingAverage(rolling, 7);
+            ? predict(selectedModel, featuresAt(rolling, rolling.length, scale, values.length), scale)
+            : movingAverage(rolling, 4);
         const safeNext = Number(Math.max(0, next).toFixed(2));
-        dailyForecasts.push(safeNext);
+        weeklyForecasts.push(safeNext);
         rolling.push(safeNext);
     }
-    const totalForecast = dailyForecasts.reduce((sum, value) => sum + value, 0);
+    const fullWeeks = Math.floor(horizon / 7);
+    const remainingDays = horizon % 7;
+    const totalForecast = weeklyForecasts.slice(0, fullWeeks).reduce((sum, value) => sum + value, 0)
+        + (remainingDays ? weeklyForecasts[fullWeeks] * remainingDays / 7 : 0);
     const recommendedQuantity = currentStock === null
         ? null
         : Math.max(0, Math.ceil(totalForecast + reorderLevel - currentStock));
+
     return {
         productId: product.productId, productName: product.productName,
         status: "FORECAST_READY",
         forecast: Number(totalForecast.toFixed(2)),
-        dailyForecast: dailyForecasts,
+        weeklyForecast: weeklyForecasts,
+        observedSalesWeeks: weeks.length,
         model: {
             name: "Ridge Regression",
             trained: true,
@@ -161,7 +175,7 @@ function forecastOneProduct(product, horizon) {
             selected: useML,
             selectionReason: useML ? "Lower chronological holdout WAPE than the moving-average baseline." : "Moving-average baseline performed at least as well on the chronological holdout."
         },
-        baseline: { name: "7-day moving average", available: true, validation: baselineMetrics },
+        baseline: { name: "4-week moving average", available: true, validation: baselineMetrics },
         accuracy: { ridgeRegression: mlMetrics, movingAverage: baselineMetrics, selectedMethod },
         inventory: { currentStock, reorderLevel, incomingStock: null, incomingStockKnown: false },
         recommendation: recommendedQuantity === null ? null : {
@@ -177,9 +191,10 @@ function forecastProducts(products, horizon = 30) {
     if (![7, 15, 30, 60].includes(horizon)) throw new Error("Forecast horizon must be 7, 15, 30 or 60 days.");
     return {
         horizonDays: horizon,
-        method: "Per-product Ridge Regression compared with a 7-day moving-average baseline using chronological holdout validation.",
+        method: "Per-product weekly Ridge Regression compared with a 4-week moving-average baseline using chronological holdout validation.",
         limitations: [
-            "Only complete consecutive days with recorded sales are eligible; missing dates are never assumed to be zero.",
+            "Weekly totals sum recorded invoice quantities; a week with no recorded sales is not filled with zero and breaks the training sequence.",
+            "Only the fully covered weekly buckets in the requested history range are used.",
             "The current dataset does not record stockout days, supplier lead times or incoming purchase orders.",
             "The forecast is an estimate, not a purchase order. Review recommendations before buying."
         ],
@@ -187,4 +202,4 @@ function forecastProducts(products, horizon = 30) {
     };
 }
 
-module.exports = { forecastProducts, forecastOneProduct, fitRidge, metrics, MIN_TRAINING_DAYS };
+module.exports = { forecastProducts, forecastOneProduct, fitRidge, metrics, buildWeeklySeries, MIN_TRAINING_WEEKS, DAY_MS };
