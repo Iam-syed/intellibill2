@@ -8,6 +8,7 @@ import ItemsTable from "@/components/invoice/ItemsTable";
 import NewCustomerDrawer, { NewCustomerForm } from "@/components/invoice/NewCustomerDrawer";
 import NewProductDrawer, { NewProductForm } from "@/components/invoice/NewProductDrawer";
 import SummaryPanel from "@/components/invoice/SummaryPanel";
+import { DatePicker } from "@/components/ui/calendar";
 import { InvoiceCustomer, InvoiceProduct, useInvoice } from "@/hooks/useInvoice";
 import { openInvoicePdf, PdfCompanySettings, PdfInvoice } from "@/lib/invoicePdf";
 
@@ -81,7 +82,7 @@ export default function SalesPage() {
   };
   const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
   const [salesFilter, setSalesFilter] = useState<"all" | "pending">("all");
-  const [dateRange, setDateRange] = useState<"all" | "month" | "custom">("all");
+  const [dateRange, setDateRange] = useState<"all" | "month">("all");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
@@ -117,17 +118,17 @@ export default function SalesPage() {
   const selectedCustomer = useMemo(() => customers.find((customer) => customer._id === state.customerId), [customers, state.customerId]);
   const todayKey = toLocalDateKey(new Date());
   const currentMonth = todayKey.slice(0, 7);
-  const customRangeIncomplete = dateRange === "custom" && (!customStartDate || !customEndDate);
-  const customRangeInvalid = dateRange === "custom" && !!customStartDate && !!customEndDate && customEndDate < customStartDate;
+  const hasCustomDateFilter = Boolean(customStartDate || customEndDate);
+  const customRangeIncomplete = hasCustomDateFilter && (!customStartDate || !customEndDate);
+  const customRangeInvalid = Boolean(customStartDate && customEndDate && customEndDate < customStartDate);
   const filteredInvoices = useMemo(() => invoices.filter((invoice) => {
     if (salesFilter === "pending" && Number(invoice.balanceAmount || 0) <= 0.01) return false;
 
     const invoiceDateKey = getInvoiceDateKey(invoice.invoiceDate || invoice.createdAt);
-    if (dateRange === "month" && !invoiceDateKey.startsWith(currentMonth)) return false;
-    if (dateRange === "custom") {
+    if (hasCustomDateFilter) {
       if (!customStartDate || !customEndDate || customRangeInvalid) return false;
       if (!invoiceDateKey || invoiceDateKey < customStartDate || invoiceDateKey > customEndDate) return false;
-    }
+    } else if (dateRange === "month" && !invoiceDateKey.startsWith(currentMonth)) return false;
     return true;
   }), [invoices, salesFilter, dateRange, currentMonth, customStartDate, customEndDate, customRangeInvalid]);
 
@@ -357,39 +358,26 @@ export default function SalesPage() {
             <label htmlFor="sales-date-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Date</label>
             <select
               id="sales-date-filter"
-              value={dateRange}
-              onChange={(event) => setDateRange(event.target.value as "all" | "month" | "custom")}
+              value={hasCustomDateFilter ? "all" : dateRange}
+              onChange={(event) => {
+                setDateRange(event.target.value as "all" | "month");
+                setCustomStartDate("");
+                setCustomEndDate("");
+              }}
               aria-label="Filter sales by date range"
               style={{ minWidth: 140, padding: "8px 10px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
             >
               <option value="all">All time</option>
               <option value="month">This month</option>
-              <option value="custom">Custom range</option>
             </select>
-            {dateRange === "custom" && (
-              <>
-                <label htmlFor="sales-date-from" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>From</label>
-                <input
-                  id="sales-date-from"
-                  type="date"
-                  value={customStartDate}
-                  max={customEndDate || undefined}
-                  onChange={(event) => setCustomStartDate(event.target.value)}
-                  aria-label="Sales start date"
-                  style={{ padding: "7px 9px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
-                />
-                <label htmlFor="sales-date-to" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>To</label>
-                <input
-                  id="sales-date-to"
-                  type="date"
-                  value={customEndDate}
-                  min={customStartDate || undefined}
-                  onChange={(event) => setCustomEndDate(event.target.value)}
-                  aria-label="Sales end date"
-                  style={{ padding: "7px 9px", border: "1px solid var(--border, #e5e7eb)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit" }}
-                />
-              </>
-            )}
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>
+              <span>From</span>
+              <DatePicker value={customStartDate} onChange={setCustomStartDate} placeholder="Start date" ariaLabel="Sales start date" clearable max={customEndDate || undefined} />
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>
+              <span>To</span>
+              <DatePicker value={customEndDate} onChange={setCustomEndDate} placeholder="End date" ariaLabel="Sales end date" clearable min={customStartDate || undefined} />
+            </label>
             <label htmlFor="sales-status-filter" style={{ fontSize: 14, color: "var(--muted-foreground, #64748b)" }}>Show</label>
             <select
               id="sales-status-filter"
