@@ -224,7 +224,7 @@ export default function WhatsAppPage() {
                 const optedIn = invoice.consent?.optedIn && invoice.consent.numberMatches && !invoice.consent.optedOutAt;
                 return <tr key={invoice._id}><td><strong>{invoice.invoiceNumber}</strong><span>{invoice.customer?.name || invoice.customerName || "Walk-in"}</span></td>
           <td><strong>{currency(invoice.balanceAmount)}</strong><span>{date(invoice.dueDate)}</span></td>
-          <td><span>{invoice.customer?.whatsappNumber || "No WhatsApp number"}</span>{customerId && (invoice.testSimulationOnly ? <div className={styles.consent}><small>Demo number: this test reminder will be simulated only. Nothing will be sent and no consent is recorded.</small></div> : <div className={styles.consent}>
+          <td><span>{invoice.customer?.whatsappNumber || "No WhatsApp number"}</span>{customerId && (invoice.testSimulationOnly ? <div className={styles.consent}><small>Demo recipient: this test reminder will be simulated only. Nothing will be sent and no consent is recorded.</small></div> : <div className={styles.consent}>
             <label className={styles.checkbox}><input type="checkbox" checked={!!optedIn || !!consentConfirmed[customerId]} disabled={!!busy || !invoice.customer?.whatsappNumber} onChange={e => {
               if (optedIn && !e.target.checked) void consent(invoice, false);
               else setConsentConfirmed(current => ({ ...current, [customerId]: e.target.checked }));
