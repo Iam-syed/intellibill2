@@ -76,6 +76,19 @@ The backend is Node.js/Express with MongoDB/Mongoose. The frontend is Next.js Ap
 - Confirm customer statement and supplier ledger/report screens meet the intended detail level.
 - Test advance/credit application against partial payments, returns, and edge cases.
 
+### Master record lifecycle
+
+**Implemented**
+- Products, customers, and suppliers use an `isActive` lifecycle flag; existing records without the flag are treated as active.
+- Directory actions deactivate/reactivate records instead of permanently deleting them. Existing invoice, purchase, payment, and reporting references remain intact.
+- Deactivating a customer disables the associated WhatsApp reminder and invoice-delivery consent records.
+- New invoice creation rejects inactive customers and products. Purchase creation and OCR purchase confirmation reject inactive suppliers and products.
+- The legacy DELETE endpoints for these three master records now set `isActive: false`; they no longer remove documents.
+
+**Still requires verification**
+- Exercise deactivate/reactivate flows and verify inactive records are rejected by every new transaction entry path, including invoice edits, returns, OCR, and background integrations.
+- Confirm product/customer selection lists clearly distinguish inactive records; server-side validation remains authoritative.
+
 ### Sales and invoicing
 
 **Implemented**
@@ -328,6 +341,13 @@ Never update a checklist item to “passed” unless it has actually been run an
 ## 7. Recent development history
 
 Entries below summarize material changes recorded on the current development branch. “Verification pending” means the change was committed but the corresponding local/live verification was not recorded at the time.
+
+### 2026-12-27 — Master record deactivation
+- Replaced permanent deletion behavior for products, customers, and suppliers with inactive status updates; the legacy DELETE endpoints now deactivate rather than remove documents.
+- Added `isActive` defaults to Product and Customer; Supplier already had this field. Existing documents without the flag remain active.
+- Added directory actions to deactivate/reactivate and visible active/inactive status. Deactivating a customer disables WhatsApp consents.
+- New invoice creation rejects inactive customers/products. Purchase creation and OCR purchase confirmation reject inactive suppliers/products.
+- No MongoDB migration or bulk data rewrite is required. Regression tests and frontend lint/build remain pending.
 
 ### 2026-12-27 — Contextual search stability
 - Search is limited to Customers, Suppliers, Inventory, and Purchases.
