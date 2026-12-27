@@ -333,6 +333,7 @@ export default function ReportsPage() {
               placeholder="Start date"
               ariaLabel="Report start date"
               clearable
+              className="reports-date-picker"
             />
           </label>
 
@@ -344,6 +345,7 @@ export default function ReportsPage() {
               placeholder="End date"
               ariaLabel="Report end date"
               clearable
+              className="reports-date-picker"
             />
           </label>
 
