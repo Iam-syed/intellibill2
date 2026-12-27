@@ -142,7 +142,7 @@ export default function PurchasesPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(() => searchParams.get("create") === "1");
   const [showOcrModal, setShowOcrModal] = useState(false);
   const [showNewProduct, setShowNewProduct] = useState(false);
   const [showNewSupplier, setShowNewSupplier] = useState(false);
@@ -297,22 +297,6 @@ export default function PurchasesPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, [fetchData]);
-
-  useEffect(() => {
-    if (searchParams.get("create") !== "1") return;
-
-    resetForm();
-    setShowForm(true);
-
-    // Remove the one-time command after opening the modal.
-    const params = new URLSearchParams(window.location.search);
-    params.delete("create");
-    const query = params.toString();
-    const nextUrl = query
-      ? `${window.location.pathname}?${query}`
-      : window.location.pathname;
-    window.history.replaceState(window.history.state, "", nextUrl);
-  }, [searchParams]);
 
   // =====================================================
   // SELECTED SUPPLIER
@@ -513,6 +497,17 @@ export default function PurchasesPage() {
     setShowForm(false);
     setShowNewProduct(false);
     setShowNewSupplier(false);
+
+    // Clear the one-time dashboard command when the modal is closed.
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("create")) {
+      params.delete("create");
+      const query = params.toString();
+      const nextUrl = query
+        ? `${window.location.pathname}?${query}`
+        : window.location.pathname;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
   };
 
   // =====================================================
