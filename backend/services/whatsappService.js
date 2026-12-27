@@ -14,6 +14,9 @@ function buildReminderText(values) {
     ].join("\n");
 }
 async function sendTemplate({ ownerId, recipient, values }, { config = getWhatsAppConfig(), sendText = baileys.sendText } = {}) {
+    // Invalid recipients in test mode are deliberately simulated. Never pass them to Baileys.
+    if (config.mode === "test" && !normalizeIndianNumber(recipient))
+        return { simulated: true, simulationReason: "INVALID_DEMO_NUMBER" };
     if (!normalizeIndianNumber(recipient))
         throw new WhatsAppError("INVALID_WHATSAPP_NUMBER", "A valid Indian WhatsApp mobile number is required.");
     if (config.mode === "dry-run") return { simulated: true };
