@@ -64,7 +64,7 @@ async function recordReceipt(ownerId, update) {
     const at = new Date();
     const results = await Promise.all([
         Reminder.updateOne({ workspaceId: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
-        Delivery.updateOne({ workspaceId: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
+        Delivery.updateOne({ user: ownerId, messageId: id, status: { $in: prior } }, { $set: { status, outcome: "accepted", [status + "At"]: at } }),
     ]);
     if (results.every(result => !result.matchedCount)) pendingReceipts.set(id, { ownerId: String(ownerId), update });
 }
@@ -89,7 +89,7 @@ async function applyOptOut(ownerId, message, socket) {
     const at = new Date(Number(message.messageTimestamp || Math.floor(Date.now() / 1000)) * 1000);
     await Promise.all([
         Contact.updateMany({ workspaceId: ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } }),
-        InvoiceConsent.updateMany({ workspaceId: ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } }),
+        InvoiceConsent.updateMany({ user: ownerId, recipient, $or: [{ consentAt: { $lte: at } }, { consentAt: { $exists: false } }] }, { $set: { optedIn: false, optedOutAt: at } }),
     ]);
 }
 async function start(ownerId) {

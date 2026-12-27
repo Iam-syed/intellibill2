@@ -10,6 +10,7 @@
     "seed": "node seedDemo.js",
     "seed:reset": "node seedDemo.js",
     "migrate:products-company-wide": "node scripts/removeProductUserOwnership.js",
+    "migrate:shared-shop-workspace": "node scripts/migrateSharedShopWorkspace.js",
     "seed:procurement-forecast-demo": "node seedProcurementForecastDemo.js"
   },
   "keywords": [],

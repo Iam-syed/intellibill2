@@ -40,7 +40,6 @@ const invoiceItemSchema = new mongoose.Schema({
 
 const invoiceSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
     status: { type: String, enum: ["ISSUED", "CANCELLED"], default: "ISSUED" },
     cancelledAt: Date,
 

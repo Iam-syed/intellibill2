@@ -67,7 +67,7 @@ function createReminderService(deps = {}) {
         try {
             // Refresh after the unique claim, immediately before dispatch: payments, cancellation,
             // opt-outs, changed phone numbers and settings must take effect on queued work.
-            ({ invoice, contact, settings } = await snapshot(workspaceId, invoiceId));
+            ({ invoice, contact, settings } = await snapshot(user, invoiceId));
             const changed = eligibility(invoice, contact)
                 || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
                 || (!inBusinessHours(settings, nowProvider()) ? "OUTSIDE_BUSINESS_HOURS" : null)
