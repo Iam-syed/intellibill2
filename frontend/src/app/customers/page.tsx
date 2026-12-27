@@ -103,6 +103,7 @@ export default function CustomersPage() {
     useState<Customer | null>(null);
 
   const [form, setForm] = useState<CustomerForm>(emptyForm);
+  const [invalidFields, setInvalidFields] = useState<Record<string, boolean>>({});
 
   const [selectedCustomer, setSelectedCustomer] =
     useState<Customer | null>(null);
@@ -260,16 +261,24 @@ export default function CustomersPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!form.name.trim()) {
-      setError("Customer name is required.");
+    const requiredFields = [
+      { key: "name", value: form.name, message: "Customer name is required." },
+      { key: "phone", value: form.phone, message: "Phone number is required." },
+    ] as const;
+    const missingField = requiredFields.find((field) => !field.value.trim());
+
+    if (missingField) {
+      setInvalidFields({ [missingField.key]: true });
+      setError(missingField.message);
+      window.requestAnimationFrame(() => {
+        const input = document.getElementById(`customer-${missingField.key}`);
+        input?.scrollIntoView({ behavior: "smooth", block: "center" });
+        input?.focus();
+      });
       return;
     }
 
-    if (!form.phone.trim()) {
-      setError("Phone number is required.");
-      return;
-    }
-
+    setInvalidFields({});
     try {
       setSaving(true);
       setError("");
@@ -607,20 +616,21 @@ export default function CustomersPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               <div className="customers-form-grid">
                 <label>
                   <span>Name *</span>
 
                   <input
+                    id="customer-name"
                     type="text"
+                    className={invalidFields.name ? "customers-input-invalid" : ""}
+                    aria-invalid={!!invalidFields.name}
                     value={form.name}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        name: event.target.value,
-                      })
-                    }
+                    onChange={(event) => {
+                      setForm({ ...form, name: event.target.value });
+                      if (event.target.value.trim()) setInvalidFields((current) => ({ ...current, name: false }));
+                    }}
                     placeholder="Customer name"
                     required
                   />
@@ -630,14 +640,15 @@ export default function CustomersPage() {
                   <span>Phone *</span>
 
                   <input
+                    id="customer-phone"
                     type="tel"
+                    className={invalidFields.phone ? "customers-input-invalid" : ""}
+                    aria-invalid={!!invalidFields.phone}
                     value={form.phone}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        phone: event.target.value,
-                      })
-                    }
+                    onChange={(event) => {
+                      setForm({ ...form, phone: event.target.value });
+                      if (event.target.value.trim()) setInvalidFields((current) => ({ ...current, phone: false }));
+                    }}
                     placeholder="Phone number"
                     required
                   />
@@ -646,17 +657,25 @@ export default function CustomersPage() {
                 <label>
                   <span>WhatsApp Number</span>
 
-                  <input
-                    type="tel"
-                    value={form.whatsappNumber}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        whatsappNumber: event.target.value,
-                      })
-                    }
-                    placeholder="WhatsApp number"
-                  />
+                  <div className="customers-whatsapp-input" style={{ display: "flex", gap: 8 }}>
+                    <input
+                      type="tel"
+                      value={form.whatsappNumber}
+                      onChange={(event) =>
+                        setForm({ ...form, whatsappNumber: event.target.value })
+                      }
+                      placeholder="WhatsApp number"
+                    />
+                    <button
+                      type="button"
+                      className="customers-secondary-btn"
+                      onClick={() => setForm((current) => ({ ...current, whatsappNumber: current.phone }))}
+                      disabled={!form.phone.trim()}
+                      style={{ whiteSpace: "nowrap" }}
+                    >
+                      Copy phone
+                    </button>
+                  </div>
                 </label>
 
                 <label className="customers-form-full" style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
