@@ -102,6 +102,7 @@ function createInvoiceDeliveryService(deps = {}) {
                 await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { outcome: "simulated" } });
             else {
                 await db.Delivery.updateOne({ _id: job._id }, { $set: { messageId: result.messageId, mediaId: result.mediaId, acceptedAt: new Date() } });
+                await baileys.flushReceipt(String(job.user), result.messageId);
                 await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { outcome: "accepted" } });
             }
         }
