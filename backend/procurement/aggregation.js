@@ -2,13 +2,13 @@ const { TIMEZONE } = require("./validation");
 const MAX_SOURCE_INVOICES = 20000;
 const MAX_SOURCE_LINES = 100000;
 const MAX_TIME_MS = 5000;
-function buildHistoryPipeline(ownerId, productIds, range) {
+function buildHistoryPipeline(productIds, range) {
     const cancelled = { $or: [{ $eq: ["$status", "CANCELLED"] }, { $ne: [{ $ifNull: ["$cancelledAt", null] }, null] }] };
     const quantityNumber = { $convert: { input: "$items.quantity", to: "double", onError: null, onNull: null } };
     const validQuantity = { $and: [{ $isNumber: "$items.quantity" }, { $gt: ["$quantityNumber", 0] }, { $lte: ["$quantityNumber", Number.MAX_SAFE_INTEGER] }] };
     const included = { $eq: ["$isCancelled", false] };
     return [
-        { $match: { user: ownerId, $expr: { $eq: [{ $type: "$invoiceDate" }, "date"] }, invoiceDate: { $gte: range.start, $lt: range.endExclusive }, "items.product": { $in: productIds } } },
+        { $match: { $expr: { $eq: [{ $type: "$invoiceDate" }, "date"] }, invoiceDate: { $gte: range.start, $lt: range.endExclusive }, "items.product": { $in: productIds } } },
         { $limit: MAX_SOURCE_INVOICES + 1 },
         { $project: { invoiceDate: 1, status: 1, cancelledAt: 1, items: { $slice: [{ $filter: { input: { $cond: [{ $isArray: "$items" }, "$items", []] }, as: "line", cond: { $in: ["$$line.product", productIds] } } }, MAX_SOURCE_LINES + 1] } } },
         { $facet: {
