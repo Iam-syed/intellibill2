@@ -128,12 +128,12 @@ The optional integration suite accepts ONLY `PROCUREMENT_TEST_MONGODB_URI=mongod
 
 This section supersedes older statements above that describe the procurement module as history-only or owner-scoped. Current code uses the shared company catalogue and shared invoice history; it does not filter products or invoices by employee ownership.
 
-### Forecast tiers
+### Forecast tiers (current policy)
 
-- **25+ consecutive usable weekly buckets:** Ridge Regression is trained and evaluated against a 4-week moving-average baseline using a chronological holdout. The method with lower holdout WAPE is selected. Validation metrics are returned only for this tier.
-- **8–24 consecutive usable weekly buckets:** weighted moving average, with more recent weeks receiving higher weights. This is a statistical estimate, not an ML prediction.
-- **3–7 consecutive usable weekly buckets:** 3-week recent average, explicitly marked low confidence.
-- **Fewer than 3 usable weeks:** `INSUFFICIENT_DATA`; no forecast or purchase recommendation is returned.
+- **25+ consecutive usable weekly buckets:** Ridge Regression only. It is evaluated on a chronological holdout, then refitted on the complete usable series for forecasting. Validation metrics are returned for Ridge Regression; no competing forecast method is selected.
+- **8–24 consecutive usable weekly buckets:** Weighted Moving Average, with more recent weeks receiving higher weights. This is a statistical estimate, not an ML prediction.
+- **0–7 consecutive usable weekly buckets:** `INSUFFICIENT_DATA`; no forecast or purchase recommendation is returned.
+- Simple Moving Average and Recent Average are not forecast methods or validation baselines.
 
 Only the latest uninterrupted run of observed weeks is used. Empty, partial or invalid weeks reset the run; older runs are discarded rather than bridged. The latest full bucket must contain recorded sales or the product remains insufficient. Missing dates are never filled with zero. The history range is divided into consecutive 7-day buckets from its requested start date.
 
@@ -149,9 +149,9 @@ npm run seed:procurement-forecast-demo
 ```
 
 The seed is rerunnable and replaces only records carrying the `METROTECH-PROCUREMENT-DEMO` seed key in the dedicated fixture collection. It creates:
-- 5 products with 25 weeks (ML validation path; Ridge may still lose to the baseline).
+- 5 products with 25 weeks (Ridge Regression validation path).
 - 8 products with 16 weeks (weighted moving-average path).
-- 5 products with 5 weeks (low-confidence recent-average path).
+- 5 products with 5 weeks (insufficient-data path under the current 8-week minimum).
 - Other products receive no synthetic history and retain the normal insufficient-data behavior.
 
 The fixture window aligns with the procurement endpoint's default 180-day history range and anchors shorter series at the most recent weeks. This script does not run automatically; the operator must explicitly execute it.
