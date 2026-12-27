@@ -54,9 +54,7 @@ app.use(cors({
 app.use("/api", createRateLimiter({ max: 300, windowMs: 15 * 60 * 1000 }));
 
 const whatsapp = require("./routes/whatsappRoutes");
-app.use("/api/whatsapp/webhook", whatsapp.webhookRouter);
 const invoiceDelivery = require("./routes/whatsappInvoiceDeliveryRoutes");
-app.use("/api/whatsapp-invoice-delivery/webhook", invoiceDelivery.webhookRouter);
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/procurement", require("./procurement/routes").router);
 app.use("/api/whatsapp-diagnostic", require("./routes/whatsappDiagnosticRoutes").router);
