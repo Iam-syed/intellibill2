@@ -1,152 +1,152 @@
 # IntelliBill
 
-A GST-enabled billing and ERP application for wholesalers, distributors, retailers, supermarkets, medical stores, and other trading businesses. IntelliBill brings sales, purchases, inventory, customer and supplier management, accounting, GST reporting, and business communication into one application.
+IntelliBill is a GST-enabled billing and ERP application for wholesalers, distributors, retailers, supermarkets, medical stores, and other trading businesses. It brings sales, purchases, inventory, customer and supplier management, accounting, reporting, purchase-bill OCR, demand forecasting, and WhatsApp workflows into one application.
 
-> **Project status:** Actively developed. Core workflows are implemented; integration testing and production hardening are ongoing.
+> **Development status:** Active development. The main ERP workflows and several automation modules are implemented. Some workflows still require end-to-end testing, environment-specific integration checks, and production hardening. This repository is not presented as production-certified accounting or GST-filing software.
 
-## Features
+## Main features
 
 ### Dashboard
-- Business overview with sales, invoice, product, and low-stock metrics.
-- Sales trend chart and recent invoice activity.
-- Quick actions for creating invoices, purchases, and products. The **New Purchase** shortcut opens the Create Purchase modal directly.
+- Business overview with sales, purchase, invoice, product, and low-stock information.
+- Sales trends, recent activity, stock alerts, and quick actions.
 
 ### Sales and invoicing
-- GST invoices with multiple line items.
+- GST invoices with multiple products and line items.
 - Saved customers and walk-in sales.
-- Partial and full payment recording with payment history.
+- Partial and full invoice payments with payment history.
 - Multiple payment methods, including cash, UPI, bank transfer, and card.
-- Customer advances and automatic advance application.
-- Sales returns and invoice status tracking.
+- Customer advances and automatic advance adjustment.
+- Invoice editing, outstanding tracking, and sales-return backend support.
 
 ### Purchases and suppliers
-- Purchase bills linked to suppliers and inventory products.
-- Per-item discounts, GST, HSN details, and additional charges.
-- Initial and subsequent supplier payments.
-- Supplier credits and purchase returns.
-- Purchase creation through a modal, with bill scanning/review support.
+- Purchase bills linked to suppliers and the shared product catalogue.
+- Multiple line items, item discounts, GST/HSN details, and additional charges.
+- Initial and subsequent supplier payments, including partial payments.
+- Supplier credits and purchase-return backend support.
+- Purchase-bill scanning and an OCR review/confirmation workflow.
 
 ### Inventory
-- Product management, categories, MRP, GST rate, HSN code, and reorder levels.
-- Stock updates from sales, purchases, and returns.
-- Low-stock and out-of-stock indicators.
+- Shared company product catalogue with categories, MRP, GST rate, HSN code, stock, and reorder levels.
+- Stock movement from purchases, sales, and return workflows.
+- Low-stock indicators and product search.
 
-### Customers and suppliers
-- Customer and supplier records, contact details, and transaction summaries.
-- Outstanding balance and payment tracking.
+### Customers, suppliers, and users
+- Customer and supplier records, contact information, and transaction summaries.
+- Outstanding balances and payment tracking.
+- Admin-managed team accounts with Admin, Manager, and Staff roles.
+- Configurable Manager and Staff module/action permissions; Admin retains full access.
+- User account deactivation and reactivation.
 
 ### Accounting and reports
-- Cash, UPI, bank, and card ledger entries.
+- Cash, UPI, bank, and card ledger activity.
 - Opening balances and business expenses.
-- Sales, purchase, and GST reports with date filters.
+- Sales, purchase, and GST reporting.
+- GSTR-1 and GSTR-3B preparation views. These are review/preparation outputs, not a substitute for checking statutory filing requirements.
 
-### GST
-- Separate GSTR-1 and GSTR-3B views under one GST section.
-- GST return data presentation and report export options.
+### Predictive Procurement
+- Demand history derived from recorded invoice quantities, with isolated demo observations available for demonstrations.
+- Ridge Regression for products with at least 25 usable consecutive weeks.
+- Weighted Moving Average for 8–24 usable consecutive weeks.
+- Fewer than 8 usable weeks, or a broken/incomplete latest weekly history, produces an insufficient-data result rather than a fabricated forecast.
+- Forecasts and suggested quantities do not create purchase orders or change stock.
+
+### OCR
+- Purchase-bill text extraction from supported document uploads.
+- Extracted supplier, bill, item, tax, and total fields are presented for review before purchase confirmation.
+- OCR output must be checked against the source bill; it is not guaranteed to be correct.
 
 ### WhatsApp
-- WhatsApp connection flow using the Baileys library and QR-based device linking.
-- Customer payment-reminder and invoice-PDF delivery workflows.
-- Consent and opt-out handling, send history, and owner-specific session storage.
+- QR-based WhatsApp Web device linking through Baileys.
+- Payment reminder settings, manual reminders, reminder history, and optional weekly scheduling.
+- Separate customer consent handling for payment reminders and invoice-PDF delivery.
+- Invoice-PDF delivery workflow and delivery history support.
 
-**WhatsApp readiness note:** The integration is implemented, but live device pairing and real-message delivery must be tested in the deployment environment before enabling operational use. Only message customers who have explicitly consented to receive the relevant messages. Reminder consent and invoice-PDF consent are treated separately.
-
-### User interface
-- Responsive dashboard and module pages.
-- Light and dark themes.
-- Sidebar navigation and reusable action menus.
-- Invoice and purchase workflows with modal-based forms.
-
----
+**WhatsApp deployment note:** The integration is present in the codebase, but pairing, real-message delivery, worker operation, and deployment-specific configuration must be tested in the target environment before operational use. Use only with the customer's explicit consent. A dry run does not send a message.
 
 ## Technology stack
 
-| Layer | Technology |
+| Area | Technology |
 |---|---|
 | Frontend | Next.js 16 App Router, React 19, TypeScript |
-| Styling and UI | Tailwind CSS 4, custom CSS, lucide-react |
+| UI and styling | Tailwind CSS 4, custom CSS, lucide-react |
 | Backend | Node.js, Express 5 |
-| Database | MongoDB with Mongoose 9 |
-| Authentication | JWT and bcryptjs |
-| WhatsApp integration | Baileys |
-| Bill scanning | Tesseract.js and PDF parsing |
+| Database | MongoDB, Mongoose 9 |
+| Authentication | JWT, bcryptjs |
+| WhatsApp | Baileys |
+| OCR and document parsing | Tesseract.js, pdf-parse |
 | PDF generation | jsPDF and backend PDF utilities |
 
----
+Node.js 20 or later is required by the backend package.
 
-## Repository structure
+## Repository layout
 
 ```text
-.
+intellibill2/
 ├── backend/
-│   ├── config/                 # Database and service configuration
-│   ├── controllers/            # API request handlers
-│   ├── middleware/             # Authentication and request middleware
-│   ├── models/                 # Mongoose models
-│   ├── routes/                 # Express API routes
-│   ├── services/               # WhatsApp, PDF, OCR and business services
-│   ├── tests/                  # Backend automated tests
-│   ├── uploads/                # Runtime uploads and session data
-│   └── server.js               # Backend entry point
+│   ├── config/          # Database and permission configuration
+│   ├── controllers/     # API request handlers
+│   ├── middleware/      # Authentication, security, upload and WhatsApp middleware
+│   ├── models/          # Mongoose models
+│   ├── procurement/     # Demand history, forecasting and procurement routes
+│   ├── routes/          # Express API routes
+│   ├── scripts/         # Maintenance and data migration scripts
+│   ├── services/        # OCR, GST, PDF, WhatsApp and business services
+│   ├── tests/           # Backend automated tests
+│   └── server.js        # Backend entry point
 └── frontend/
     └── src/
-        ├── app/                # Next.js routes and pages
-        ├── components/         # Shared UI and feature components
-        └── lib/                # Shared frontend utilities and tests
+        ├── app/         # Next.js pages and route segments
+        ├── components/  # Shared interface components
+        └── lib/         # Shared frontend utilities and tests
 ```
 
-Runtime uploads, environment files, and WhatsApp session credentials should not be committed to source control.
-
----
+Runtime uploads, local environment files, and WhatsApp session credentials must not be committed.
 
 ## Getting started
 
 ### Prerequisites
-- Node.js 20 or later.
-- npm.
-- A MongoDB database, local or MongoDB Atlas.
+- Node.js 20 or later
+- npm
+- MongoDB, either local or MongoDB Atlas
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Iam-syed/intellibill2.git
 cd intellibill2
-```
-
-If you are working on the WhatsApp agent development branch:
-
-```bash
 git checkout feature/baileys-whatsapp-agent
 ```
 
-### 2. Configure and start the backend
+The checkout command selects the WhatsApp-agent development branch. Omit it if you intentionally want to work on the repository's default branch.
+
+### 2. Install and configure the backend
 
 ```bash
 cd backend
 npm ci
 ```
 
-Create a `.env` file inside `backend/`:
+Create `backend/.env`:
 
 ```env
 PORT=5001
 MONGODB_URI=mongodb://127.0.0.1:27017/intellibill
-JWT_SECRET=replace-with-a-long-random-secret
+JWT_SECRET=replace-with-a-random-secret-at-least-32-bytes-long
 ```
 
-Use your MongoDB Atlas connection string instead of the local URI when using Atlas. Keep real credentials out of Git.
+Use your MongoDB Atlas connection string if you use Atlas. The server refuses to start unless `MONGODB_URI` is configured and `JWT_SECRET` contains at least 32 bytes. Keep real credentials out of Git.
 
-Start the backend:
+Start the API:
 
 ```bash
 npm run dev
 ```
 
-The API is available at `http://localhost:5001` (API base path: `/api`).
+The backend listens on port `5001` by default. Its API base path is `/api`.
 
-### 3. Configure and start the frontend
+### 3. Install and configure the frontend
 
-Open a second terminal:
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend
@@ -167,32 +167,35 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### 4. Initial application setup
+### 4. Initial setup
+1. Create or register the first account using the application's supported authentication flow.
+2. Sign in and complete the company settings needed by the billing workflow.
+3. Add products, customers, and suppliers before creating transactions.
+4. Configure role permissions and optional integrations from the relevant application pages.
 
-1. Register an account through the application or the authentication API.
-2. Sign in to the application.
-3. Complete the company/business settings required by the billing workflow.
-4. Add products, customers, and suppliers before creating transactions.
-
-Exact configuration requirements may vary as the application evolves.
-
----
+The exact initial-account and company-setup flow may depend on the current deployment configuration.
 
 ## Useful commands
 
-Run each command from its corresponding directory.
+Run commands from the relevant package directory.
 
 ### Backend
 
-| Command | Description |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Start the backend with nodemon |
-| `npm start` | Start the backend with Node.js |
-| `npm test` | Run backend automated tests |
+| `npm run dev` | Start the API with nodemon |
+| `npm start` | Start the API with Node.js |
+| `npm test` | Run backend tests |
+| `npm run seed` | Run the demo seed script |
+| `npm run seed:reset` | Run the demo seed script |
+| `npm run migrate:products-company-wide` | Remove legacy per-user ownership fields from Product documents |
+| `npm run seed:procurement-forecast-demo` | Seed isolated Predictive Procurement demo history |
+
+The product ownership script changes existing Product documents. Review its purpose and back up important data before running it. The procurement demo seed manages its own fixture collection and is separate from invoice/payment records.
 
 ### Frontend
 
-| Command | Description |
+| Command | Purpose |
 |---|---|
 | `npm run dev` | Start the Next.js development server |
 | `npm run lint` | Run ESLint |
@@ -200,44 +203,37 @@ Run each command from its corresponding directory.
 | `npm run build` | Create a production build |
 | `npm start` | Serve the production build |
 
----
+## API overview
 
-## API
+The backend exposes authenticated REST APIs under `/api`. Current route groups include:
 
-The backend exposes REST endpoints under the `/api` base path. Main API areas include:
+- `/auth`, `/users`, `/settings`
+- `/products`, `/customers`, `/suppliers`
+- `/invoices`, `/invoice-edit`, `/expenses`, `/purchases`
+- `/sales-returns`, `/purchase-returns`, `/customer-advances`, `/supplier-credits`
+- `/ledger`, `/opening-balance`, `/dashboard`, `/reports`
+- `/gst-returns`, `/procurement`
+- `/whatsapp`, `/whatsapp-invoice-delivery`, `/whatsapp-diagnostic`
 
-- Authentication and user accounts
-- Products, customers, and suppliers
-- Company settings
-- Sales invoices, invoice payments, and invoice editing
-- Purchases and supplier payments
-- Sales returns and purchase returns
-- Customer advances and supplier credits
-- Expenses, ledger, and opening balances
-- Dashboard and business reports
-- WhatsApp connection, consent, reminders, invoice delivery, and message history
+Exact endpoints, validation rules, and payloads are defined in `backend/routes/` and `backend/procurement/routes.js`.
 
-For exact route definitions and request payloads, refer to the route files in `backend/routes/`.
-
-Protected endpoints require an authorization header:
+Protected endpoints use a bearer token:
 
 ```http
 Authorization: Bearer <token>
 ```
 
----
+## Important development and safety notes
 
-## Development and safety notes
+- Never commit `.env`, `.env.local`, database credentials, customer documents, uploaded bills, or WhatsApp session files.
+- Configure allowed frontend origins and deployment secrets for the environment where the backend is hosted.
+- Test WhatsApp QR pairing, consent enforcement, real delivery, and background workers in a controlled environment before enabling live use.
+- Treat OCR results as suggestions that require human review.
+- Treat procurement forecasts as estimates. The model does not account for stockout days, supplier lead times, or incoming purchase orders.
+- Review GST figures and statutory requirements before filing. The application does not certify return correctness.
+- Review authentication, permissions, input validation, backups, logging, and deployment configuration before exposing the system publicly.
 
-- Do not commit `.env`, `.env.local`, database credentials, uploaded customer documents, or WhatsApp session credentials.
-- Test WhatsApp pairing and delivery with a consenting test customer before operational use.
-- Keep automated reminder scheduling disabled until the connection, consent checks, and manual sending workflow have been verified in the target environment.
-- Review authentication, authorization, validation, logging, and deployment configuration before exposing the application publicly.
-- GST return screens and exports are intended to support review and preparation; verify figures and statutory requirements before filing.
+## Project documentation
 
----
-
-## Project status
-
-The project is under active development. Feature behavior, API contracts, and setup requirements may change as modules are refined. Automated tests are available in both the backend and frontend packages; run them before submitting changes.
+See [backend/PROJECT_NOTES.md](backend/PROJECT_NOTES.md) for the current implementation inventory, known verification gaps, operational scripts, and recent development history.
 
