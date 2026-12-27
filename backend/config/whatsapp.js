@@ -7,6 +7,7 @@ function getWhatsAppConfig(env = process.env) {
         .split(",").map(n => n.trim().replace(/^\+/, "")).filter(n => /^91[6-9]\d{9}$/.test(n));
     const missing = [];
     if (mode === "test" && !testRecipients.length) missing.push("WHATSAPP_TEST_RECIPIENTS");
+    if (env.WHATSAPP_API_VERSION && !/^v\\d+\\.\\d+$/.test(env.WHATSAPP_API_VERSION)) missing.push("valid WHATSAPP_API_VERSION");
     return {
         provider: "baileys",
         mode,
@@ -15,9 +16,15 @@ function getWhatsAppConfig(env = process.env) {
             && env.WHATSAPP_SENDING_ENABLED === "true" && missing.length === 0,
         schedulerEnabled: env.WHATSAPP_SCHEDULER_ENABLED === "true",
         // Sessions are selected by the authenticated owner, never by a global account ID.
-        ownerId: "",
-        templateName: "intellibill_payment_reminder",
-        templateLanguage: "en",
+        ownerId: env.WHATSAPP_OWNER_ID || "",
+        accessToken: env.WHATSAPP_ACCESS_TOKEN || "",
+        phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID || "",
+        businessAccountId: env.WHATSAPP_BUSINESS_ACCOUNT_ID || "",
+        apiVersion: env.WHATSAPP_API_VERSION || "",
+        appSecret: env.WHATSAPP_APP_SECRET || "",
+        verifyToken: env.WHATSAPP_VERIFY_TOKEN || "",
+        templateName: env.WHATSAPP_TEMPLATE_NAME || "intellibill_payment_reminder",
+        templateLanguage: env.WHATSAPP_TEMPLATE_LANGUAGE || "en",
         testRecipients,
     };
 }
