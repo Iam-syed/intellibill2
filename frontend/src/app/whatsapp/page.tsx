@@ -113,6 +113,7 @@ export default function WhatsAppPage() {
     const [busy, setBusy] = useState("");
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+  const [bulkSummary, setBulkSummary] = useState<{total:number;accepted:number;dryRun:number;skipped:number;failed:number;uncertain:number} | null>(null);
     const [consentSources, setConsentSources] = useState<Record<string, string>>({});
     const [consentConfirmed, setConsentConfirmed] = useState<Record<string, boolean>>({});
     const applySnapshot = useCallback((data: Awaited<ReturnType<typeof fetchSnapshot>>) => {
@@ -216,8 +217,22 @@ export default function WhatsAppPage() {
       </form>
     </section>
     <section className={styles.card}>
-      <div className={styles.sectionTitle}><h2>Outstanding invoices</h2><span className={styles.muted}>{invoiceTotal} invoices</span></div>
+      <div className={styles.sectionTitle}><div><h2>Outstanding invoices</h2><span className={styles.muted}>{invoiceTotal} invoices</span></div><button disabled={!!busy || loading || invoiceTotal === 0 || (!dryRun && (!connection?.connected || !connection?.sendingEnabled || !connection.sharedBusinessConnection))} onClick={() => {
+        const message = dryRun
+          ? "Run a dry-run for all outstanding invoices? No WhatsApp messages will be sent."
+          : "Send payment reminders for all eligible outstanding invoices? Only customers with recorded WhatsApp consent will receive a message. Each invoice is checked again before sending.";
+        if (!window.confirm(message)) return;
+        setBulkSummary(null);
+        void action("send-all", async () => {
+          const response = await api<{message:string;summary:{total:number;accepted:number;dryRun:number;skipped:number;failed:number;uncertain:number}}>(
+            "/reminders/send-all", { method: "POST", body: "{}" }
+          );
+          setBulkSummary(response.summary);
+          setNotice(response.message);
+        });
+      }}><Send size={15}/>{busy === "send-all" ? "Processing all…" : dryRun ? "Run for all (dry run)" : "Send to all"}</button></div>
       <p className={styles.muted}>All outstanding invoices across this shop are visible to authorized staff. Creator attribution does not limit invoice visibility. Walk-in invoices need a linked customer and explicit WhatsApp consent.</p>
+      {bulkSummary && <div className={styles.notice} role="status">Bulk run: {bulkSummary.total} invoices checked · {bulkSummary.accepted} accepted · {bulkSummary.dryRun} dry runs · {bulkSummary.skipped} skipped · {bulkSummary.failed} failed · {bulkSummary.uncertain} uncertain.</div>}
       {loading ? <p>Loading…</p> : !invoices.length ? <div className={styles.empty}>No outstanding invoices across this shop.</div> : <div className={styles.tableWrap}><table><thead><tr><th>Invoice / customer</th><th>Outstanding / due</th><th>Consent and WhatsApp</th><th>Reminder</th></tr></thead><tbody>{invoices.map(invoice => {
                 const customerId = invoice.customer?._id || "";
                 const optedIn = invoice.consent?.optedIn && invoice.consent.numberMatches && !invoice.consent.optedOutAt;
