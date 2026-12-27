@@ -2437,7 +2437,7 @@ export default function PurchasesPage() {
 
                 <div className="purchases-summary-card">
 
-                  <div className="purchases-tax-grid">
+                  <div className="purchases-tax-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 22px", alignItems: "center" }}>
                   <div className="purchases-summary-row">
 
                     <span>
@@ -2574,7 +2574,7 @@ export default function PurchasesPage() {
                         onChange={(event) => {
                           setPaidAmount(event.target.value);
                           setPaymentAmountEdited(true);
-                        }
+                        }}
                         placeholder="0.00"
                       />
 
@@ -2594,7 +2594,7 @@ export default function PurchasesPage() {
                           const nextMethod = event.target.value as PaymentMethod;
                           setPaymentMethod(nextMethod);
                           if (nextMethod === "cash") setPaymentAmountEdited(false);
-                        }
+                        }}
                         disabled={
                           paid <= 0
                         }
