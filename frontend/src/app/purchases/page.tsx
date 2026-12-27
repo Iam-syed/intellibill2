@@ -1705,28 +1705,9 @@ export default function PurchasesPage() {
       ================================================= */}
 
       <section className="purchases-toolbar">
-
-        <div className="purchases-search">
-
-          <Search size={17} />
-
-          <input
-            type="text"
-            placeholder="Search bill number, supplier or status..."
-            value={search}
-            onChange={(event) =>
-              setSearch(
-                event.target.value
-              )
-            }
-          />
-
-        </div>
-
         <div className="purchases-toolbar-count">
           {filteredPurchases.length} records
         </div>
-
       </section>
 
       {/* =================================================
