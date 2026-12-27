@@ -1502,6 +1502,80 @@
   font-size: 13px;
 }
 
+.purchases-payment-section {
+  margin-top: 22px;
+}
+
+.purchases-payment-outstanding {
+  margin: 0 0 14px;
+  color: var(--ib-soft-ink, #5b6560);
+  font-size: 12px;
+}
+
+.purchases-payment-outstanding strong {
+  color: var(--ib-ink, #1c2321);
+}
+
+.purchases-payment-empty {
+  margin: 0;
+  color: var(--ib-soft-ink, #5b6560);
+  font-size: 12px;
+}
+
+.purchases-payment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.purchases-payment-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.purchases-payment-form label > span {
+  color: var(--ib-ink, #1c2321);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.purchases-payment-form input,
+.purchases-payment-form select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--ib-border, #e7e3d9);
+  border-radius: 7px;
+  background: var(--ib-surface, #fff);
+  color: var(--ib-ink, #1c2321);
+  font: inherit;
+  font-size: 12px;
+}
+
+.purchases-payment-form input:focus,
+.purchases-payment-form select:focus {
+  outline: 2px solid rgba(31, 58, 70, 0.18);
+  border-color: var(--ib-primary, #1f3a46);
+}
+
+.purchases-payment-form button {
+  min-height: 40px;
+}
+
+.purchases-payment-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .purchases-payment-form {
+    grid-template-columns: 1fr;
+  }
+}
+
 .purchases-view-notes {
   margin-top: 18px;
   padding: 14px;
@@ -1548,6 +1622,18 @@ html[data-theme="dark"] .purchases-view-meta-grid strong,
 html[data-theme="dark"] .purchases-view-items h3,
 html[data-theme="dark"] .purchases-view-summary strong,
 html[data-theme="dark"] .purchases-view-notes strong {
+  color: #edf1ef;
+}
+
+html[data-theme="dark"] .purchases-payment-form label > span,
+html[data-theme="dark"] .purchases-payment-outstanding strong {
+  color: #edf1ef;
+}
+
+html[data-theme="dark"] .purchases-payment-form input,
+html[data-theme="dark"] .purchases-payment-form select {
+  border-color: #35403e;
+  background: #111516;
   color: #edf1ef;
 }
 
