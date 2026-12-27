@@ -39,11 +39,10 @@ function createInvoiceDeliveryService(deps = {}) {
     async function enqueue(user, id, source = "manual") {
         const { invoice, consent } = await snapshot(user, id), config = getConfig();
         const dryRun = config.mode === "dry-run";
-        const reason = invoiceEligibility(invoice, consent, { dryRun }) || (config.mode !== "dry-run" && String(user) !== config.ownerId ? "ACCOUNT_NOT_ASSIGNED" : null)
-            || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
+        const reason = invoiceEligibility(invoice, consent, { dryRun }) || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const data = { user, invoice: id, customer: invoice.customer?._id, invoiceNumber: invoice.invoiceNumber, recipient: normalizeIndianNumber(invoice.customer?.whatsappNumber) || "", mode: config.mode, source,
-            phoneNumberId: config.phoneNumberId, businessAccountId: config.businessAccountId, templateName: config.templateName, templateLanguage: config.templateLanguage };
+             };
         if (reason) {
             const delivery = await db.Delivery.create({ ...data, status: "failed", outcome: "skipped", error: { code: reason, message: reason.replaceAll("_", " ") } });
             return { queued: false, code: reason, delivery };
@@ -64,12 +63,8 @@ function createInvoiceDeliveryService(deps = {}) {
             return;
         try {
             const config = getConfig();
-            if (config.mode !== "dry-run" && (config.phoneNumberId !== job.phoneNumberId || config.businessAccountId !== job.businessAccountId || config.templateName !== job.templateName || config.templateLanguage !== job.templateLanguage))
-                throw new WhatsAppError("CONFIGURATION_CHANGED", "Invoice delivery configuration changed. Reconcile before sending.");
             if (config.mode !== job.mode)
                 throw new WhatsAppError("MODE_CHANGED", "Delivery mode changed. This job will not be sent.");
-            if (config.mode !== "dry-run" && String(job.user) !== config.ownerId)
-                throw new WhatsAppError("ACCOUNT_NOT_ASSIGNED", "Configured account does not belong to this invoice owner.");
             if (!await db.User.exists({ _id: job.user }))
                 throw new WhatsAppError("OWNER_NOT_FOUND", "Invoice owner no longer exists.");
             const { invoice, consent } = await snapshot(job.user, job.invoice);
@@ -98,7 +93,7 @@ function createInvoiceDeliveryService(deps = {}) {
                     throw new WhatsAppError("INVOICE_CHANGED", "Invoice/customer changed during PDF generation. No message was sent.");
             };
             const values = [invoice.customer?.name || invoice.customerName || "Walk-in customer", company.companyName, invoice.invoiceNumber, `INR ${Number(invoice.grandTotal).toFixed(2)}`].map(v => String(v).replace(/[\r\n\t]+/g, " ").slice(0, 300));
-            const result = await transport({ recipient, pdf: generated.pdf, filename: generated.filename, values, callbackId: String(job._id), beforeSend }, { config });
+            const result = await transport({ ownerId: job.user, recipient, pdf: generated.pdf, filename: generated.filename, values, callbackId: String(job._id), beforeSend }, { config });
             if (result.simulated)
                 await db.Delivery.updateOne({ _id: job._id, status: "queued" }, { $set: { outcome: "simulated" } });
             else {
