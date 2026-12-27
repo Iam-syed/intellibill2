@@ -261,6 +261,7 @@ export default function GSTR1Page() {
   }
 
   return <main className="gstr1-page">
+    <nav className="gst-return-switch" aria-label="GST return type"><Link href="/gst-returns/gstr1" aria-current="page" className="gst-return-tab active">GSTR-1</Link><Link href="/gst-returns/gstr3b" className="gst-return-tab">GSTR-3B</Link></nav>
     <header className="gstr1-header"><div><p className="gstr1-eyebrow">GST RETURNS</p><h1>GSTR-1 Preparation</h1><p>Review outward sales and sales-return adjustments for the selected filing period.</p></div>
       <div className="gstr1-header-actions"><Link href="/reports" className="gstr1-secondary-button">Back to Reports</Link><button className="gstr1-secondary-button" onClick={downloadPDF} disabled={!report || loading}><FileText size={16}/> Download PDF</button><button className="gstr1-primary-button" onClick={downloadCSV} disabled={!report || loading}><Download size={16}/> Download CSV</button></div>
     </header>
