@@ -79,7 +79,7 @@ export default function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [records, setRecords] = useState<SearchResult[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const loading = open && records === null;
   const [loadMessage, setLoadMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -109,8 +109,6 @@ export default function GlobalSearch() {
     inputRef.current?.focus();
     if (records) return;
     let cancelled = false;
-    setLoading(true);
-    setLoadMessage("");
     const token = localStorage.getItem("token") || "";
     Promise.all([
       loadCollection("/invoices", "invoices", token),
@@ -122,9 +120,7 @@ export default function GlobalSearch() {
       if (cancelled) return;
       const next = buildResults({ invoices, customers, products, suppliers, purchases });
       setRecords(next);
-      if (!next.length) setLoadMessage("No searchable records were returned. Your account may not have access to these sections.");
-    }).finally(() => {
-      if (!cancelled) setLoading(false);
+      setLoadMessage(next.length ? "" : "No searchable records were returned. Your account may not have access to these sections.");
     });
     return () => { cancelled = true; };
   }, [open, records]);
