@@ -1006,3 +1006,13 @@ PHASE 12  Testing & Production    🔴 Pending
 - Product selection, keyboard navigation and invoice calculations are unchanged.
 - No backend, API or database changes.
 - Frontend lint and production build should be run after pulling.
+
+
+## 2026-12-27 — Functional global search
+- Replaced the decorative topbar search placeholder with a working global search dialog in the shared AppShell.
+- Search loads permission-protected invoice, customer, product, supplier, and purchase collections using the existing authenticated list APIs; inaccessible collections are skipped.
+- Added Ctrl/Cmd+K to open, Escape/outside click to close, live client-side matching, and up to 12 results.
+- Invoice results open invoice details; customer, product, supplier, and purchase results navigate to their respective list pages with the search term prefilled.
+- Added query-string initialization to Customers, Inventory, Suppliers, and Purchases list search fields.
+- Frontend-only change. No database schema, migration, or seed changes.
+- Verification pending: run frontend lint and production build locally; no automated test/build was run through the GitHub edit workflow.
