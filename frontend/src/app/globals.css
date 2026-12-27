@@ -6993,3 +6993,58 @@ html[data-theme="dark"] .accounting-modal-backdrop {
   color: var(--ib-soft-ink, #5b6560);
   font-size: 12px;
 }
+
+
+/* Slightly compact date pickers on the Reports page only. */
+.reports-date-picker {
+  width: 210px;
+}
+.reports-date-picker .ib-date-picker-trigger {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.reports-date-picker .ib-date-picker-trigger svg {
+  width: 15px;
+  height: 15px;
+}
+.reports-date-picker .ib-date-picker-popover {
+  width: 252px;
+  padding: 10px;
+}
+.reports-date-picker .ib-calendar-header {
+  margin-bottom: 7px;
+}
+.reports-date-picker .ib-calendar-nav {
+  width: 26px;
+  height: 26px;
+}
+.reports-date-picker .ib-calendar-caption select {
+  padding: 4px 5px;
+  font-size: 11px;
+}
+.reports-date-picker .ib-calendar-grid {
+  gap: 2px;
+}
+.reports-date-picker .ib-calendar-weekdays span {
+  padding: 3px 0;
+  font-size: 9px;
+}
+.reports-date-picker .ib-calendar-day {
+  font-size: 11px;
+  border-radius: 5px;
+}
+.reports-date-picker .ib-calendar-footer {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.reports-date-picker .ib-calendar-footer button {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  .reports-date-picker {
+    width: 100%;
+  }
+}
