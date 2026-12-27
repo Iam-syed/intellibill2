@@ -12,6 +12,11 @@ type ForecastProduct = {
   productName: string;
   status: "FORECAST_READY" | "INSUFFICIENT_DATA";
   forecast: number | null;
+  selectedMethod: string | null;
+  confidence: "VALIDATED" | "MEDIUM" | "LOW" | "INSUFFICIENT";
+  observedSalesWeeks: number;
+  demoHistory?: boolean;
+  dataQuality?: { demoFixturesIncluded?: boolean };
   model: { name: string; trained: boolean; selected?: boolean; trainingSamples?: number; selectionReason?: string; reason?: string };
   accuracy: {
     ridgeRegression: { mae: number; wape: number | null; observations: number };
@@ -163,7 +168,7 @@ export default function ProcurementPage() {
         <div className="procurement-panel-heading">
           <div>
             <h2>Demand forecast and purchase recommendations</h2>
-            <p>Forecasts are evaluated against a moving-average baseline using a chronological holdout.</p>
+            <p>The engine selects a method based on each product’s consecutive weekly history. ML is validated on a chronological holdout; shorter histories use clearly labelled statistical estimates.</p>
           </div>
           <span className="procurement-count">{products.length} products</span>
         </div>
@@ -195,7 +200,7 @@ export default function ProcurementPage() {
                     <td>{formatWape(product.accuracy?.ridgeRegression.wape)}</td>
                     <td>{product.accuracy?.selectedMethod === "RIDGE_REGRESSION" ? "Ridge regression" : product.accuracy ? "Moving average" : "Not trained"}</td>
                     <td><strong>{product.recommendation ? formatNumber(product.recommendation.suggestedPurchaseQuantity) : "—"}</strong></td>
-                    <td><span className={product.status === "FORECAST_READY" ? "procurement-status-ready" : "procurement-status-warn"}>{product.status === "FORECAST_READY" ? "Ready" : "Insufficient data"}</span></td>
+                    <td><span className={product.status === "FORECAST_READY" ? "procurement-status-ready" : "procurement-status-warn"}>{product.status !== "FORECAST_READY" ? "Insufficient data" : product.confidence === "VALIDATED" ? "Validated" : product.confidence === "MEDIUM" ? "Estimate · medium" : "Estimate · low"}</span></td>
                   </tr>
                 ))}
               </tbody>
