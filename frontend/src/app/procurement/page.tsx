@@ -32,6 +32,8 @@ type ForecastResponse = {
   limitations: string[];
 };
 
+type ProductFilter = "forecasted" | "all";
+
 function formatNumber(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value);
@@ -43,6 +45,7 @@ function formatWape(value: number | null | undefined) {
 
 export default function ProcurementPage() {
   const [horizon, setHorizon] = useState(30);
+  const [productFilter, setProductFilter] = useState<ProductFilter>("forecasted");
   const [products, setProducts] = useState<ForecastProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -110,6 +113,7 @@ export default function ProcurementPage() {
   }, [loadForecast]);
 
   const ready = products.filter(product => product.status === "FORECAST_READY");
+  const displayedProducts = productFilter === "forecasted" ? ready : products;
   const regressionCount = ready.filter(product => product.selectedMethod === "RIDGE_REGRESSION").length;
   const wmaCount = ready.filter(product => product.selectedMethod === "WEIGHTED_MOVING_AVERAGE").length;
   const suggestedUnits = ready.reduce((sum, product) => sum + (product.recommendation?.suggestedPurchaseQuantity || 0), 0);
@@ -144,8 +148,8 @@ export default function ProcurementPage() {
       <section className="procurement-kpis">
         <article className="procurement-kpi">
           <span><Package size={16} /> Products analysed</span>
-          <strong>{loading ? "…" : products.length}</strong>
-          <small>{productCount} products in the company catalogue</small>
+          <strong>{loading ? "…" : productCount}</strong>
+          <small>Products in the company catalogue</small>
         </article>
         <article className="procurement-kpi">
           <span><TrendingUp size={16} /> Forecasts ready</span>
@@ -170,13 +174,25 @@ export default function ProcurementPage() {
             <h2>Demand forecast and purchase recommendations</h2>
             <p>Products with 25+ usable consecutive weeks use Ridge Regression; products with 8–24 weeks use Weighted Moving Average. Fewer than 8 weeks is insufficient data.</p>
           </div>
-          <span className="procurement-count">{products.length} products</span>
+          <div className="procurement-filter">
+            <label htmlFor="procurement-product-filter">Show</label>
+            <select
+              id="procurement-product-filter"
+              value={productFilter}
+              onChange={event => setProductFilter(event.target.value as ProductFilter)}
+            >
+              <option value="forecasted">Forecasted products</option>
+              <option value="all">All products</option>
+            </select>
+          </div>
         </div>
 
         {loading ? (
           <div className="procurement-empty"><RefreshCw size={20} className="procurement-spin" /> Analysing historical sales…</div>
         ) : products.length === 0 ? (
           <div className="procurement-empty"><Package size={24} /> Add products and record sales invoices to begin forecasting.</div>
+        ) : displayedProducts.length === 0 ? (
+          <div className="procurement-empty"><Package size={24} /> No products have enough sales history for a forecast yet. Choose “All products” to view the full catalogue.</div>
         ) : (
           <div className="procurement-table-wrap">
             <table className="procurement-table">
@@ -192,7 +208,7 @@ export default function ProcurementPage() {
                 </tr>
               </thead>
               <tbody>
-                {products.map(product => (
+                {displayedProducts.map(product => (
                   <tr key={product.productId}>
                     <td><strong>{product.productName}</strong><small>{product.productId.slice(-6).toUpperCase()}</small></td>
                     <td>{product.forecast === null ? "—" : `${formatNumber(product.forecast)} units`}</td>
@@ -212,6 +228,12 @@ export default function ProcurementPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {!loading && products.length > 0 && (
+          <div className="procurement-filter-summary">
+            Showing {displayedProducts.length} of {products.length} products
+            {productFilter === "forecasted" ? ` · ${products.length - ready.length} excluded due to insufficient data` : ""}
           </div>
         )}
       </section>
