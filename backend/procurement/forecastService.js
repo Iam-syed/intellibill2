@@ -31,13 +31,24 @@ function solveLinearSystem(matrix, vector) {
 }
 
 function buildWeeklySeries(daily) {
-    const weeks = [];
+    const buckets = [];
     for (let start = 0; start + 7 <= daily.length; start += 7) {
-        const bucket = daily.slice(start, start + 7);
+        buckets.push(daily.slice(start, start + 7));
+    }
+    const weeks = [];
+    let started = false;
+    for (let index = 0; index < buckets.length; index++) {
+        const bucket = buckets[index];
         if (bucket.some(day => day.observation === "invalid" || day.observation === "partial")) return null;
         const observed = bucket.filter(day => day.observation === "observed"
             && Number.isFinite(day.quantitySold) && day.quantitySold > 0);
-        if (!observed.length) return null;
+        if (!observed.length) {
+            // Ignore dates before a product's first recorded sale. Once its weekly
+            // series starts, an empty week is an unknown-demand gap, not zero demand.
+            if (started) return null;
+            continue;
+        }
+        started = true;
         const quantity = observed.reduce((sum, day) => sum + day.quantitySold, 0);
         if (!Number.isFinite(quantity) || quantity <= 0 || quantity > Number.MAX_SAFE_INTEGER) return null;
         weeks.push({ weekStart: bucket[0].date, quantitySold: quantity, salesDays: observed.length });
