@@ -27,7 +27,6 @@ function createReminderService(deps = {}) {
             || (!settings.businessName.trim() ? "BUSINESS_NAME_REQUIRED" : null)
             || (!inBusinessHours(settings, now) ? "OUTSIDE_BUSINESS_HOURS" : null)
             || (source === "weekly" && (!settings.weeklyEnabled || !weeklySlot(settings, now)) ? "SCHEDULE_NOT_DUE" : null)
-            || (config.mode !== "dry-run" && String(user) !== config.ownerId ? "ACCOUNT_NOT_ASSIGNED" : null)
             || (config.mode !== "dry-run" && !config.sendingEnabled ? "SENDING_DISABLED" : null)
             || (config.mode === "test" && !config.testRecipients.includes(normalizeIndianNumber(invoice.customer.whatsappNumber)) ? "TEST_RECIPIENT_NOT_ALLOWED" : null);
         const values = invoice.customer?.name ? templateValues(invoice, settings.businessName) : [];
@@ -80,7 +79,7 @@ function createReminderService(deps = {}) {
             reminder.template.parameters = currentValues;
             reminder.dispatchStartedAt = nowProvider();
             await reminder.save();
-            const result = await send({ recipient, values: currentValues, callbackId: String(reminder._id) }, { config });
+            const result = await send({ ownerId: user, recipient, values: currentValues, callbackId: String(reminder._id) }, { config });
             // Atomic update avoids overwriting an early delivered/read webhook.
             if (result.simulated)
                 await db.Reminder.updateOne({ _id: reminder._id, status: "queued" }, { $set: { outcome: "simulated" } });
