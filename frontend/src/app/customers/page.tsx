@@ -80,6 +80,11 @@ export default function CustomersPage() {
 
   const [search, setSearch] = useState("");
 
+  useEffect(() => {
+    const initialSearch = new URLSearchParams(window.location.search).get("search");
+    if (initialSearch) setSearch(initialSearch);
+  }, []);
+
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] =
     useState<Customer | null>(null);
