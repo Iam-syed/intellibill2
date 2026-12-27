@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const RolePermissions = require("../models/RolePermissions");
 const { hasPermission, normalizeRole } = require("../config/permissions");
 
 const protect = async (req, res, next) => {
@@ -49,8 +50,15 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Read persisted role permissions on each request so changes take effect immediately.
+    const rolePermissionSettings = await RolePermissions.findOne({ key: "company" }).select("manager staff").lean();
+    const customRolePermissions = rolePermissionSettings
+      ? { manager: rolePermissionSettings.manager, staff: rolePermissionSettings.staff }
+      : null;
+
     // Always use the current database role, not a role supplied by the client or JWT.
     req.user = {
+      permissions: customRolePermissions,
       id: String(user._id),
       name: user.name,
       email: user.email,
@@ -76,7 +84,7 @@ const authorize = (...requiredPermissions) => (req, res, next) => {
 
   if (
     requiredPermissions.length === 0 ||
-    !requiredPermissions.every(permission => hasPermission(req.user.role, permission))
+    !requiredPermissions.every(permission => hasPermission(req.user.role, permission, req.user.permissions))
   ) {
     return res.status(403).json({
       success: false,
