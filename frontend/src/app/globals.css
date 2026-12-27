@@ -7153,3 +7153,13 @@ html[data-theme="dark"] .accounting-modal-backdrop {
     width: 100%;
   }
 }
+
+
+/* Briefly highlight the first required field after native form validation fails. */
+.ib-invalid-field {
+  outline: 2px solid #dc5656 !important;
+  outline-offset: 2px;
+  border-color: #dc5656 !important;
+  box-shadow: 0 0 0 3px rgba(220, 86, 86, 0.14) !important;
+  scroll-margin: 24px;
+}
