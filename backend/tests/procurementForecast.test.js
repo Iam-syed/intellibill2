@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { forecastProducts, fitRidge, metrics, MIN_TRAINING_WEEKS } = require("../procurement/forecastService");
+const {
+    forecastProducts, fitRidge, metrics, MIN_TRAINING_WEEKS,
+    MIN_STATISTICAL_WEEKS, MIN_SIMPLE_WEEKS
+} = require("../procurement/forecastService");
 
 function productWithSeries(weekCount = 30) {
     const daily = [];
@@ -23,19 +26,50 @@ function productWithSeries(weekCount = 30) {
     };
 }
 
-test("ridge regression trains and produces a finite forecast from weekly sales buckets", () => {
+test("25+ usable weeks run Ridge Regression and compare it with a chronological baseline", () => {
     const result = forecastProducts([productWithSeries()], 30).products[0];
     assert.equal(result.status, "FORECAST_READY");
     assert.equal(result.model.trained, true);
+    assert.ok(["RIDGE_REGRESSION", "MOVING_AVERAGE"].includes(result.selectedMethod));
     assert.ok(result.accuracy.ridgeRegression.mae >= 0);
     assert.ok(result.accuracy.movingAverage.mae >= 0);
+    assert.equal(result.confidence, "VALIDATED");
     assert.ok(result.weeklyForecast.length >= 4);
     assert.ok(Number.isFinite(result.forecast));
     assert.ok(result.recommendation.suggestedPurchaseQuantity >= 0);
 });
 
-test("a week with no recorded sales is not zero-filled and blocks training", () => {
-    const product = productWithSeries();
+test("8–24 usable weeks use weighted moving average without claiming ML accuracy", () => {
+    const result = forecastProducts([productWithSeries(16)], 15).products[0];
+    assert.equal(result.status, "FORECAST_READY");
+    assert.equal(result.selectedMethod, "WEIGHTED_MOVING_AVERAGE");
+    assert.equal(result.confidence, "MEDIUM");
+    assert.equal(result.model.trained, false);
+    assert.equal(result.accuracy, null);
+    assert.equal(result.observedSalesWeeks, 16);
+    assert.ok(Number.isFinite(result.forecast));
+});
+
+test("3–7 usable weeks use a low-confidence recent average without ML accuracy", () => {
+    const result = forecastProducts([productWithSeries(5)], 7).products[0];
+    assert.equal(result.status, "FORECAST_READY");
+    assert.equal(result.selectedMethod, "RECENT_AVERAGE");
+    assert.equal(result.confidence, "LOW");
+    assert.equal(result.model.trained, false);
+    assert.equal(result.accuracy, null);
+    assert.ok(Number.isFinite(result.forecast));
+});
+
+test("fewer than three usable weeks remain insufficient", () => {
+    const result = forecastProducts([productWithSeries(MIN_SIMPLE_WEEKS - 1)], 15).products[0];
+    assert.equal(result.status, "INSUFFICIENT_DATA");
+    assert.equal(result.forecast, null);
+    assert.equal(result.recommendation, null);
+    assert.equal(result.confidence, "INSUFFICIENT");
+});
+
+test("a week with no recorded sales is not zero-filled or bridged", () => {
+    const product = productWithSeries(30);
     for (let index = 7 * 10; index < 7 * 11; index++) {
         product.daily[index].observation = "missing";
         product.daily[index].quantitySold = null;
@@ -43,30 +77,17 @@ test("a week with no recorded sales is not zero-filled and blocks training", () 
     const result = forecastProducts([product], 7).products[0];
     assert.equal(result.status, "INSUFFICIENT_DATA");
     assert.equal(result.model.trained, false);
-    assert.equal(result.recommendation, null);
 });
 
-test("history shorter than the weekly training threshold does not produce a forecast", () => {
-    const result = forecastProducts([productWithSeries(MIN_TRAINING_WEEKS - 1)], 15).products[0];
+test("invalid or partial weeks prevent a reliable consecutive series", () => {
+    const product = productWithSeries(12);
+    product.daily[3].observation = "partial";
+    const result = forecastProducts([product], 7).products[0];
     assert.equal(result.status, "INSUFFICIENT_DATA");
-    assert.equal(result.forecast, null);
 });
 
 test("ridge fitter and error metrics handle simple numeric samples", () => {
-    const model = fitRidge([
-        { x: [1, 0], y: 2 },
-        { x: [1, 1], y: 4 },
-        { x: [1, 2], y: 6 },
-        { x: [1, 3], y: 8 },
-        { x: [1, 4], y: 10 },
-        { x: [1, 5], y: 12 },
-        { x: [1, 6], y: 14 },
-        { x: [1, 7], y: 16 },
-        { x: [1, 8], y: 18 },
-        { x: [1, 9], y: 20 },
-        { x: [1, 10], y: 22 },
-        { x: [1, 11], y: 24 }
-    ]);
+    const model = fitRidge(Array.from({ length: 12 }, (_, index) => ({ x: [1, index], y: 2 + index * 2 })));
     assert.ok(model);
     const score = metrics([10, 20], [12, 18]);
     assert.equal(score.mae, 2);
@@ -75,4 +96,10 @@ test("ridge fitter and error metrics handle simple numeric samples", () => {
 
 test("unsupported forecast horizons are rejected", () => {
     assert.throws(() => forecastProducts([], 10), /horizon must be 7, 15, 30 or 60/);
+});
+
+test("tier thresholds remain explicit and ordered", () => {
+    assert.equal(MIN_TRAINING_WEEKS, 25);
+    assert.equal(MIN_STATISTICAL_WEEKS, 8);
+    assert.equal(MIN_SIMPLE_WEEKS, 3);
 });
