@@ -152,7 +152,7 @@ exports.updateRolePermissions = async (req, res) => {
     const update = { [role]: uniquePermissions };
     const settings = await RolePermissions.findOneAndUpdate(
       { key: "company" },
-      { $set: update, $setOnInsert: { key: "company" } },
+      { $set: update },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     ).select("manager staff");
     return res.json({
