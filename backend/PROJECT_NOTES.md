@@ -954,3 +954,14 @@ PHASE 9   Reports & Dashboard     🟢 Core Completed
 PHASE 10  PDF & Communication     🔴 Pending
 PHASE 11  UI/UX Polish            🟡 In Progress
 PHASE 12  Testing & Production    🔴 Pending
+
+---
+
+## 2026-12-27 — Single-company product and procurement ownership correction
+
+- Products are shared company catalogue records; `Product.user` has been removed from the Mongoose schema and product creation no longer assigns an employee as owner.
+- Procurement product listing and demand history now use the shared product catalogue and all company invoices, regardless of which employee created an invoice.
+- Authentication and `PRODUCTS_VIEW` authorization remain required; employee roles and permissions are unchanged.
+- MetroTech demo seeding no longer assigns product ownership to the oldest active user.
+- Added `npm run migrate:products-company-wide` to unset legacy `user` fields from existing Product documents. This migration is idempotent and does not modify invoices, stock, or other collections.
+- Added/updated unit and optional MongoDB integration coverage for company-wide product visibility and invoice history. Tests have not yet been executed in the live application environment.
