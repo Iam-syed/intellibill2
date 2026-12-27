@@ -65,21 +65,32 @@ export default function ProcurementPage() {
         setProducts([]);
         return;
       }
-      const selected = available.slice(0, 20);
-      const ids = selected.map(product => product._id).filter(Boolean);
+      const ids = available.map(product => product._id).filter(Boolean);
       if (!ids.length) {
         setProducts([]);
         return;
       }
-      const query = new URLSearchParams({ productIds: ids.join(","), horizon: String(horizon) });
-      const response = await fetch(`${API_URL}/procurement/forecast?${query.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store"
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.message || "Unable to generate demand forecasts.");
-      const result = data as ForecastResponse;
-      setProducts(result.products || []);
+
+      // The backend intentionally caps each forecast request at 20 products.
+      // Process the complete catalogue in sequential batches to respect that limit
+      // without dropping products or increasing database concurrency.
+      const allForecasts: ForecastProduct[] = [];
+      for (let start = 0; start < ids.length; start += 20) {
+        const batchIds = ids.slice(start, start + 20);
+        const query = new URLSearchParams({ productIds: batchIds.join(","), horizon: String(horizon) });
+        const response = await fetch(`${API_URL}/procurement/forecast?${query.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || `Unable to generate forecasts for product batch ${Math.floor(start / 20) + 1}.`);
+        }
+        const result = data as ForecastResponse;
+        allForecasts.push(...(result.products || []));
+      }
+
+      setProducts(allForecasts);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load predictive procurement.");
     } finally {
@@ -129,7 +140,7 @@ export default function ProcurementPage() {
         <article className="procurement-kpi">
           <span><Package size={16} /> Products analysed</span>
           <strong>{loading ? "…" : products.length}</strong>
-          <small>{productCount > 20 ? `First 20 of ${productCount} products` : "Your available products"}</small>
+          <small>{productCount} products in the company catalogue</small>
         </article>
         <article className="procurement-kpi">
           <span><TrendingUp size={16} /> Forecasts ready</span>
