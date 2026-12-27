@@ -39,7 +39,7 @@ exports.send = safe(async (req, res) => {
     const message = !result.queued ? result.code
         : config.mode === "dry-run" ? "Invoice PDF dry run queued. No WhatsApp message will be sent."
         : testSimulationOnly ? "Invoice PDF test simulation queued. This recipient will not receive a WhatsApp message."
-        : "Invoice PDF delivery queued for an approved test recipient.";
+        : config.mode === "test" ? "Invoice PDF delivery queued for an approved test recipient." : "Invoice PDF delivery queued.";
     res.status(result.queued ? 202 : result.code === "DUPLICATE_DELIVERY" ? 409 : 422).json({ success: result.queued, code: result.code, delivery: result.delivery, message });
 });
 exports.consent = safe(async (req, res) => {
