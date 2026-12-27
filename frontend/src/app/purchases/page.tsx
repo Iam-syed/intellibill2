@@ -86,6 +86,12 @@ type Purchase = {
   notes?: string;
   billFileUrl?: string;
   billOriginalName?: string;
+  payments?: {
+    method: PaymentMethod;
+    amount: number;
+    reference?: string;
+    paidAt?: string;
+  }[];
 };
 
 type PaymentMethod = "cash" | "upi" | "bank" | "card";
@@ -228,6 +234,11 @@ export default function PurchasesPage() {
 
   const [viewPurchase, setViewPurchase] =
     useState<Purchase | null>(null);
+  const [paymentSaving, setPaymentSaving] = useState(false);
+  const [additionalPaymentAmount, setAdditionalPaymentAmount] = useState("");
+  const [additionalPaymentMethod, setAdditionalPaymentMethod] =
+    useState<PaymentMethod>("cash");
+  const [additionalPaymentReference, setAdditionalPaymentReference] = useState("");
 
   // =====================================================
   // FETCH DATA
@@ -1359,6 +1370,9 @@ export default function PurchasesPage() {
         setViewPurchase(
           data.purchase
         );
+        setAdditionalPaymentAmount("");
+        setAdditionalPaymentMethod("cash");
+        setAdditionalPaymentReference("");
       } catch (err) {
         setError(
           err instanceof Error
@@ -1367,6 +1381,67 @@ export default function PurchasesPage() {
         );
       }
     };
+
+  const handleAddPurchasePayment = async () => {
+    if (!viewPurchase || paymentSaving) return;
+
+    const amount = Number(additionalPaymentAmount);
+    const outstanding = Number(viewPurchase.balanceAmount || 0);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("Enter a valid payment amount greater than zero.");
+      return;
+    }
+
+    if (amount > outstanding) {
+      setError(`Payment cannot exceed the outstanding balance of ${formatCurrency(outstanding)}.`);
+      return;
+    }
+
+    try {
+      setPaymentSaving(true);
+      setError("");
+      setSuccess("");
+
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Authentication token not found.");
+
+      const response = await fetch(`${API_URL}/purchases/${viewPurchase._id}/payment`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          amount,
+          method: additionalPaymentMethod,
+          reference: additionalPaymentReference.trim(),
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to record purchase payment.");
+      }
+
+      const updatedPurchase: Purchase = data.purchase;
+      setViewPurchase(updatedPurchase);
+      setPurchases((current) =>
+        current.map((purchase) =>
+          purchase._id === updatedPurchase._id ? updatedPurchase : purchase
+        )
+      );
+      setAdditionalPaymentAmount("");
+      setAdditionalPaymentMethod("cash");
+      setAdditionalPaymentReference("");
+      setSuccess("Purchase payment recorded successfully.");
+      await fetchData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to record purchase payment.");
+    } finally {
+      setPaymentSaving(false);
+    }
+  };
 
   // =====================================================
   // UI
@@ -4039,6 +4114,101 @@ export default function PurchasesPage() {
                 </div>
 
               </div>
+
+              <section className="purchases-view-items purchases-payment-section">
+                <h3>Payment History</h3>
+                {viewPurchase.payments && viewPurchase.payments.length > 0 ? (
+                  <div className="purchases-table-wrap">
+                    <table className="purchases-items-table">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Method</th>
+                          <th>Reference</th>
+                          <th>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {viewPurchase.payments.map((payment, index) => (
+                          <tr key={`${payment.paidAt || "payment"}-${index}`}>
+                            <td>{formatDate(payment.paidAt)}</td>
+                            <td>{payment.method.toUpperCase()}</td>
+                            <td>{payment.reference || "—"}</td>
+                            <td>{formatCurrency(payment.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="purchases-payment-empty">No payments have been recorded for this purchase yet.</p>
+                )}
+              </section>
+
+              {Number(viewPurchase.balanceAmount || 0) > 0 && (
+                <section className="purchases-view-items purchases-payment-section">
+                  <h3>Record Payment</h3>
+                  <p className="purchases-payment-outstanding">
+                    Outstanding balance: <strong>{formatCurrency(viewPurchase.balanceAmount)}</strong>
+                  </p>
+                  <div className="purchases-payment-form">
+                    <label>
+                      <span>Payment Amount *</span>
+                      <input
+                        type="number"
+                        min="0.01"
+                        max={viewPurchase.balanceAmount}
+                        step="0.01"
+                        value={additionalPaymentAmount}
+                        onChange={(event) => setAdditionalPaymentAmount(event.target.value)}
+                        placeholder="Enter amount"
+                        disabled={paymentSaving}
+                      />
+                    </label>
+                    <label>
+                      <span>Payment Method *</span>
+                      <select
+                        value={additionalPaymentMethod}
+                        onChange={(event) => setAdditionalPaymentMethod(event.target.value as PaymentMethod)}
+                        disabled={paymentSaving}
+                      >
+                        <option value="cash">Cash</option>
+                        <option value="upi">UPI</option>
+                        <option value="bank">Bank transfer</option>
+                        <option value="card">Card</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Payment Reference</span>
+                      <input
+                        type="text"
+                        value={additionalPaymentReference}
+                        onChange={(event) => setAdditionalPaymentReference(event.target.value)}
+                        placeholder="Optional transaction reference"
+                        disabled={paymentSaving}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="purchases-save-btn"
+                      onClick={handleAddPurchasePayment}
+                      disabled={paymentSaving || !additionalPaymentAmount}
+                    >
+                      {paymentSaving ? (
+                        <>
+                          <RefreshCw size={16} className="purchases-spin" />
+                          Recording...
+                        </>
+                      ) : (
+                        <>
+                          <Receipt size={16} />
+                          Record Payment
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </section>
+              )}
 
               {viewPurchase.notes && (
                 <div className="purchases-view-notes">
