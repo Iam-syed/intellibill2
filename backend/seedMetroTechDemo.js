@@ -44,9 +44,9 @@ const customerRows = [
 // Product rows: name, category, GST-exclusive catalogue price, GST %, HSN, opening qty, reorder level, supplier index.
 // GSTINs above are synthetic format-shaped placeholders with unverified/invalid check digits; never use for filing.
 const productRows = [
-["Entry-level laptop 8GB/512GB","Laptops and computers",42000,18,"8471",12,3,0],
-["Business laptop 16GB/512GB","Laptops and computers",58000,18,"8471",8,2,0],
-["Performance laptop 16GB/1TB","Laptops and computers",74000,18,"8471",6,2,0],
+["Entry-level laptop 8GB/512GB","Laptops and computers",42000,18,"8471",0,3,0],
+["Business laptop 16GB/512GB","Laptops and computers",58000,18,"8471",0,2,0],
+["Performance laptop 16GB/1TB","Laptops and computers",74000,18,"8471",1,2,0],
 ["Desktop computer i5-class 16GB/512GB","Laptops and computers",46000,18,"8471",8,2,0],
 ["Monochrome laser printer","Printers and scanners",9500,18,"8443",16,4,1],
 ["Ink-tank colour printer","Printers and scanners",14500,18,"8443",12,3,1],
