@@ -3,7 +3,7 @@ const { normalizeIndianNumber } = require("../utils/whatsapp");
 const { WhatsAppError } = require("./whatsappService");
 const baileys = require("./whatsappBaileysService");
 
-async function sendInvoiceDocument({ ownerId, recipient, pdf, filename, values, beforeSend = async () => {} }, { config = getInvoiceDeliveryConfig() } = {}) {
+async function sendInvoiceDocument({ ownerId, recipient, pdf, filename, values, beforeSend = async () => {} }, { config = getInvoiceDeliveryConfig(), sendDocument = baileys.sendDocument } = {}) {
     if (!Buffer.isBuffer(pdf) || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
         throw new WhatsAppError("INVALID_PDF", "A generated PDF under 5 MB is required.");
     if (config.mode === "dry-run") {
@@ -19,6 +19,6 @@ async function sendInvoiceDocument({ ownerId, recipient, pdf, filename, values, 
     await beforeSend();
     const [customer, business, invoice, total] = values.map(value => String(value || "").replace(/[\r\n\t]+/g, " ").slice(0, 300));
     const caption = "GST invoice " + invoice + " from " + business + ". Total: " + total + ". Thank you.";
-    return baileys.sendDocument(String(ownerId), recipient, pdf, filename, caption);
+    return sendDocument(String(ownerId), recipient, pdf, filename, caption);
 }
 module.exports = { sendInvoiceDocument };
