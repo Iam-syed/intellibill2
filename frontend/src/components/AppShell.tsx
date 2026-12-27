@@ -20,7 +20,7 @@ const navigation: { label: string; path: string; icon: string; roles?: string[] 
   { label: "Suppliers", path: "/suppliers", icon: "suppliers" },
   { label: "Accounting", path: "/accounting", icon: "accounting" },
   { label: "Reports", path: "/reports", icon: "reports" },
-  { label: "GST Returns", path: "/gst-returns/gstr1", icon: "reports", roles: ["admin", "manager"] },
+  { label: "GST", path: "/gst-returns/gstr1", icon: "reports", roles: ["admin", "manager"] },
   { label: "WhatsApp Reminders", path: "/whatsapp", icon: "bell" },
   { label: "Company Profile", path: "/settings", icon: "settings", roles: ["admin", "manager"] },
   { label: "User Management", path: "/users", icon: "settings", roles: ["admin"] },
@@ -293,7 +293,7 @@ export default function AppShell({
   const active = visibleNavigation.find(
     (item) =>
       item.path === pathname ||
-      (item.label === "GST Returns" && pathname.startsWith("/gst-returns")) ||
+      (item.label === "GST" && pathname.startsWith("/gst-returns")) ||
       (item.path !== "/" && pathname.startsWith(item.path + "/"))
   );
 
@@ -359,51 +359,7 @@ export default function AppShell({
                   {item.label}
                 </span>
               </button>
-              {item.label === "GST Returns" && (
-                <div
-                  role="group"
-                  aria-label="Choose GST return"
-                  style={{
-                    display: "flex",
-                    gap: 4,
-                    margin: collapsed ? "4px 6px 8px" : "4px 12px 10px 44px",
-                    padding: 3,
-                    borderRadius: 8,
-                    background: "var(--surface-secondary, rgba(127,127,127,0.12))",
-                  }}
-                >
-                  {[
-                    { label: "GSTR-1", path: "/gst-returns/gstr1" },
-                    { label: "GSTR-3B", path: "/gst-returns/gstr3b" },
-                  ].map((option) => {
-                    const selected = pathname === option.path || pathname.startsWith(option.path + "/");
-                    return (
-                      <button
-                        key={option.path}
-                        type="button"
-                        aria-pressed={selected}
-                        title={option.label}
-                        onClick={() => navigate(option.path)}
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          border: 0,
-                          borderRadius: 6,
-                          padding: collapsed ? "6px 2px" : "7px 5px",
-                          fontSize: collapsed ? 9 : 11,
-                          fontWeight: selected ? 700 : 500,
-                          cursor: "pointer",
-                          color: selected ? "var(--text-primary, currentColor)" : "var(--text-secondary, currentColor)",
-                          background: selected ? "var(--surface, white)" : "transparent",
-                          boxShadow: selected ? "0 1px 3px rgba(0,0,0,0.12)" : "none",
-                        }}
-                      >
-                        {collapsed ? option.label.replace("GSTR-", "") : option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+
             </div>
           ))}
         </nav>
